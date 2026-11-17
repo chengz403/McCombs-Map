@@ -27,15 +27,16 @@ Then go to http://localhost:8000.
 Traced from the official McCombs 3rd-floor maps for the GSB and CBA buildings, joined at their "CBA"/"GSB" connector arrows.
 
 - **GSB escalator hallway:** classroom block (3.104/3.106 doors on its corners, teal Student Honor Code wall), GSB 3.128 recessed entry, escalators, elevators, stair 3.1S1, 3.102, 3.108, restrooms, 3.114, 3.116, and the open stair with windows at the west end.
+- **Corridor loop around the classroom block:** west corridor along the MS Student Lounge / Collaboration Center glass wall, the blue MBA Legacy wall, the west entrance with the directory map, the UT Copy Centers storefront (3.136), the Technology Solutions Help Desk (3.132), and the side corridor past 3.130 and 3.128 back to the escalators.
 - **Salem Center lobby:** Corporate & Foundation Relations (3.126), Salem Center for Policy (3.124) curved pixel-glass wall with the LED stock ticker, the Financial Education & Research Center (3.120) and the north entrance.
 - **GSB ↔ CBA connectors:** both walkways lead into the CBA's south corridor: 3.306–3.330, CBA elevator, stairs and restrooms on one side; the Global Sustainability Leadership Institute (3.302), CBA Events Room (3.304), Atrium (3.400) and Lounge (3.328) on the other.
 
-Not built yet: the classroom interiors, MS Student Lounge, the 3.140 offices, UT Document Solutions, the AV help desk and the rest of the CBA. Walls with signs mark where those areas begin.
+Not built yet: the classroom interiors, the inside of the MS Student Lounge, the 3.140 offices and the rest of the CBA. Walls with signs mark where those areas begin.
 
 ## Features
 
 - **Find a room:** type a room number (`3.128`, `3.124`, `3.120`, `3.304`, ...) or a name (`atrium`, `restroom`, `elevator`, `exit`). You get arrows projected on the floor, a beacon at the door, turn-by-turn steps and the route on the minimap. Routes go around walls and pick the shorter connector.
-- **Start at an entrance:** teleport to the GSB north entrance, the escalator hallway, or the CBA south corridor.
+- **Start at an entrance:** teleport to the GSB north or west entrance, the escalator hallway, or the CBA south corridor.
 
 ## Extending the map
 
@@ -45,5 +46,7 @@ New geometry is written in **official-map pixels**. These are the pixel coordina
 - `OSeg(x1,y1,x2,y2, material)`: an angled wall.
 - `DOORS`: doors and room signs. `ROOM_DB`: rooms the finder knows. `ENTRANCES`: teleport spots. `NODES`: walkable waypoints for routing.
 - `OX`/`OY` convert official-map pixels into the game's internal grid (0.05 m per unit, about 0.097 m per official pixel).
+
+For debugging, `window.__mcm.tp(x, y, lookX, lookY)` in the browser console teleports to any official-map point.
 
 The ticker prices are simulated, not live quotes.
