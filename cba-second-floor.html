@@ -48,7 +48,7 @@ const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
 const hemi=new THREE.HemisphereLight(0xfff5e8,0x76665b,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe5c8,2.0);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const floorMat=mat(0x98745e,.72),wallMat=mat(0xe9e4da),innerMat=mat(0xd9d1c5),wood=mat(0x9c6940),glass=new THREE.MeshStandardMaterial({color:0x9fc5cc,transparent:true,opacity:.35,roughness:.12}),accent=mat(0xa94b2b),metal=mat(0x737b80,.45),dark=mat(0x343638);
+const floorMat=mat(0x77736d,.28),wallMat=mat(0xe9e4da),innerMat=mat(0xd9d1c5),wood=mat(0x9c6940),glass=new THREE.MeshStandardMaterial({color:0x9fc5cc,transparent:true,opacity:.35,roughness:.12}),accent=mat(0xa94b2b),metal=mat(0x737b80,.45),dark=mat(0x343638);
 const root=new THREE.Group();scene.add(root);
 function block(x,z,w,d,h,y,m,collide=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;root.add(o);if(collide)o.userData.solid=true;return o}
 function floor(x,z,w,d,m=floorMat){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),m);o.position.set(x,-.09,z);o.receiveShadow=true;root.add(o);return o}
@@ -59,7 +59,7 @@ function zone(id,name,detail,x,z,w,d,color=0xd6c3ad){const m=new THREE.Mesh(new 
 function officeBlock(name,x,z,w,d,rooms){floor(x,z,w,d,mat(0xb9aa98));wall(x-w/2,z,w,.16);wall(x+w/2,z,w,.16);wall(x,z-d/2,.16,d);wall(x,z+d/2,.16,d);label(name,x,z+.2,'#44352b',.4);rooms.forEach((r,i)=>{const xx=x-w/2+(i+1)*w/(rooms.length+1);wall(xx,z,.09,d*.7,2.35,innerMat)})}
 floor(0,0,37,25);
  // Broad building envelope and corridors; dimensions are schematic, not survey measurements.
-wall(0,-12.35,37,.3,3.2);wall(-18.35,0,.3,24.7,3.2);wall(18.35,0,.3,24.7,3.2);wall(0,12.35,37,.3,3.2);
+wall(-13,-12.35,11,.3,3.2);wall(13,-12.35,11,.3,3.2);wall(0,-12.35,15,.22,.42);wall(0,-12.35,15,.22,.42);wall(-18.35,0,.3,24.7,3.2);wall(18.35,0,.3,24.7,3.2);wall(0,12.35,37,.3,3.2);
  // North Hall of Honors wing and central open volume
 floor(0,-9.0,19,6,mat(0x9d7d65));wall(-9.5,-9, .18,6);wall(9.5,-9,.18,6);wall(0,-12,19,.18);
 zone('honors','Hall of Honors','Large open hall on the north side of the CBA second-floor plan.',0,-8.8,18.5,5.5,0xd8c5af);
@@ -92,6 +92,38 @@ for(let i=0;i<5;i++){wall(-17.4+i*2.05,2.0,.1,6.6,2.35,innerMat);wall(8.0+i*2.05
 zone('stairs-west','West stair','Stair core at the northwest/west side of the CBA floor.',-16.2,-7.4,3.0,3.5,0xb0aaa3);label('STAIR',-16.2,-7.4);
 zone('stairs-east','East stair','Stair core on the northeast/east side of the floor.',16.0,-7.4,3.0,3.5,0xb0aaa3);label('STAIR',16,-7.4);
 zone('connection','GSB / CBA connection','South-side connection between the CBA and GSB second-floor areas.',0,11.6,7.5,1.0,0xd9cbbb);label('GSB / CBA',0,11.6,'#a51f2b',.4);
+
+ // Photo-inspired entrance lobby: Hall of Fame feature wall, glass doors, seating and planting.
+const plaqueGold=mat(0xb58a4d,.48),plaqueDark=mat(0x80613c,.52),stone=mat(0xc8c2b8,.9),seatBlue=mat(0x344b61,.88),leaf=mat(0x31533b,.9),pot=mat(0x55483e,.8);
+ // Limestone feature wall on the west side, facing the lobby.
+block(-17.92,-8.55,.22,7.4,3.05,0,stone,false);
+function plaque(x,z,w=.72,h=.55,variant=0){block(x,z,w,.055,h,1.42,variant?plaqueDark:plaqueGold,false);block(x,z-.035,w*.72,.018,h*.08,1.73,metal,false)}
+for(let row=0;row<4;row++)for(let col=0;col<5;col++)plaque(-17.77,-11.0+col*1.15,.68,.58,(row+col)%3===0);
+ // Plaque wall heading.
+const fameText=label('McCOMBS HALL OF FAME',-17.55,-8.55,'#a51f2b',.5);fameText.position.y=2.55;fameText.rotation.y=Math.PI/2;
+ // Glass entry frontage, dark mullions, paired doors and transom glazing.
+const frameMat=mat(0x25292b,.45),glassDoor=new THREE.MeshStandardMaterial({color:0x9bbbc3,transparent:true,opacity:.30,roughness:.12,metalness:.12});
+for(let i=0;i<9;i++){const x=-9.4+i*2.35;block(x,-12.18,.075,.12,2.65,.0,frameMat,false);block(x,-12.19,2.25,.035,2.25,.25,glassDoor,false)}
+block(0,-12.18,21,.12,.16,2.65,frameMat,false);
+block(0,-12.18,21,.035,.65,2.84,glassDoor,false);
+for(const x of [-1.1,1.1]){block(x,-12.10,.09,.16,2.35,.0,frameMat,false);block(x,-12.04,.035,.035,2.2,.08,glassDoor,false)}
+block(0,-12.02,2.2,.08,.12,2.25,metal,false);
+ // Lounge seating: upholstered chairs, low tables and a sofa along the feature wall.
+function chair(x,z,rot=0){const g=new THREE.Group();const base=block(x,z,.95,.85,.28,.05,seatBlue,false);const back=block(x,z+.34,.95,.18,.82,.28,seatBlue,false);const arm1=block(x-.43,z,.12,.82,.48,.12,seatBlue,false);const arm2=block(x+.43,z,.12,.82,.48,.12,seatBlue,false);g.position.set(-x,0,-z);g.rotation.y=rot;[base,back,arm1,arm2].forEach(o=>{o.position.x+=x;o.position.z+=z;o.rotation.y=rot});}
+function loungeChair(x,z,rot=0){const g=new THREE.Group();const add=(w,d,h,y,m,zz)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(0,y,zz);o.castShadow=true;g.add(o)};add(1.05,.9,.25,.42,seatBlue,0);add(1.05,.2,.9,.93,seatBlue,.35);add(.16,.85,.42,.62,seatBlue,-.02);add(.16,.85,.42,.62,seatBlue,.02);g.position.set(x,0,z);g.rotation.y=rot;root.add(g)}
+loungeChair(-13.5,-6.5,-.18);loungeChair(-10.9,-6.5,.15);loungeChair(-14.2,-10.1,.25);
+block(-12.2,-8.3,1.25,.75,.16,.0,wood,false);
+ // Planters with visible trunks and clustered foliage.
+function planter(x,z){const p=new THREE.Mesh(new THREE.CylinderGeometry(.55,.62,.48,16),pot);p.position.set(x,.24,z);root.add(p);for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const leafMesh=new THREE.Mesh(new THREE.SphereGeometry(.42,8,6),leaf);leafMesh.scale.set(.75,1.5,.75);leafMesh.position.set(x+Math.cos(a)*.42,1.0+(i%3)*.18,z+Math.sin(a)*.42);leafMesh.castShadow=true;root.add(leafMesh)}}
+planter(-16.2,-5.0);planter(-16.0,-11.1);planter(-8.9,-5.1);
+ // Ceiling grid and recessed light panels, visible in walkthrough mode.
+const ceilingGrid=new THREE.Group();root.add(ceilingGrid);
+for(let x=-18;x<=18;x+=2){const line=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,24),mat(0xc7c3bc));line.position.set(x,3.13,0);ceilingGrid.add(line)}
+for(let z=-12;z<=12;z+=2){const line=new THREE.Mesh(new THREE.BoxGeometry(36,.025,.025),mat(0xc7c3bc));line.position.set(0,3.13,z);ceilingGrid.add(line)}
+const lightMat=new THREE.MeshBasicMaterial({color:0xfff4d8});
+for(let x=-15;x<=15;x+=5)for(let z=-9;z<=9;z+=6){const panel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.035,.65),lightMat);panel.position.set(x,3.02,z);ceilingGrid.add(panel)}
+ceilingGrid.visible=false;
+
  // Exterior windows and structural piers
 for(let i=0;i<13;i++){const x=-16+i*2.65;block(x,-12.17,1.5,.06,1.2,1.15,glass,false);block(x,12.17,1.5,.06,1.2,1.15,glass,false)}
 for(let i=0;i<8;i++){const z=-10+i*2.8;block(-18.15,z,.18,.7,3.2,0,metal,false);block(18.15,z,.18,.7,3.2,0,metal,false)}
@@ -108,8 +140,8 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!drag||mode!=='overvie
 renderer.domElement.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.clientX-px,e.clientY-py);drag=false;if(moved<5){mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(targets,false);if(hits.length)setInfo(hits[0].object)}});
 renderer.domElement.addEventListener('wheel',e=>{if(mode!=='overview')return;radius=Math.max(18,Math.min(62,radius+e.deltaY*.025));cameraUpdate()},{passive:true});
 const keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-function walkthrough(){mode='walk';document.getElementById('walk').classList.add('active');document.getElementById('overview').classList.remove('active');camera.position.set(0,1.65,10.7);camera.rotation.set(0,Math.PI,0);camera.fov=76;camera.updateProjectionMatrix();ceiling.visible=true;toast.textContent='Walkthrough mode · WASD or arrow keys to move';toast.style.display='block';setTimeout(()=>toast.style.display='none',2200)}
-function overview(){mode='overview';ceiling.visible=false;document.getElementById('walk').classList.remove('active');document.getElementById('overview').classList.add('active');camera.fov=58;camera.updateProjectionMatrix();cameraUpdate()}
+function walkthrough(){mode='walk';document.getElementById('walk').classList.add('active');document.getElementById('overview').classList.remove('active');camera.position.set(0,1.65,10.7);camera.rotation.set(0,Math.PI,0);camera.fov=76;camera.updateProjectionMatrix();ceiling.visible=true;ceilingGrid.visible=true;toast.textContent='Walkthrough mode · WASD or arrow keys to move';toast.style.display='block';setTimeout(()=>toast.style.display='none',2200)}
+function overview(){mode='overview';ceiling.visible=false;ceilingGrid.visible=false;document.getElementById('walk').classList.remove('active');document.getElementById('overview').classList.add('active');camera.fov=58;camera.updateProjectionMatrix();cameraUpdate()}
 document.getElementById('walk').onclick=walkthrough;document.getElementById('overview').onclick=overview;document.getElementById('reset').onclick=()=>{theta=-.68;phi=.92;radius=37;target.set(0,.6,0);overview()};
 function find(q){q=q.trim().toLowerCase();if(!q)return;const found=targets.find(o=>(o.userData.name+' '+o.userData.id).toLowerCase().includes(q));if(found){setInfo(found);if(mode==='overview'){target.set(found.position.x,.5,found.position.z);radius=22;cameraUpdate()}else{camera.position.set(found.position.x,1.65,found.position.z+4);camera.lookAt(found.position.x,1.5,found.position.z)}}else{toast.textContent='No matching destination found. Try a room number or program name.';toast.style.display='block';setTimeout(()=>toast.style.display='none',2200)}}
 document.getElementById('finder').addEventListener('submit',e=>{e.preventDefault();find(document.getElementById('query').value)});
