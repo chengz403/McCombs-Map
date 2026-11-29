@@ -59,7 +59,7 @@ function zone(id,name,detail,x,z,w,d,color=0xd6c3ad){const m=new THREE.Mesh(new 
 function officeBlock(name,x,z,w,d,rooms){floor(x,z,w,d,mat(0xb9aa98));wall(x-w/2,z,w,.16);wall(x+w/2,z,w,.16);wall(x,z-d/2,.16,d);wall(x,z+d/2,.16,d);label(name,x,z+.2,'#44352b',.4);rooms.forEach((r,i)=>{const xx=x-w/2+(i+1)*w/(rooms.length+1);wall(xx,z,.09,d*.7,2.35,innerMat)})}
 floor(0,0,37,25);
  // Broad building envelope and corridors; dimensions are schematic, not survey measurements.
-wall(-13,-12.35,11,.3,3.2);wall(13,-12.35,11,.3,3.2);wall(0,-12.35,15,.22,.42);wall(0,-12.35,15,.22,.42);wall(-18.35,0,.3,24.7,3.2);wall(18.35,0,.3,24.7,3.2);wall(0,12.35,37,.3,3.2);
+wall(-13,-12.35,11,.3,3.2);wall(13,-12.35,11,.3,3.2);wall(0,-12.35,15,.22,.42);wall(-18.35,0,.3,24.7,3.2);wall(18.35,0,.3,24.7,3.2);wall(0,12.35,37,.3,3.2);
  // North Hall of Honors wing and central open volume
 floor(0,-9.0,19,6,mat(0x9d7d65));wall(-9.5,-9, .18,6);wall(9.5,-9,.18,6);wall(0,-12,19,.18);
 zone('honors','Hall of Honors','Large open hall on the north side of the CBA second-floor plan.',0,-8.8,18.5,5.5,0xd8c5af);
