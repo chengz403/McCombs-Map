@@ -124,6 +124,32 @@ const lightMat=new THREE.MeshBasicMaterial({color:0xfff4d8});
 for(let x=-15;x<=15;x+=5)for(let z=-9;z<=9;z+=6){const panel=new THREE.Mesh(new THREE.BoxGeometry(1.25,.035,.65),lightMat);panel.position.set(x,3.02,z);ceilingGrid.add(panel)}
 ceilingGrid.visible=false;
 
+ // Detailed office interiors and shared work areas across the remaining floor.
+const deskTop=mat(0x8a6548,.62),deskLeg=mat(0x55504a,.6),fabric=mat(0x536879,.9),screen=mat(0x202a32,.35),paper=mat(0xe6e0d4,.95),carpet=mat(0x77716a,.95),conferenceWood=mat(0x76513a,.55);
+function desk(x,z,rot=0){const g=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(1.45,.10,.72),deskTop);top.position.y=.82;g.add(top);for(const dx of [-.62,.62])for(const dz of [-.27,.27]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.07,.78,.07),deskLeg);leg.position.set(dx,.39,dz);g.add(leg)}const monitor=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.055),screen);monitor.position.set(0,1.12,-.18);g.add(monitor);const stand=new THREE.Mesh(new THREE.BoxGeometry(.07,.18,.07),metal);stand.position.set(0,.98,-.18);g.add(stand);const keyboard=new THREE.Mesh(new THREE.BoxGeometry(.42,.025,.14),dark);keyboard.position.set(0,.89,.16);g.add(keyboard);g.position.set(x,0,z);g.rotation.y=rot;root.add(g)}
+function officeChair(x,z,rot=0){const g=new THREE.Group();const cushion=new THREE.Mesh(new THREE.BoxGeometry(.55,.16,.55),fabric);cushion.position.y=.52;g.add(cushion);const back=new THREE.Mesh(new THREE.BoxGeometry(.55,.62,.12),fabric);back.position.set(0,.88,-.22);g.add(back);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.42,8),metal);stem.position.y=.27;g.add(stem);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.06,10),dark);foot.position.y=.06;g.add(foot);g.position.set(x,0,z);g.rotation.y=rot;root.add(g)}
+function meetingTable(x,z,w=3.6,d=1.45){block(x,z,w,d,.12,.78,conferenceWood,false);for(const dx of [-w*.38,w*.38])for(const dz of [-d*.32,d*.32])block(x+dx,z+dz,.09,.09,.78,.0,deskLeg,false);for(let i=0;i<Math.max(3,Math.floor(w/1.0));i++){const px=x-w*.34+i*(w*.68/(Math.max(3,Math.floor(w/1.0))-1));block(px,z,.28,.18,.035,.92,paper,false)}}
+function sofa(x,z,rot=0){const g=new THREE.Group();const mk=(w,h,d,y,zz,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(0,y,zz);g.add(o)};mk(2.1,.35,.85,.38,0,fabric);mk(2.1,.75,.2,.82,-.34,fabric);mk(.2,.55,.85,.65,.0,fabric);mk(.2,.55,.85,.65,.0,fabric);g.position.set(x,0,z);g.rotation.y=rot;root.add(g)}
+// Small carpet in office suites, warm wood desks, ergonomic chairs and storage.
+for(const [x,z,w,d] of [[-12.5,-1.4,9.2,6.5],[-12.5,7,9.2,6.4],[12.6,-1,9.1,7],[7.1,9.5,4.8,2.1],[14.5,8,5.5,6.5]]){const rug=new THREE.Mesh(new THREE.BoxGeometry(w,.025,d),carpet);rug.position.set(x,.018,z);root.add(rug)}
+for(const [x,z,r] of [[-16,-3.2,0],[-13.7,-3.2,0],[-11.2,-3.2,0],[-8.8,-3.2,0],[-16,5.2,Math.PI],[-13.5,5.2,Math.PI],[-11,5.2,Math.PI],[-8.8,5.2,Math.PI],[9.3,-2.7,0],[11.7,-2.7,0],[14.1,-2.7,0],[16.3,-2.7,0]]){desk(x,z,r);officeChair(x,z+.85,Math.PI)}
+// Big Bend conference room: long boardroom table, chairs and wall display.
+meetingTable(14.5,7.6,4.3,1.55);
+for(let i=0;i<4;i++){const x=12.2+i*1.5;officeChair(x,6.25,0);officeChair(x,9.0,Math.PI)}
+block(14.5,4.45,2.2,.10,1.25,1.05,screen,false);
+label('BIG BEND',14.5,4.55,'#a51f2b',.45);
+// Program offices get reception desks, waiting seats and wall-mounted wayfinding.
+meetingTable(-14.1,9.4,2.6,1.0);officeChair(-14.1,10.35,Math.PI);
+sofa(-8.6,8.8,Math.PI/2);loungeChair(-6.6,9.6,-Math.PI/2);
+meetingTable(7.2,9.3,2.5,1.0);officeChair(7.2,10.25,Math.PI);
+sofa(10.0,-4.35,Math.PI/2);sofa(13.2,-4.35,Math.PI/2);
+// Corridor wayfinding pylons, wall-mounted room plaques and doors.
+function roomDoor(x,z,rot=0,number='2.400'){const g=new THREE.Group();const panel=new THREE.Mesh(new THREE.BoxGeometry(.92,2.15,.10),wood);panel.position.y=1.08;g.add(panel);const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.12,8),plaqueGold);handle.rotation.z=Math.PI/2;handle.position.set(.34,1.0,.07);g.add(handle);const sign=new THREE.Mesh(new THREE.BoxGeometry(.62,.22,.035),plaqueGold);sign.position.set(0,2.28,.08);g.add(sign);g.position.set(x,0,z);g.rotation.y=rot;root.add(g)}
+roomDoor(-7.4,-1.4,Math.PI/2,'2.402');roomDoor(-7.4,1.2,Math.PI/2,'2.404');roomDoor(7.5,-1.2,-Math.PI/2,'2.502');roomDoor(7.5,1.5,-Math.PI/2,'2.504');
+roomDoor(-12.5,3.1,0,'2.3xx');roomDoor(12.6,3.0,0,'2.5xx');
+function wayfinding(x,z,text){const post=mat(0x4a4038,.55);block(x,z,.10,.10,2.1,.0,post,false);block(x,z-.02,.75,.12,.42,2.0,plaqueGold,false);const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d');c.fillStyle='#f5eee3';c.fillRect(0,0,512,128);c.fillStyle='#4b3529';c.font='bold 40px Rubik';c.textAlign='center';c.fillText(text,256,80,480);const tx=new THREE.CanvasTexture(canvas);const face=new THREE.Mesh(new THREE.PlaneGeometry(.68,.17),new THREE.MeshBasicMaterial({map:tx,transparent:true}));face.position.set(x,2.0,z-.09);root.add(face)}
+wayfinding(-4.0,2.0,'WEST WING  ←');wayfinding(4.0,2.0,'→  EAST WING');
+
  // Exterior windows and structural piers
 for(let i=0;i<13;i++){const x=-16+i*2.65;block(x,-12.17,1.5,.06,1.2,1.15,glass,false);block(x,12.17,1.5,.06,1.2,1.15,glass,false)}
 for(let i=0;i<8;i++){const z=-10+i*2.8;block(-18.15,z,.18,.7,3.2,0,metal,false);block(18.15,z,.18,.7,3.2,0,metal,false)}
