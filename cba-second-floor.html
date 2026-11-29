@@ -100,7 +100,7 @@ block(-17.92,-8.55,.22,7.4,3.05,0,stone,false);
 function plaque(x,z,w=.72,h=.55,variant=0){block(x,z,w,.055,h,1.42,variant?plaqueDark:plaqueGold,false);block(x,z-.035,w*.72,.018,h*.08,1.73,metal,false)}
 for(let row=0;row<4;row++)for(let col=0;col<5;col++)plaque(-17.77,-11.0+col*1.15,.68,.58,(row+col)%3===0);
  // Plaque wall heading.
-const fameText=label('McCOMBS HALL OF FAME',-17.55,-8.55,'#a51f2b',.5);fameText.position.y=2.55;fameText.rotation.y=Math.PI/2;
+label('McCOMBS HALL OF FAME',-17.55,-8.55,'#a51f2b',.5);
  // Glass entry frontage, dark mullions, paired doors and transom glazing.
 const frameMat=mat(0x25292b,.45),glassDoor=new THREE.MeshStandardMaterial({color:0x9bbbc3,transparent:true,opacity:.30,roughness:.12,metalness:.12});
 for(let i=0;i<9;i++){const x=-9.4+i*2.35;block(x,-12.18,.075,.12,2.65,.0,frameMat,false);block(x,-12.19,2.25,.035,2.25,.25,glassDoor,false)}
