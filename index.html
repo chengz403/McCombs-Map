@@ -386,7 +386,7 @@ for(const mz of [1137,1161,1185]){const b=new THREE.Mesh(new THREE.CylinderGeome
 addCollider(X(1285),Z(PIT[1]),X(1292),Z(PIT[3]));
 
 // glass guard rails around the open stair at the west end
-{const [ax,az]=W_(760,850),[bx,bz]=W_(835,925);railing(ax,az,bx,bz);segs.push({ax,az,bx,bz,h:.05});mmSegs.push([760,850,835,925,'#8f8a84'])}
+OSeg(760,850,835,925,M.wall,MMC.ext);   // solid wall where the diagonal railing used to leave an open gap to the outside
 railing(X(VOID[2]),Z(VOID[1]),X(VOID[2]),Z(VOID[3]));
 
 // ---------- GSB 3.128 entry: recessed alcove with double doors ----------
