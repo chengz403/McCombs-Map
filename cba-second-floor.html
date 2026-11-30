@@ -225,39 +225,55 @@ function routeHeading(angle, previous) {
 (()=>{
 "use strict";
 const mount=document.getElementById('scene'),info=document.getElementById('selected'),toast=document.getElementById('toast');
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;mount.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;mount.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x211d1b);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.08,230);
-const hemi=new THREE.HemisphereLight(0xfff0d9,0x918176,1.57);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe7cb,1.12);sun.position.set(-12,22,10);scene.add(sun);
+const hemi=new THREE.HemisphereLight(0xfffaf1,0x7f6c62,1.36);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff1de,1.16);sun.position.set(-12,22,10);scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const root = new THREE.Group(), overviewLabels = new THREE.Group(), ceiling = new THREE.Group();
 const ceilingGrid = new THREE.Group();
 scene.add(root);
 root.add(overviewLabels, ceiling, ceilingGrid);
 const targets = [], goals = {}, floorAreas = [], waypoints = [], walls = [], solidMeshes = [];
-const paint = mat(0xb5aaa0), baseboard = mat(0x251d19), walnut = mat(0x53301f, .61);
-const maple = mat(0x835330, .61), limestone = mat(0xa79a85), teal = mat(0x395454);
-const brass = mat(0x976b37, .41), frame = mat(0x272421), upholstery = mat(0x35484e);
+const paint = mat(0xe0dbd2), baseboard = mat(0x26201f), walnut = mat(0x5d3828, .61);
+const maple = mat(0xa06b40, .61), limestone = mat(0xbfb29e), teal = mat(0x537675);
+const brass = mat(0xb08345, .41), frame = mat(0x292828), upholstery = mat(0x35484e);
 const glazing = new THREE.MeshStandardMaterial({color: 0x94acaa, transparent: true,
   opacity: .34, roughness: .25, depthWrite: false});
-const light = new THREE.MeshBasicMaterial({color: 0xffe8c3, toneMapped: false});
-const ceilingTile = mat(0x98918a);
-const textureCanvas = document.createElement('canvas');
-textureCanvas.width = textureCanvas.height = 128;
-const textureContext = textureCanvas.getContext('2d');
-textureContext.fillStyle = '#67544a';
-textureContext.fillRect(0, 0, 128, 128);
-let grain = 47;
-for (let i = 0; i < 3100; i++) {
-  grain = Math.imul(grain, 1664525) + 1013904223 | 0;
-  textureContext.fillStyle = ['#473a34', '#927a68', '#b19b88', '#584947'][(grain >>> 24) & 3];
-  textureContext.fillRect(grain & 127, (grain >>> 9) & 127, 1 + ((grain >>> 19) & 1), 1);
+const light = new THREE.MeshBasicMaterial({color: 0xfff6e4, toneMapped: false});
+const ceilingTile = mat(0xcfcbc2);
+function finishTexture(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width=width;
+  canvas.height=height;
+  let state=47;
+  const random=()=>{
+    state=Math.imul(state,1664525)+1013904223|0;
+    return (state>>>0)/4294967296;
+  };
+  draw(canvas.getContext('2d'),random);
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.encoding=THREE.sRGBEncoding;
+  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  return texture;
 }
-const terrazzo = new THREE.CanvasTexture(textureCanvas);
+// Red-brown terrazzo with small, mixed stone chips, as on Level 3.
+const terrazzo = finishTexture(512,512,(ctx,random)=>{
+  ctx.fillStyle='#68504a';
+  ctx.fillRect(0,0,512,512);
+  const chips=['#9a7461','#c5aa92','#352725','#483632','#836c61','#e8d8c0','#776b66','#ac8370'];
+  for (let i=0;i<23500;i++) {
+    ctx.fillStyle=chips[Math.floor(random()*chips.length)];
+    const size=.55+random()*2;
+    ctx.fillRect(random()*512,random()*512,size,size*(.5+random()));
+  }
+  ctx.fillStyle='rgba(42,30,29,.22)';
+  ctx.fillRect(0,0,1.5,512);
+  ctx.fillRect(0,0,512,1.5);
+});
 terrazzo.wrapS = terrazzo.wrapT = THREE.RepeatWrapping;
-terrazzo.encoding = THREE.sRGBEncoding;
-const flooring = new THREE.MeshStandardMaterial({map: terrazzo, roughness: .39});
+const flooring = new THREE.MeshStandardMaterial({map:terrazzo,roughness:.29});
 
 function box(parent, x, z, width, depth, height, y, material, angle = 0) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
@@ -362,7 +378,7 @@ rect(hall, 153,154,205,198);
 corridor(world, 2.52, [[0, 1.1],[0,-3.15]]);
 corridor(cba, 46, [[101,633],[532,633],[849,633]]);
 corridor(cba, 55, [[530,190],[530,633],[530,698]]);
-corridor(cba, 43, [[530,281],[906,281],[906,560],[906,602]]);
+corridor(cba, 43, [[530,281],[906,281],[906,560]]);
 corridor(cba, 33, [[906,373],[609,373],[609,306]]);
 corridor(cba, 34, [[906,514],[610,514],[610,372]]);
 corridor(cba, 40, [[530,280],[370,280],[370,320],[172,320],[172,473],[172,513],[300,513],[300,567]]);
@@ -376,53 +392,62 @@ corridor(gsb, 31, [[805,619],[864,611],[923,625]]);
 rect(gsb, 355,490,473,615);
 rect(cba, 492,167,561,237);
 
-// Each destination branches off its hall through a short doorway.
-function room(transform, id, name, detail, bounds, doorway, approach, direction) {
-  const point = transform(...doorway), hallPoint = transform(...approach);
-  corridor(transform, 20, [approach, doorway]);
-  rect(transform, ...bounds);
-  destination(id, name, detail, hallPoint);
-  const angle = Math.atan2(hallPoint[0]-point[0], hallPoint[1]-point[1]);
-  const [x,z] = point;
-  const dist = Math.hypot(hallPoint[0]-x, hallPoint[1]-z);
-  if (dist > .1) {
-    const ux = (hallPoint[0]-x)/dist, uz = (hallPoint[1]-z)/dist;
-    for (const side of [-1,1]) {
-      box(root, x+uz*.73*side, z-ux*.73*side, .09,.12,2.23,0,maple,angle);
-    }
-    box(root,x,z,1.56,.12,.16,2.18,maple,angle);
-    sign(direction, x+ux*.1, z+uz*.1, angle);
-  }
+// The hallway ends at each closed door. Room destinations stay on the public side.
+const closedFronts = [];
+function alcove(transform, doorway, approach, width) {
+  const [x,z] = transform(...doorway), [ax,az] = transform(...approach);
+  const length = Math.hypot(ax-x,az-z);
+  const nx = (ax-x)/length, nz = (az-z)/length;
+  const tx = nz, tz = -nx;
+  area(world, [[ax+tx*width/2,az+tz*width/2],[x+tx*width/2,z+tz*width/2],
+    [x-tx*width/2,z-tz*width/2],[ax-tx*width/2,az-tz*width/2]]);
+  return {x,z,nx,nz,tx,tz,angle:Math.atan2(nx,nz)};
+}
+function room(transform, id, name, detail, doorway, approach, number) {
+  const classroom = id.startsWith('class') || id === 'halliburton';
+  const front=alcove(transform,doorway,approach,classroom?2.15:1.64);
+  closedFronts.push({...front,type:classroom?'classroom':'office',id,number});
+  waypoints.push(transform(...approach));
+  destination(id,name,detail,[front.x+front.nx*.82,front.z+front.nz*.82]);
+}
+function elevator(transform,id,name,doorway,approach,cars) {
+  const front=alcove(transform,doorway,approach,cars===2?4.3:2.26);
+  closedFronts.push({...front,type:'elevator',id,cars});
+  waypoints.push(transform(...approach));
+  destination(id,name,'Level 2 elevator landing.',[front.x+front.nx*.95,front.z+front.nz*.95]);
 }
 
 room(cba,'success','McCombs Success Scholars · 2.304','CBA North, along the south cross-hall.',
-  [246,546,326,611],[283,608],[283,633],'2.304');
+  [283,608],[283,633],'2.304');
 room(cba,'outreach','Outreach and Scholarships · 2.312','Next to McCombs Success Scholars.',
-  [332,550,429,611],[412,608],[412,633],'2.312');
+  [412,608],[412,633],'2.312');
 room(cba,'bba','BBA Program Office · 2.400','On the entry side of the central CBA corridor.',
-  [392,213,500,301],[486,281],[512,281],'2.400');
+  [465,243],[465,281],'2.400');
 room(cba,'canfield','Canfield Business Honors Program · 2.500','Across the central corridor from the BBA Program Office.',
-  [568,227,738,259],[600,253],[600,281],'2.500');
-room(cba,'career','BBA Career Management and MS Programs · 2.502','Wood-and-glass storefront near the CBA–GSB cross-hall.',
-  [561,531,656,605],[575,601],[575,633],'2.502');
+  [600,253],[600,281],'2.500');
+room(cba,'career','BBA Career Management and MS Programs · 2.502','Wood-framed entrance near the CBA–GSB cross-hall.',
+  [575,601],[575,633],'2.502');
 room(cba,'bigbend','Big Bend Conference Room · 2.564','At the end of the CBA room corridor.',
-  [858,586,964,688],[906,595],[906,562],'2.564');
-room(gsb,'dean','Dean’s Office · 2.104','Glass frontage by the GSB plaza entrance.',
-  [412,442,482,486],[444,481],[445,509],'2.104');
+  [906,607],[906,560],'2.564');
+room(gsb,'dean','Dean’s Office · 2.104','By the GSB plaza entrance.',
+  [444,481],[445,509],'2.104');
 room(gsb,'bba-career','BBA Career Services · 2.116','By the eastern CBA connection in GSB.',
-  [828,631,918,705],[865,633],[865,609],'2.116');
+  [865,633],[865,609],'2.116');
 room(gsb,'tech','McCombs Technology Solutions · 2.132','Off the long diagonal GSB hall.',
-  [192,110,340,252],[247,250],[247,279],'2.132');
+  [247,250],[247,279],'2.132');
 room(gsb,'harkey','Harkey Institute for Entrepreneurial Studies · 2.130','Near the Technology Solutions office.',
-  [352,107,502,252],[424,249],[424,279],'2.130');
+  [424,249],[424,279],'2.130');
 room(gsb,'class126','Classroom · 2.126','Off the first bend of the lecture-room hall.',
-  [507,177,608,266],[541,263],[541,335],'2.126');
+  [541,263],[541,335],'2.126');
 room(gsb,'class124','Classroom · 2.124','Off the diagonal lecture-room hall.',
-  [622,300,707,360],[647,354],[625,427],'2.124');
+  [647,354],[625,427],'2.124');
 room(gsb,'class122','Classroom · 2.122','On the GSB lecture-room hall.',
-  [762,392,838,454],[778,440],[716,522],'2.122');
+  [778,440],[716,522],'2.122');
 room(gsb,'halliburton','Halliburton Lecture Hall · 2.120','At the southeast end of the GSB lecture-room wing.',
-  [899,478,1018,573],[942,566],[908,619],'2.120');
+  [942,566],[908,619],'2.120');
+
+elevator(cba,'cba-elevator','CBA North elevator',[342,684],[342,635],1);
+elevator(gsb,'gsb-elevators','GSB elevators',[498,576],[457,576],2);
 
 destination('entry','Hall of Honors Entry','Start at the glass entrance to Level 2.',hall(971,460));
 destination('honors','Hall of Honors','Open lobby with the NYSE booth and escalator landing.',hall(816,360));
@@ -467,8 +492,98 @@ for (const [a,b] of edges) {
     seenWall.add(key);
     const hallGlass = x > 41.9 && z > 4.4 && z < 22.8;
     const plazaGlass = Math.abs(z-gsb(355,520)[1])<.03 && x > 12.5 && x < 22.7;
-    wallBetween(p,q,hallGlass||plazaGlass?glazing:paint);
+    const careerTeal = Math.abs(x-cba(575,610)[0])<.055 && z<cba(554,610)[1] && z>cba(616,610)[1];
+    wallBetween(p,q,hallGlass||plazaGlass?glazing:careerTeal?teal:paint);
   }
+}
+
+// All fronts use solid backing walls. Windows are opaque inserts matching the hallway's reflections.
+const kickPlate = new THREE.MeshStandardMaterial({color:0xa5a8a7, metalness:.45, roughness:.38});
+const vision = new THREE.MeshStandardMaterial({color:0x343e40, metalness:.18, roughness:.24});
+const doorWood = new THREE.MeshStandardMaterial({map: finishTexture(256, 512, (ctx, random) => {
+  ctx.fillStyle='#ad8156';
+  ctx.fillRect(0,0,256,512);
+  for (let i=0;i<180;i++) {
+    ctx.fillStyle=i%3===0?'rgba(229,193,141,.17)':'rgba(89,52,29,.12)';
+    ctx.fillRect(random()*256,0,.6+random()*2.3,512);
+  }
+}), roughness:.6});
+const elevatorSteel = new THREE.MeshStandardMaterial({map: finishTexture(256, 256, (ctx, random) => {
+  const band = ctx.createLinearGradient(0,0,256,0);
+  for (const [at,color] of [[0,'#858b8d'],[.18,'#b0b2b1'],[.45,'#737b7e'],[.72,'#989c9a'],[1,'#75797c']])
+    band.addColorStop(at,color);
+  ctx.fillStyle=band;
+  ctx.fillRect(0,0,256,256);
+  for (let i=0;i<380;i++) {
+    ctx.fillStyle=i%2?'rgba(255,255,255,.055)':'rgba(37,42,46,.07)';
+    ctx.fillRect(0,random()*256,256,.6);
+  }
+}), metalness:.34, roughness:.38});
+const elevatorGlow = new THREE.MeshBasicMaterial({color:0xffb060, toneMapped:false});
+const darkPanel = mat(0x171a1c, .53);
+
+for (const front of closedFronts) {
+  const {x,z,nx,nz,tx,tz,angle,type,id,number,cars}=front;
+  const trim = (offset,depth,y,w,h,d,material) =>
+    box(root,x+offset*tx+depth*nx,z+offset*tz+depth*nz,w,d,h,y,material,angle);
+  const plaque = (offset,depth,y,text,w,h,color) =>
+    sign(text,x+offset*tx+depth*nx,z+offset*tz+depth*nz,angle,w,h,y,color);
+
+  if (type==='elevator') {
+    for (let car=0;car<cars;car++) {
+      const center=(car-(cars-1)/2)*1.94;
+      trim(center,.097,0,1.76,2.36,.05,frame);
+      for (const side of [-1,1]) {
+        trim(center+side*.792,.144,0,.085,2.27,.08,kickPlate);
+        trim(center+side*.364,.132,.035,.716,2.16,.055,elevatorSteel);
+      }
+      trim(center,.145,2.215,1.67,.12,.082,kickPlate);
+      trim(center,.174,.006,1.57,.023,.165,kickPlate);
+      trim(center,.157,2.49,.48,.245,.052,darkPanel);
+      plaque(center,.187,2.61,'▲  2',.37,.16,'#ffb46d');
+      trim(center-.304,.151,2.59,.045,.045,.027,elevatorGlow);
+    }
+    const offset=cars===2?0:.99;
+    trim(offset,.11,.95,.14,.29,.046,kickPlate);
+    for (const y of [1.025,1.134]) {
+      const button=new THREE.Mesh(new THREE.CylinderGeometry(.031,.031,.023,18),
+        y>1.1?elevatorGlow:darkPanel);
+      button.rotation.x=Math.PI/2;
+      button.rotation.z=-angle;
+      button.position.set(x+offset*tx+.15*nx,y,z+offset*tz+.15*nz);
+      root.add(button);
+    }
+    plaque(0,.086,2.92,cars===2?'GSB ELEVATORS':'CBA ELEVATOR',1.64,.24);
+    continue;
+  }
+
+  const double = type==='classroom'||id==='career';
+  const count=double?2:1, width=double?1.72:.94, leafWidth=width/count;
+  const surround=id==='career'?maple:frame;
+  if (id==='career') {
+    for (const side of [-1,1]) trim(side*.94,.09,0,.23,2.67,.032,teal);
+    trim(0,.09,2.315,2.12,.35,.032,teal);
+  }
+  for (const side of [-1,1]) trim(side*(width/2+.038),.114,0,.076,2.31,.082,surround);
+  trim(0,.114,2.23,width+.15,.085,.083,surround);
+  for (let leaf=0;leaf<count;leaf++) {
+    const center=(leaf-(count-1)/2)*leafWidth, handleSide=leaf===0?1:-1;
+    trim(center,.10,.022,leafWidth-.027,2.205,.059,doorWood);
+    trim(center,.136,.027,leafWidth-.042,.175,.018,kickPlate);
+    if (double) {
+      const slot = id==='career'?.45:.155;
+      trim(center+handleSide*.12,.137,1.15,slot+.061,.714,.018,frame);
+      trim(center+handleSide*.12,.151,1.185,slot,.645,.012,vision);
+    }
+    if (type==='classroom') {
+      trim(center,.18,.995,leafWidth*.76,.045,.056,kickPlate);
+      for (const side of [-1,1]) trim(center+side*leafWidth*.32,.156,.961,.065,.114,.049,frame);
+    } else {
+      trim(center+handleSide*(leafWidth/2-.116),.16,.92,.068,.16,.067,frame);
+      trim(center+handleSide*(leafWidth/2-.157),.207,1.002,.13,.04,.054,kickPlate);
+    }
+  }
+  plaque(0,.167,2.54,number,.7,.23);
 }
 
 function placed(transform, x,y,w,d,h,base,material, solid = false, angle = 0) {
@@ -537,11 +652,6 @@ for (const [transform,x,y,turn] of [[hall,627,218,0],[hall,736,218,0],[hall,758,
   placed(transform,x,y,28,9,.41,0,maple,true,turn);
   placed(transform,x,y,27,8,.095,.41,upholstery,false,turn);
 }
-const [officeX,officeZ] = cba(565,607);
-box(root,officeX,officeZ-.95,.19,1.03,.87,0,teal);
-box(root,officeX,officeZ+.95,.19,1.03,.87,0,teal);
-box(root,officeX,officeZ-.95,.07,1.03,1.26,.87,glazing);
-box(root,officeX,officeZ+.95,.07,1.03,1.26,.87,glazing);
 for (let i=0;i<4;i++) {
   const [x,z] = cba(639+i*24,612);
   box(root,x,z,1.32,.06,.68,1.37,walnut,Math.PI/2);
