@@ -121,7 +121,7 @@ try{
 // ---------- renderer ----------
 const wrap=document.getElementById('game');
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -940,7 +940,7 @@ const ELEVS=[];
    const hd=new THREE.Mesh(new THREE.BoxGeometry(hw*2+.14,.07,.1),frameM);hd.position.set(fx,2.235,fz-.02);scene.add(hd);
    const sill=new THREE.Mesh(new THREE.BoxGeometry(hw*2,.02,.24),frameM);sill.position.set(fx,.01,fz+.08);scene.add(sill);
    // two sliding leaves
-   const leaves=[-1,1].map(s=>{const lf=new THREE.Mesh(new THREE.BoxGeometry(hw,2.18,.045),leafM);lf.position.set(fx+s*hw/2,1.09,fz+.1);scene.add(lf);return lf});
+   const leaves=[-1,1].map(s=>{const lf=new THREE.Mesh(new THREE.BoxGeometry(hw,2.18,.045),leafM);lf.position.set(fx+s*hw/2,1.09,fz+.1);lf.userData.dyn=true;scene.add(lf);return lf});
    // floor indicator + hall lantern above the door
    const [ic,ix]=cvs(256,96);const drawInd=(up)=>{ix.fillStyle='#0c0c0c';ix.fillRect(0,0,256,96);ix.fillStyle='#ff8a2a';ix.font='700 58px Rubik,sans-serif';ix.textAlign='center';ix.textBaseline='middle';ix.fillText((up?'▲ ':'▼ ')+'3',128,52);};drawInd(true);
    const indT=tex(ic);decal(OX(cx),OY(988),'n',.46,.17,2.55,new THREE.MeshBasicMaterial({map:indT,toneMapped:false}),.02);
@@ -952,7 +952,7 @@ const ELEVS=[];
    const cl=new THREE.Mesh(new THREE.PlaneGeometry(cw,cd),new THREE.MeshBasicMaterial({color:0xfff4dc}));cl.rotation.x=Math.PI/2;cl.position.set(ccx,2.45,ccz);scene.add(cl);
    const rail=new THREE.Mesh(new THREE.BoxGeometry(cw-.3,.05,.05),frameM);rail.position.set(ccx,.95,az1-.08);scene.add(rail);
    const cpl=new THREE.Mesh(new THREE.BoxGeometry(.2,.5,.02),frameM);cpl.position.set(ccx+cw/2-.25,1.25,az0+.12);cpl.rotation.y=-Math.PI/2;scene.add(cpl);
-   const lt=new THREE.PointLight(0xfff0d8,.0,5,1.6);lt.position.set(ccx,2.2,ccz);scene.add(lt);
+   const lt={intensity:0};
    ELEVS.push({leaves,fx,fz,hw,o:0,lt});
    // small car plate next to the opening
    const [pc,px]=cvs(64,64);px.fillStyle='#b08d57';px.fillRect(0,0,64,64);px.fillStyle='#2a1f12';px.font='700 40px Rubik,sans-serif';px.textAlign='center';px.textBaseline='middle';px.fillText(name,32,34);
@@ -972,7 +972,7 @@ function updateElevators(dt){
 
 // ---------- lights ----------
 scene.add(new THREE.HemisphereLight(0xfffaf0,0x6b4a3c,.62));
-scene.add(new THREE.AmbientLight(0xffffff,.18));
+scene.add(new THREE.AmbientLight(0xffffff,.26));
 for(const [ox,oy] of [[880,935],[1080,935],[1270,945],[1380,900],[868,1080],[1290,1090],[620,1162],[900,1162],[1180,1162]]){const [lx,lz]=W_(ox,oy),l=new THREE.PointLight(0xfff4e2,.8,16,1.4);l.position.set(lx,H-.35,lz);scene.add(l)}
 {const l=new THREE.PointLight(0xfff0dd,.7,14,1.4);l.position.set(X(1150),-2.2,Z(1160));scene.add(l)}
 const panel=new THREE.PlaneGeometry(1.2,.6);
@@ -1232,7 +1232,7 @@ function avatar(c){
   if(c.pack){B(.5,.6,.22,mat(c.pack),0,1.18,-.28);if(c.bottle){const b=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.3,12),mat(c.bottle));b.position.set(.3,1.02,-.28);g.add(b)}}
   const [sc,sx]=cvs(64,64);const rg=sx.createRadialGradient(32,32,2,32,32,30);rg.addColorStop(0,'rgba(0,0,0,.45)');rg.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=rg;sx.fillRect(0,0,64,64);
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;
-  scene.add(g);scene.add(sh);
+  g.userData.dyn=sh.userData.dyn=true;scene.add(g);scene.add(sh);
   return Object.assign(parts,{g,sh});
 }
 const player=avatar({shirt:0xd8ccb0,skin:0xa8714c,skinHex:'#a8714c',hair:0x231812,curly:true,pants:0x6c7178,shoes:0xf2f0ea,pack:0x151515,bottle:0x2f6f7e});
@@ -1264,8 +1264,8 @@ function updatePacers(dt){for(const w of pacers){const dx=w.b[0]-w.a[0],dz=w.b[1
  const pick=[3,11,20,27,40,52,63,77,90,101,118,131];
  pick.forEach((si,i)=>{const sp=SEATS[si%SEATS.length];if(!sp)return;const L=looks[i%looks.length];
    const a=avatar({shirt:L[0],skin:L[1],skinHex:L[2],hair:L[3],curly:i%3===0,pants:L[4],shoes:0xeeeeee,pack:i%2?0x222222:undefined});
-   a.g.position.set(sp[0],-.29,sp[1]);a.g.rotation.y=sp[2];a.g.scale.setScalar(.9);a.legL.rotation.x=a.legR.rotation.x=-Math.PI/2;a.armL.rotation.x=a.armR.rotation.x=-1.1;a.head.rotation.x=.25;a.sh.position.set(sp[0],.02,sp[1])})
- const st=avatar({shirt:0x1d1d1f,skin:0xc89070,skinHex:'#c89070',hair:0x1b120c,pants:0x22252a,shoes:0x222222});const [kx,kz]=W_(622,1432);st.g.position.set(kx,0,kz);st.g.rotation.y=Math.PI;st.g.scale.setScalar(.9);st.sh.position.set(kx,.015,kz);st.armL.rotation.x=st.armR.rotation.x=-.6;}
+   a.g.position.set(sp[0],-.29,sp[1]);a.g.rotation.y=sp[2];a.g.scale.setScalar(.9);a.legL.rotation.x=a.legR.rotation.x=-Math.PI/2;a.armL.rotation.x=a.armR.rotation.x=-1.1;a.head.rotation.x=.25;a.sh.position.set(sp[0],.02,sp[1]);a.g.userData.dyn=a.sh.userData.dyn=false})
+ const st=avatar({shirt:0x1d1d1f,skin:0xc89070,skinHex:'#c89070',hair:0x1b120c,pants:0x22252a,shoes:0x222222});const [kx,kz]=W_(622,1432);st.g.position.set(kx,0,kz);st.g.rotation.y=Math.PI;st.g.scale.setScalar(.9);st.sh.position.set(kx,.015,kz);st.armL.rotation.x=st.armR.rotation.x=-.6;st.g.userData.dyn=st.sh.userData.dyn=false;}
 
 // ---------- player state & input ----------
 const [P0x,P0z]=W_(1265,945);
@@ -1294,16 +1294,24 @@ stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel
 let jumpQueued=false;jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
 
 const R_=.34;
-function boxHit(x,z,r){for(const c of colliders)if(x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r)return c;return null}
+// spatial grid over colliders + wall segments so hit tests only look at nearby objects
+const GC=2,EMPTYC={b:[],s:[]};let GRID=null,GN=-1;
+function grid(){if(GRID&&GN===colliders.length+segs.length)return GRID;GRID=new Map();GN=colliders.length+segs.length;
+  const ins=(x0,z0,x1,z1,o,isBox)=>{for(let i=Math.floor(x0/GC);i<=Math.floor(x1/GC);i++)for(let j=Math.floor(z0/GC);j<=Math.floor(z1/GC);j++){const k=i*100003+j;let a=GRID.get(k);if(!a)GRID.set(k,a={b:[],s:[]});(isBox?a.b:a.s).push(o)}};
+  for(const c of colliders)ins(c.minX-.5,c.minZ-.5,c.maxX+.5,c.maxZ+.5,c,true);
+  for(const sg of segs){const q=sg.h+.5;ins(Math.min(sg.ax,sg.bx)-q,Math.min(sg.az,sg.bz)-q,Math.max(sg.ax,sg.bx)+q,Math.max(sg.az,sg.bz)+q,sg,false)}
+  return GRID}
+function cellAt(x,z){return grid().get(Math.floor(x/GC)*100003+Math.floor(z/GC))||EMPTYC}
+function boxHit(x,z,r){for(const c of cellAt(x,z).b)if(x>c.minX-r&&x<c.maxX+r&&z>c.minZ-r&&z<c.maxZ+r)return c;return null}
 function segClosest(x,z,s){const dx=s.bx-s.ax,dz=s.bz-s.az;const t=Math.max(0,Math.min(1,((x-s.ax)*dx+(z-s.az)*dz)/(dx*dx+dz*dz)));return [s.ax+dx*t,s.az+dz*t]}
-function segHit(x,z,r){for(const s of segs){const q=segClosest(x,z,s);if(Math.hypot(x-q[0],z-q[1])<r+s.h)return s}return null}
+function segHit(x,z,r){for(const s of cellAt(x,z).s){const q=segClosest(x,z,s);if(Math.hypot(x-q[0],z-q[1])<r+s.h)return s}return null}
 function hit(x,z){return boxHit(x,z,R_)}
 function blocked(x,z,r){return !!(boxHit(x,z,r)||segHit(x,z,r))}
 function moveP(dx,dz){
   const ox=P.x,oz=P.z;
   let nx=P.x+dx,c=hit(nx,P.z);if(c)nx=dx>0?c.minX-R_-1e-4:dx<0?c.maxX+R_+1e-4:P.x;if(hit(nx,P.z))nx=P.x;P.x=nx;
   let nz=P.z+dz;c=hit(P.x,nz);if(c)nz=dz>0?c.minZ-R_-1e-4:dz<0?c.maxZ+R_+1e-4:P.z;if(hit(P.x,nz))nz=P.z;P.z=nz;
-  for(let it=0;it<3;it++)for(const s of segs){const q=segClosest(P.x,P.z,s),ex=P.x-q[0],ez=P.z-q[1],d=Math.hypot(ex,ez),m=R_+s.h;if(d<m&&d>1e-6){P.x+=ex/d*(m-d);P.z+=ez/d*(m-d)}}
+  for(let it=0;it<3;it++)for(const s of cellAt(P.x,P.z).s){const q=segClosest(P.x,P.z,s),ex=P.x-q[0],ez=P.z-q[1],d=Math.hypot(ex,ez),m=R_+s.h;if(d<m&&d>1e-6){P.x+=ex/d*(m-d);P.z+=ez/d*(m-d)}}
   if(hit(P.x,P.z)||segHit(P.x,P.z,R_-.03)){P.x=ox;P.z=oz}
 }
 
@@ -1403,7 +1411,7 @@ for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
 const KNOWN=['3122','3332','3318','3402','3404','3406','3408','3410','3412','3414','3416','3418','3420','3422','3424','3426','3428','3430','3432','3434','3436','3438','3440','3442','3444','3446','3448'];
 const nav={active:false,arrived:false,room:null,goal:null,goalVis:[],path:[],len:0,lastCalc:-1};
 const chevGeo=(()=>{const s=new THREE.Shape();s.moveTo(-.2,.3);s.lineTo(-.02,.3);s.lineTo(.22,0);s.lineTo(-.02,-.3);s.lineTo(-.2,-.3);s.lineTo(.04,0);s.lineTo(-.2,.3);const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);return g})();
-const chevs=[];for(let i=0;i<110;i++){const m=new THREE.Mesh(chevGeo,new THREE.MeshBasicMaterial({color:0xff6a00,transparent:true,opacity:1,depthWrite:false,toneMapped:false}));m.visible=false;m.renderOrder=2;m.scale.setScalar(1.45);scene.add(m);chevs.push(m)}
+const chevs=[];for(let i=0;i<110;i++){const m=new THREE.Mesh(chevGeo,new THREE.MeshBasicMaterial({color:0xff6a00,transparent:true,opacity:1,depthWrite:false,toneMapped:false}));m.visible=false;m.userData.dyn=true;m.renderOrder=2;m.scale.setScalar(1.45);scene.add(m);chevs.push(m)}
 const beacon=new THREE.Group();
 const [bcv,bcx]=cvs(256,96);const beaconTex=tex(bcv);
 function drawTag(t){bcx.clearRect(0,0,256,96);bcx.fillStyle='rgba(255,122,42,.92)';bcx.beginPath();bcx.roundRect?bcx.roundRect(4,4,248,88,18):bcx.rect(4,4,248,88);bcx.fill();bcx.fillStyle='#fff';bcx.font=`700 54px ${SIGNF}`;bcx.textAlign='center';bcx.textBaseline='middle';bcx.fillText(t,128,52);beaconTex.needsUpdate=true}
@@ -1411,13 +1419,13 @@ function drawTag(t){bcx.clearRect(0,0,256,96);bcx.fillStyle='rgba(255,122,42,.92
  const col=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,2.3,32,1,true),om({opacity:.15}));col.position.y=1.15;beacon.add(col);
  const ring=new THREE.Mesh(new THREE.RingGeometry(.46,.6,40),om({opacity:.85}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;beacon.add(ring);beacon.userData.ring=ring;
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:beaconTex,toneMapped:false,depthWrite:false}));sp.scale.set(.75,.28,1);sp.position.y=2.05;beacon.add(sp);beacon.userData.sp=sp;}
-beacon.visible=false;scene.add(beacon);
+beacon.visible=false;beacon.userData.dyn=true;scene.add(beacon);
 
 // walkable waypoints (map px) used to route around the pit, benches, column and walls
 const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162]].map(([a,b])=>W_(a,b));
 function los(a,b,r=.26){const dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/.25);for(let i=1;i<n;i++){const t=i/n;if(blocked(a[0]+dx*t,a[1]+dz*t,r))return false}return true}
 const NL=NODES.map(a=>NODES.map(b=>a===b?false:los(a,b)));
-window.__mcm={los,NODES,W_,IX,IY,blocked,S,tp:(a,b,c,d)=>{ENTRANCES.push({id:'_dbg',pos:[a,b],look:[c,d]});teleport('_dbg');ENTRANCES.pop()},
+window.__mcm={los,NODES,W_,IX,IY,blocked,S,scene,renderer,tp:(a,b,c,d)=>{ENTRANCES.push({id:'_dbg',pos:[a,b],look:[c,d]});teleport('_dbg');ENTRANCES.pop()},
   routeLen:(from,key)=>{const E=ENTRANCES.find(e=>e.id===from),R=ROOM_DB[key],g=R.destW||W_(...R.dest);nav.goalVis=[false,...NODES.map(nd=>los(nd,g))];const pth=findPath(W_(...E.pos),g);let L=0;for(let i=1;i<pth.length;i++)L+=Math.hypot(pth[i][0]-pth[i-1][0],pth[i][1]-pth[i-1][1]);return Math.round(L)}};   // debugging hooks: routing checks + teleport to any official-map point
 function findPath(start,goal){
   if(los(start,goal))return [start,goal];
@@ -1486,7 +1494,7 @@ function updateNav(){
     $('rdist').textContent='Here';$('rstep').textContent=`You've arrived at ${nav.room.name}.`;$('rpath').setAttribute('d',CHECK);$('rarrow').style.transform='none';$('rcancel').textContent='Done';
     return;
   }
-  if(nav.lastCalc<0||t-nav.lastCalc>.15){nav.path=findPath([P.x,P.z],nav.goal);nav.lastCalc=t}
+  if(nav.lastCalc<0||t-nav.lastCalc>.35){nav.path=findPath([P.x,P.z],nav.goal);nav.lastCalc=t}
   const path=nav.path;path[0]=[P.x,P.z];
   let len=0;const seg=[];for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);len+=l}
   nav.len=len;
@@ -1553,12 +1561,43 @@ function tick(){
   camera.lookAt(tgt);
   player.g.visible=camDist>.75;
   const zn=zoneAt();if(zn!==lastZone){lastZone=zn;zoneEl.textContent=zn}
-  updateLobby(dt);updateElevators(dt);updateNav();
+  updateLobby(dt);updateElevators(dt);updateNav();updateLightProxies(dt);
   drawMini();
   renderer.render(scene,camera);
   requestAnimationFrame(tick);
 }
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+// ---------- performance: merge everything static by material, and drive 4 lights from the 28 light spots ----------
+function staticBatch(){
+  scene.updateMatrixWorld(true);
+  const isDyn=o=>{for(let q=o;q;q=q.parent)if(q.userData&&q.userData.dyn)return true;return false};
+  const cbSet=new Set(camBlockers),groups=new Map(),remove=[];
+  const hex=c=>c?c.getHex():'';const uid=t=>t?t.uuid:'';
+  const mkey=m=>[m.type,hex(m.color),uid(m.map),hex(m.emissive),uid(m.emissiveMap),m.roughness,m.metalness,m.transparent,m.opacity,m.side,m.depthWrite,m.toneMapped,m.blending].join('|');
+  scene.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||isDyn(o)||!o.visible||!o.geometry.attributes.position)return;
+    const cb=cbSet.has(o),k=(cb?'cb|':'')+mkey(o.material)+'|'+o.renderOrder;
+    if(!groups.has(k))groups.set(k,{mat:o.material,cb,ro:o.renderOrder,items:[]});groups.get(k).items.push(o);remove.push(o)});
+  const keepCb=camBlockers.filter(m=>!remove.includes(m));
+  for(const g of groups.values()){
+    let n=0;const geos=g.items.map(o=>{const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();if(!geo.attributes.normal)geo.computeVertexNormals();geo.applyMatrix4(o.matrixWorld);n+=geo.attributes.position.count;return [geo,o.matrixWorld.determinant()<0]});
+    const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let w=0;
+    for(const [geo,flip] of geos){const P=geo.attributes.position.array,N=geo.attributes.normal.array,U=geo.attributes.uv?geo.attributes.uv.array:null,c=geo.attributes.position.count;
+      for(let t=0;t<c;t+=3)for(const j of (flip?[0,2,1]:[0,1,2])){const v=t+j;pos.set([P[v*3],P[v*3+1],P[v*3+2]],w*3);nor.set([N[v*3],N[v*3+1],N[v*3+2]],w*3);if(U)uv.set([U[v*2],U[v*2+1]],w*2);w++}
+      geo.dispose()}
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));bg.computeBoundingSphere();
+    const mm=new THREE.Mesh(bg,g.mat);mm.renderOrder=g.ro;mm.matrixAutoUpdate=false;scene.add(mm);if(g.cb)keepCb.push(mm)}
+  for(const o of remove)o.parent.remove(o);
+  camBlockers.length=0;camBlockers.push(...keepCb);
+}
+const LPOOL=[],LPROX=[];
+{const L=[];scene.traverse(o=>{if(o.isPointLight)L.push(o)});
+ for(const l of L){LPOOL.push({x:l.position.x,y:l.position.y,z:l.position.z,c:l.color.clone(),i:l.intensity,d:l.distance,dec:l.decay});l.parent.remove(l)}
+ for(let k=0;k<4;k++){const l=new THREE.PointLight(0xffffff,0,10,1.4);scene.add(l);LPROX.push(l)}}
+let lpT=1;
+function updateLightProxies(dt){lpT+=dt;if(lpT<.25)return;lpT=0;
+  const near=LPOOL.map(q=>[(q.x-P.x)**2+(q.z-P.z)**2,q]).sort((a,b)=>a[0]-b[0]);
+  LPROX.forEach((l,k)=>{const q=near[k]&&near[k][1];if(!q){l.intensity=0;return}l.position.set(q.x,q.y,q.z);l.color.copy(q.c);l.intensity=q.i;l.distance=q.d;l.decay=q.dec})}
+staticBatch();
 el.focus();
 tick();
 })();
