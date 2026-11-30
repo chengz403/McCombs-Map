@@ -47,8 +47,8 @@ button.active,button:hover,a.btn:hover{background:var(--accent);border-color:var
 </style></head><body>
 <div id="scene" aria-label="Walkable 3D model of McCombs Level 2"></div>
 <div class="hud">
- <section class="panel"><div class="eyebrow">McCombs · CBA + GSB Level 2</div><h1>Second Floor</h1><div id="selected"><strong>Hall of Honors</strong>Facing the plaque wall, take the left opening for the elevators, Success Scholars lounge, and GSB.</div></section>
- <section class="panel destination-panel"><div class="eyebrow">Find a destination</div><form id="finder"><input id="query" placeholder="Try 2.304, Dean’s Office…" aria-label="Find a room" autocomplete="off"
+ <section class="panel"><div class="eyebrow">McCombs · CBA + GSB Level 2</div><h1>Second Floor</h1><div id="selected"><strong>Hall of Honors</strong>Take the left opening into GSB. Continue straight to Career Services or turn left first for CBA.</div></section>
+ <section class="panel destination-panel"><div class="eyebrow">Find a destination</div><form id="finder"><input id="query" placeholder="Try 2.116, Dean’s Office…" aria-label="Find a room" autocomplete="off"
    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="room-suggestions"><button>Find</button>
   <div class="room-suggestions" id="room-suggestions" role="listbox" aria-label="Matching rooms" hidden></div></form>
   <div class="route" id="route" hidden>
@@ -305,11 +305,12 @@ function box(parent, x, z, width, depth, height, y, material, angle = 0) {
 }
 const rectangle = (x1, y1, x2, y2) => [[x1,y1],[x2,y1],[x2,y2],[x1,y2]];
 const hall = (x, y) => [(x - 175) * .05, (y - 185) * .05];
-const cba = (x, y) => [-15 - (x - 93) * .077, 37 + (633 - y) * .077];
+const cba = (x, y) => [-6 - (x - 93) * .077, 37 + (633 - y) * .077];
 const gsb = (x, y) => [-6 - (x - 425) * .079, 19 + (y - 620) * .079];
 const world = (x, z) => [x, z];
 const junction = {crossHall:24.7,
-  elevators:[9.1,20.45], lounge:[-11.5,28], nearGSB:[-6,19], farGSB:gsb(805,619)};
+  careerDoor:[-11.5,22.22], cbaTurn:[-5.1,24.7], nearGSB:[-6,19], farGSB:gsb(805,619)};
+const tvCorridor={screenWall:22.88, lockerLine:26.82, escalatorLine:28.34};
 const mapSections = [
   {name:'Hall of Honors', point:hall(785, 258)},
   {name:'CBA', point:cba(525, 406)},
@@ -398,10 +399,11 @@ rect(world,5.15,0,35.25,27.1);
 rect(hall, 865,276,1020,640);
 const plaqueWall = {x:12.4, start:4.4, end:22.7};
 corridor(world,3.6,[[11.7,junction.crossHall],[-11.5,junction.crossHall],[-36.02,junction.crossHall]]);
-corridor(world,2.65,[[-6,junction.crossHall],junction.nearGSB]);
+rect(world,.55,26.42,11.2,30.28);
+corridor(world,2.65,[[-18,junction.crossHall],[-18,20.1],junction.nearGSB]);
 corridor(world,2.65,[[-36.02,junction.crossHall],junction.farGSB]);
-corridor(world,2.75,[[-16.6,junction.crossHall],[-16.6,33],cba(114,633)]);
-waypoints.push([14.1,2.5],[10.2,2.5],[14.1,24.7],[10.2,24.7],[8.9,20.45],[6.8,8],[6.8,2.5]);
+corridor(world,2.75,[junction.cbaTurn,[-5.1,33],cba(114,633)]);
+waypoints.push([14.1,2.5],[10.2,2.5],[14.1,24.7],[10.2,24.7],[8.9,21],[6.8,8],[6.8,2.5]);
 corridor(cba, 46, [[101,633],[532,633],[849,633]]);
 corridor(cba, 55, [[530,190],[530,633],[530,698]]);
 corridor(cba, 43, [[530,281],[906,281],[906,560]]);
@@ -431,20 +433,25 @@ function alcove(transform, doorway, approach, width) {
 }
 function room(transform, id, name, detail, doorway, approach, number) {
   const classroom = id.startsWith('class') || id === 'halliburton';
-  const front=alcove(transform,doorway,approach,classroom?2.15:1.64);
+  const front=alcove(transform,doorway,approach,classroom||id==='bba-career'?2.15:1.64);
   closedFronts.push({...front,type:classroom?'classroom':'office',id,number});
   waypoints.push(transform(...approach));
   destination(id,name,detail,[front.x+front.nx*.82,front.z+front.nz*.82]);
 }
 function elevator(transform,id,name,doorway,approach,cars) {
   const front=alcove(transform,doorway,approach,cars===2?4.3:2.26);
+  if (cars===2) {
+    const {x,z,nx,nz,tx,tz}=front;
+    const cabin=(depth,side)=>[x-nx*depth+tx*side,z-nz*depth+tz*side];
+    area(world,[cabin(-.12,-2.15),cabin(-.12,2.15),cabin(1.48,2.15),cabin(1.48,-2.15)]);
+  }
   closedFronts.push({...front,type:'elevator',id,cars});
   waypoints.push(transform(...approach));
   destination(id,name,'Level 2 elevator landing.',[front.x+front.nx*.95,front.z+front.nz*.95]);
 }
 
-room(world,'success','McCombs Success Scholars Lounge · 2.304','On the left after the first GSB turn from the Hall of Honors.',
-  junction.lounge,[-11.5,junction.crossHall],'2.304');
+room(cba,'success','McCombs Success Scholars · 2.304','In the CBA cross-hall near Outreach and Scholarships.',
+  [283,608],[283,633],'2.304');
 room(cba,'outreach','Outreach and Scholarships · 2.312','Next to McCombs Success Scholars.',
   [412,608],[412,633],'2.312');
 room(cba,'bba','BBA Program Office · 2.400','On the entry side of the central CBA corridor.',
@@ -457,8 +464,8 @@ room(cba,'bigbend','Big Bend Conference Room · 2.564','At the end of the CBA ro
   [906,607],[906,560],'2.564');
 room(gsb,'dean','Dean’s Office · 2.104','By the GSB plaza entrance.',
   [444,481],[445,509],'2.104');
-room(gsb,'bba-career','BBA Career Services · 2.116','By the eastern CBA connection in GSB.',
-  [865,633],[865,609],'2.116');
+room(world,'bba-career','GSB BBA Career Services · 2.116','On the right past the TV wall and the left turn to CBA.',
+  junction.careerDoor,[-11.5,junction.crossHall],'2.116');
 room(gsb,'tech','McCombs Technology Solutions · 2.132','Off the long diagonal GSB hall.',
   [247,250],[247,279],'2.132');
 room(gsb,'harkey','Harkey Institute for Entrepreneurial Studies · 2.130','Near the Technology Solutions office.',
@@ -473,18 +480,16 @@ room(gsb,'halliburton','Halliburton Lecture Hall · 2.120','At the southeast end
   [942,566],[908,619],'2.120');
 
 elevator(cba,'cba-elevator','CBA elevator',[342,684],[342,635],1);
-closedFronts.push({x:10.58,z:junction.elevators[1],nx:-1,nz:0,tx:0,tz:1,
-  angle:-Math.PI/2,type:'elevator',id:'gsb-elevators',cars:2});
-destination('gsb-elevators','GSB elevators','Directly behind the Hall of Honors plaque wall, on the right from the left opening.',junction.elevators);
+elevator(gsb,'gsb-elevators','GSB elevators',[498,576],[457,576],2);
 
 destination('entry','Hall of Honors Entry','Start at the glass entrance to Level 2.',hall(971,460));
 destination('honors','Hall of Honors','Open lobby with the central NYSE booth and plaque displays.',hall(816,360));
 destination('nyse','NYSE Booth','Curved booth in the Hall of Honors.',[30.15,13.55]);
-destination('escalators','Hall of Honors escalators','Escalator landing beside the open lobby.',[6.8,20]);
-destination('elevator-passage','Passage to GSB','Take the right-hand turn from the lounge corridor into GSB.',junction.nearGSB);
-destination('connection','CBA–GSB connection','Second right-hand passage into GSB, farther down from the lounge.',junction.farGSB);
+
+destination('gsb-passage','GSB corridor','Continue straight after the left opening beside Faculty Honors Hall.',[10.2,junction.crossHall]);
+destination('connection','CBA–GSB connection','Turn left for CBA before reaching BBA Career Services.',junction.cbaTurn);
 destination('plaza','GSB Plaza Entrance','Glass doors beside the Dean’s Office.',gsb(372,534));
-destination('gsb-escalators','GSB escalators','Between the lecture-room hall and the plaza lobby.',gsb(657,535));
+destination('gsb-escalators','GSB escalators','Beside the lockers across from the Career Services TV wall.',[9.72,25.9]);
 
 // Build walls on the outside of the union of the traced corridor and room polygons.
 const cross = (ax,az,bx,bz) => ax*bz-az*bx;
@@ -519,9 +524,10 @@ for (const [a,b] of edges) {
     if(seenWall.has(key)) continue;
     seenWall.add(key);
     const hallGlass = x > 41.9 && z > 4.4 && z < 22.8;
-    const plazaGlass = Math.abs(z-gsb(355,520)[1])<.03 && x > 12.5 && x < 22.7;
+    const plazaGlass = Math.abs(x-gsb(355,520)[0])<.04 && z>gsb(355,490)[1] && z<gsb(355,615)[1];
     const careerTeal = Math.abs(x-cba(575,610)[0])<.055 && z<cba(554,610)[1] && z>cba(616,610)[1];
-    wallBetween(p,q,hallGlass||plazaGlass?glazing:careerTeal?teal:paint);
+    const escalatorWall = Math.abs(z-30.28)<.05 && x>.53 && x<11.21;
+    wallBetween(p,q,hallGlass||plazaGlass?glazing:escalatorWall?frame:careerTeal?teal:paint);
   }
 }
 
@@ -606,7 +612,7 @@ for (const front of closedFronts) {
     continue;
   }
 
-  const double = type==='classroom'||id==='career';
+  const double = type==='classroom'||id==='career'||id==='bba-career';
   const count=double?2:1, width=double?1.72:.94, leafWidth=width/count;
   const surround=id==='career'?maple:frame;
   if (id==='career') {
@@ -696,44 +702,42 @@ for (let i=0;i<=18;i++) {
 }
 box(root,24,13.55,1.9,1.01,.91,0,walnut);
 sign('NEW YORK STOCK EXCHANGE',27.35,13.55,Math.PI/2,2.58,.34,1.44,'#e7c783');
-// Physical treads circulate in opposite directions on the visible escalator runs.
+// Cross section of the filmed corridor: wall, escalators, lockers, aisle, TV wall.
 const movingStairs=[];
-const tread = mat(0x35393c,.47), safetyEdge=mat(0xc6a64d,.49);
-const stepsStart=8.65, stepsEnd=16.4, treadCount=23;
-const rampLength=stepsEnd-stepsStart, rampRise=2.66;
-for (const [x,direction] of [[6.35,1],[7.83,-1]]) {
+const tread=mat(0x35393c,.47), safetyEdge=mat(0xc6a64d,.49);
+const stepsStart=1.35, stepsEnd=10.2, treadCount=23;
+const rampLength=stepsEnd-stepsStart, rampRise=2.53;
+for(const [z,direction] of [[tvCorridor.escalatorLine,-1],[29.52,1]]){
+  const length=Math.hypot(rampLength,rampRise), x=(stepsEnd+stepsStart)/2;
   const slope=Math.atan2(rampRise,rampLength);
-  const base=box(root,x,(stepsEnd+stepsStart)/2,1.41,Math.hypot(rampLength,rampRise),.24,-.23,frame);
-  base.position.y+=rampRise/2;
-  base.rotation.x=-slope;
+  const base=box(root,x,z,length,1.12,.24,rampRise/2-.23,frame);
+  base.rotation.z=slope;
   const steps=[];
   for(let i=0;i<treadCount;i++){
     const step=new THREE.Group();
-    box(step,0,0,1.1,rampLength/treadCount,.154,0,tread);
-    box(step,0,-.186,1.09,.032,.013,.155,safetyEdge);
-    for(const dx of [-.525,.525]) box(step,dx,0,.025,.37,.012,.155,safetyEdge);
+    box(step,0,0,rampLength/treadCount,1.03,.154,0,tread);
+    box(step,-.17,0,.032,1.02,.013,.155,safetyEdge);
+    for(const dz of [-.476,.476]) box(step,0,dz,.34,.025,.012,.155,safetyEdge);
     root.add(step);
     steps.push(step);
   }
   for(const side of [-1,1]){
-    const rail=box(root,x+side*.643,(stepsEnd+stepsStart)/2,.082,Math.hypot(rampLength,rampRise),.09,
-      rampRise/2+.96,frame);
-    rail.rotation.x=-slope;
-    const glassSide=box(root,rail.position.x,rail.position.z,.043,Math.hypot(rampLength,rampRise),.72,
-      rampRise/2+.23,glazing);
-    glassSide.rotation.x=-slope;
+    const rail=box(root,x,z+side*.54,length,.084,.09,rampRise/2+.84,frame);
+    rail.rotation.z=slope;
+    const glassSide=box(root,x,rail.position.z,length,.044,.66,rampRise/2+.18,glazing);
+    glassSide.rotation.z=slope;
   }
-  box(root,x,stepsStart-.26,1.39,.78,.145,0,kickPlate);
-  box(root,x,stepsEnd+.31,1.39,.95,.19,rampRise-.16,kickPlate);
-  solidMeshes.push(box(root,x,(stepsEnd+stepsStart)/2,1.36,rampLength+1,.05,0,frame));
-  movingStairs.push({x,direction,steps});
+  box(root,stepsStart-.23,z,.68,1.12,.145,0,kickPlate);
+  box(root,stepsEnd+.31,z,.9,1.12,.19,rampRise-.16,kickPlate);
+  solidMeshes.push(box(root,x,z,rampLength+1,1.13,.05,0,frame));
+  movingStairs.push({z,direction,steps});
 }
-function updateEscalators(time) {
-  for(const {x,direction,steps} of movingStairs){
+function updateEscalators(time){
+  for(const {z,direction,steps} of movingStairs){
     const progress=time*.56/rampLength*direction;
     for(let i=0;i<steps.length;i++){
       const t=((i/steps.length+progress)%1+1)%1;
-      steps[i].position.set(x,rampRise*t,stepsStart+rampLength*t);
+      steps[i].position.set(stepsStart+rampLength*t,rampRise*t,z);
     }
   }
 }
@@ -844,11 +848,11 @@ function facultyHonorsFacing() {
   box(root,12.492,13.55,.052,17.5,.25,.025,limestone);
 }
 facultyHonorsFacing();
-plaqueDisplay([12.31,8.06],-Math.PI/2,5.7,'HALL OF HONORS',9);
-plaqueDisplay([12.31,19.04],-Math.PI/2,5.7,'ENDOWED SCHOLARSHIPS',9);
+
+
 plaqueDisplay([24.7,.095],0,19.9,'FORTY ACRES SCHOLARSHIPS',27);
 plaqueDisplay([24.7,27.005],Math.PI,19.9,'ENDOWED SCHOLARSHIPS',27);
-plaqueDisplay([5.245,13.55],Math.PI/2,22.2,'HALL OF HONORS',30);
+
 plaqueDisplay([35.155,2.18],-Math.PI/2,3.65,'HALL OF HONORS',6);
 plaqueDisplay([35.155,24.71],-Math.PI/2,3.65,'HALL OF HONORS',6);
 
@@ -869,9 +873,9 @@ for (const z of [5.45,21.67]) {
   }
 }
 
-sign('←  ELEVATORS & GSB',12.53,25.02,Math.PI/2,2.3,.32,2.55);
+sign('←  GSB LEVEL 2',12.53,25.02,Math.PI/2,2.3,.32,2.55);
 
-// The video shows lockers behind the plaque wall and framed TVs on the lounge frontage.
+// Lockers face the TV frontage of GSB BBA Career Services.
 const lockerBody = mat(0xa7aaa3,.58), lockerSeam = mat(0x525650);
 const monitorTrim = mat(0x667776,.51), monitorGlass = mat(0x191e24,.35);
 const lobbyTVs = [];
@@ -904,14 +908,15 @@ function paintMonitor(screen, slide) {
   ctx.fillText(footer,35,208,297);
   screen.texture.needsUpdate = true;
 }
-for (const [bay,x] of [-14.55,-13.13,-9.9,-8.48,-7.06].entries()) {
-  const z=26.41;
-  box(root,x,z,1.38,.13,.76,0,walnut);
-  box(root,x,z,1.38,.13,.38,2.53,walnut);
-  box(root,x-.69,z-.10,.055,.13,2.91,0,brass);
-  box(root,x,z-.09,1.4,.125,.06,.77,brass);
-  box(root,x,z-.06,1.32,.15,1.30,.94,monitorTrim);
-  box(root,x,z-.16,1.18,.055,.83,1.18,monitorGlass);
+wallBetween([1.85,tvCorridor.screenWall],[11.7,tvCorridor.screenWall],paint);
+for (const [bay,x] of [10.54,8.83,7.12,5.41,3.7].entries()) {
+  const z=tvCorridor.screenWall;
+  box(root,x,z+.125,1.66,.15,.76,0,walnut);
+  box(root,x,z+.125,1.66,.15,.38,2.53,walnut);
+  box(root,x-.835,z+.165,.055,.13,2.91,0,brass);
+  box(root,x,z+.17,1.67,.125,.06,.77,brass);
+  box(root,x,z+.14,1.55,.16,1.30,.94,monitorTrim);
+  box(root,x,z+.235,1.39,.055,.83,1.18,monitorGlass);
   const canvas=document.createElement('canvas');
   canvas.width=512;
   canvas.height=288;
@@ -920,30 +925,30 @@ for (const [bay,x] of [-14.55,-13.13,-9.9,-8.48,-7.06].entries()) {
   const screen={context:canvas.getContext('2d'),texture,slide:bay%announcementSlides.length};
   const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.07,.718),
     new THREE.MeshBasicMaterial({map:texture,toneMapped:false,color:0xbbbbbb}));
-  plane.rotation.y=Math.PI;
-  plane.position.set(x,1.597,z-.20);
+  plane.position.set(x,1.597,z+.27);
   root.add(plane);
   paintMonitor(screen,screen.slide);
   lobbyTVs.push(screen);
 }
-function lockerParts(width,height,depth,material,x,offsets) {
+function lockerParts(width,height,depth,material,z,offsets){
   const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(width,height,depth),material,offsets.length);
-  const position=new THREE.Matrix4();
-  for(const [index,[y,z]] of offsets.entries()) batch.setMatrixAt(index,position.makeTranslation(x,y,z));
+  const matrix=new THREE.Matrix4();
+  for(const [index,[x,y]] of offsets.entries()) batch.setMatrixAt(index,matrix.makeTranslation(x,y,z));
   batch.instanceMatrix.needsUpdate=true;
   root.add(batch);
 }
-const lockerColumns=Array.from({length:14},(_,column)=>16.84+column*.43);
-const lockerDoors=lockerColumns.flatMap(z=>[.065,.645,1.225].map(y=>[y,z]));
-lockerParts(.46,1.84,.428,lockerSeam,5.63,lockerColumns.map(z=>[.92,z]));
-lockerParts(.049,.552,.39,lockerBody,5.872,lockerDoors.map(([y,z])=>[y+.276,z]));
-lockerParts(.011,.012,.16,lockerSeam,5.901,lockerDoors.flatMap(([y,z])=>
-  [.433,.471,.509].map(vent=>[y+vent,z-.035])));
-lockerParts(.04,.08,.045,frame,5.906,lockerDoors.map(([y,z])=>[y+.217,z+.111]));
-const lockerBase=box(root,5.62,19.63,.48,6.04,.09,0,lockerBody);
+const lockerColumns=Array.from({length:15},(_,column)=>2.7+column*.43);
+const lockerDoors=lockerColumns.flatMap(x=>[.065,.645,1.225].map(y=>[x,y]));
+const lockerZ=tvCorridor.lockerLine;
+lockerParts(.428,1.84,.46,lockerSeam,lockerZ,lockerColumns.map(x=>[x,.92]));
+lockerParts(.39,.552,.049,lockerBody,lockerZ-.247,lockerDoors.map(([x,y])=>[x,y+.276]));
+lockerParts(.16,.012,.011,lockerSeam,lockerZ-.276,lockerDoors.flatMap(([x,y])=>
+  [.433,.471,.509].map(vent=>[x-.035,y+vent])));
+lockerParts(.045,.08,.04,frame,lockerZ-.281,lockerDoors.map(([x,y])=>[x+.111,y+.217]));
+const lockerBase=box(root,5.71,lockerZ,6.44,.49,.09,0,lockerBody);
 lockerBase.visible=false;
 solidMeshes.push(lockerBase);
-box(root,5.59,23.06,.40,.45,3.02,0,maple);
+box(root,9.23,lockerZ,.29,.51,3.02,0,maple);
 
 // Along the left wall of the right-hand opening, the CBA North glazing has a closed backing.
 const glassBacking = mat(0x303c3e,.38);
@@ -953,8 +958,8 @@ for (let i=0;i<6;i++) box(root,7.16+i*.895,4.11,.061,.09,2.89,0,frame);
 for (const y of [.045,.79,2.13,2.87]) box(root,9.4,4.11,4.55,.092,.047,y,frame);
 for (const x of [8.77,10.01]) box(root,x,4.05,.39,.066,.045,1.02,kickPlate);
 sign('CBA NORTH',9.4,4.03,Math.PI,1.23,.22,2.4);
-sign('McCOMBS SUCCESS SCHOLARS',-11.5,26.35,Math.PI,2.75,.34,2.63);
-sign('GSB  →',-5.98,23.2,Math.PI/2,1.4,.29,2.63);
+sign('BBA CAREER SERVICES · 2.116',-11.5,22.36,0,2.35,.34,2.63);
+sign('←  CBA',-5.02,24.7,Math.PI/2,1.29,.27,2.63);
 sign('GSB  →',-36.02,23.18,Math.PI/2,1.4,.29,2.63);
 
 // Display cases and framed information panels in the corridor seen from the reverse walk.
@@ -1086,7 +1091,7 @@ function canWalk(from, to) {
 }
 const candidateNodes = [...waypoints, ...Object.values(goals),
   [33.1,13.55],[30.2,9.1],[30.2,18],[25.5,9.1],[25.5,18],[20.4,13.55],
-  [15,8],[15,19],[9.1,17.8],[9.1,20.45],[8,22.7],[8,24.5],[5.8,24.7],[5.9,6.8]
+  [15,8],[15,19],[9.1,17.8],[9.1,21],[8,22.7],[8,24.5],[5.8,24.7],[5.9,6.8]
 ];
 const nodes = [...new Map(candidateNodes.map(point=>[point.map(n=>n.toFixed(3)).join(','),point])).values()]
   .filter(point => canWalk(point,point));
