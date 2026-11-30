@@ -225,25 +225,23 @@ function routeHeading(angle, previous) {
 (()=>{
 "use strict";
 const mount=document.getElementById('scene'),info=document.getElementById('selected'),toast=document.getElementById('toast');
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;mount.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x211d1b);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;mount.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xd8d2c8);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.08,230);
-const hemi=new THREE.HemisphereLight(0xfffaf1,0x796960,1.07);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0e1,.94);sun.position.set(-12,22,10);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xfffaf0,0x6b4a3c,.62));
+scene.add(new THREE.AmbientLight(0xffffff,.18));
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const root = new THREE.Group(), overviewLabels = new THREE.Group(), ceiling = new THREE.Group();
 const ceilingGrid = new THREE.Group();
 scene.add(root);
 root.add(overviewLabels, ceiling, ceilingGrid);
 const targets = [], goals = {}, floorAreas = [], waypoints = [], walls = [], solidMeshes = [];
-const paint = mat(0xe0dbd2), baseboard = mat(0x26201f), walnut = mat(0x5d3828, .61);
-const maple = mat(0xa06b40, .61), limestone = mat(0xbfb29e), teal = mat(0x537675);
-const brass = mat(0xb08345, .41), frame = mat(0x292828), upholstery = mat(0x35484e);
+const paint = mat(0xedebe5,.92), baseboard = mat(0x2a2d30,.6), walnut = mat(0x5d3828, .61);
+const maple = mat(0xb5783e, .55), limestone = mat(0xbfb29e), teal = mat(0x537675);
+const brass = mat(0xb08345, .41), frame = mat(0x3b3f44,.5), upholstery = mat(0x35484e);
 const glazing = new THREE.MeshStandardMaterial({color: 0x94acaa, transparent: true,
   opacity: .34, roughness: .25, depthWrite: false});
-const light = new THREE.MeshBasicMaterial({color: 0xfff6e4, toneMapped: false});
-const ceilingTile = mat(0xcfcbc2);
-const ceilingGridMat = mat(0xb6afa6);
+const light = new THREE.MeshBasicMaterial({color:0xfffdf3});
 function finishTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width=width;
@@ -259,22 +257,42 @@ function finishTexture(width, height, draw) {
   texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   return texture;
 }
-// Red-brown terrazzo with small, mixed stone chips, as on Level 3.
-const terrazzo = finishTexture(512,512,(ctx,random)=>{
-  ctx.fillStyle='#533d37';
-  ctx.fillRect(0,0,512,512);
-  const chips=['#9a7461','#c5aa92','#352725','#483632','#836c61','#e8d8c0','#776b66','#ac8370'];
-  for (let i=0;i<23500;i++) {
-    ctx.fillStyle=chips[Math.floor(random()*chips.length)];
-    const size=.55+random()*2;
-    ctx.fillRect(random()*512,random()*512,size,size*(.5+random()));
+// Keep these floor and ceiling finishes consistent with GSB Level 3.
+const terrazzo = finishTexture(1024,1024,(ctx,random)=>{
+  ctx.fillStyle='#7a4638';
+  ctx.fillRect(0,0,1024,1024);
+  for(let i=0;i<2600;i++){
+    ctx.fillStyle=`rgba(${120+random()*60|0},${60+random()*40|0},${50+random()*30|0},.22)`;
+    ctx.beginPath();
+    ctx.arc(random()*1024,random()*1024,4+random()*14,0,Math.PI*2);
+    ctx.fill();
   }
-  ctx.fillStyle='rgba(42,30,29,.22)';
-  ctx.fillRect(0,0,1.5,512);
-  ctx.fillRect(0,0,512,1.5);
+  const chips=['#efe4d2','#d8c2a6','#2a1b16','#a7624c','#5a3227','#c99b7f','#f6efe3','#8c8a84','#b3876a'];
+  for(let i=0;i<42000;i++){
+    const size=.7+random()*2.4;
+    ctx.fillStyle=chips[Math.floor(random()*chips.length)];
+    ctx.fillRect(random()*1024,random()*1024,size,size*(.6+random()*.8));
+  }
 });
 terrazzo.wrapS = terrazzo.wrapT = THREE.RepeatWrapping;
-const flooring = new THREE.MeshStandardMaterial({map:terrazzo,roughness:.29});
+terrazzo.repeat.set(1/3.2,1/3.2);
+const flooring = new THREE.MeshStandardMaterial({map:terrazzo, roughness:.24});
+const ceilingTexture = finishTexture(256,256,(ctx,random)=>{
+  ctx.fillStyle='#ece9e2';
+  ctx.fillRect(0,0,256,256);
+  for(let i=0;i<2600;i++){
+    ctx.fillStyle=`rgba(120,112,100,${.08+random()*.18})`;
+    ctx.fillRect(random()*256,random()*256,1+random()*1.5,1+random()*1.5);
+  }
+  ctx.fillStyle='#c9c3b7';
+  for(const edge of [0,128]){
+    ctx.fillRect(edge,0,3,256);
+    ctx.fillRect(0,edge,256,3);
+  }
+});
+ceilingTexture.wrapS = ceilingTexture.wrapT = THREE.RepeatWrapping;
+ceilingTexture.repeat.set(1/1.2,1/1.2);
+const ceilingTile = new THREE.MeshStandardMaterial({map:ceilingTexture,roughness:1,side:THREE.DoubleSide});
 
 function box(parent, x, z, width, depth, height, y, material, angle = 0) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
@@ -299,7 +317,7 @@ function surface(polygon, height, material, parent) {
   const shape = new THREE.Shape(polygon.map(([x,z]) => new THREE.Vector2(x, -z)));
   const geometry = new THREE.ShapeGeometry(shape);
   const positions = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, positions.getX(i) / 1.65, positions.getY(i) / 1.65);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, positions.getX(i), positions.getY(i));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = height;
@@ -314,7 +332,6 @@ function area(transform, polygon) {
   const roof = surface(points, 3.12, ceilingTile, ceiling);
   roof.rotation.x = Math.PI / 2;
   roof.scale.y = -1;
-  roof.material.side = THREE.DoubleSide;
 }
 function rect(transform, ...bounds) { area(transform, rectangle(...bounds)); }
 function corridor(transform, width, points) {
@@ -761,12 +778,18 @@ sign('McCOMBS SCHOOL OF BUSINESS  ·  HALL OF FAME', ...gsb(381,599), Math.PI/2,
 for (let z=-93;z<=28;z+=2.35) {
   for (let x=-38;x<=58;x+=2.15) {
     if (!onFloor([x,z])) continue;
-    box(ceilingGrid,x,z,.026,2.28,.02,3.09,ceilingGridMat);
-    box(ceilingGrid,x,z,2.08,.026,.02,3.09,ceilingGridMat);
     if ((Math.round((x+38)/2.15)+Math.round((z+93)/2.35))%3) continue;
     box(ceilingGrid,x,z,1.06,.52,.031,3.066,frame);
     box(ceilingGrid,x,z,.95,.42,.023,3.048,light);
   }
+}
+// Use the same warm fixtures as Floor 3, spaced across the connected halls.
+for (const [x,z] of [hall(930,455),hall(725,455),[15,12],[7.5,14],[1,3],
+  cba(270,633),cba(520,615),cba(530,341),cba(891,433),
+  gsb(789,585),gsb(435,530),gsb(619,414),gsb(301,280)]) {
+  const lamp=new THREE.PointLight(0xfff4e2,.8,16,1.4);
+  lamp.position.set(x,2.77,z);
+  scene.add(lamp);
 }
 const $ = id => document.getElementById(id);
 const query = $('query'), route = $('route'), routeStep = $('route-step');
