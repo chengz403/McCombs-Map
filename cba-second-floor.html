@@ -47,7 +47,7 @@ button.active,button:hover,a.btn:hover{background:var(--accent);border-color:var
 </style></head><body>
 <div id="scene" aria-label="Walkable 3D model of McCombs Level 2"></div>
 <div class="hud">
- <section class="panel"><div class="eyebrow">McCombs · CBA + GSB Level 2</div><h1>Second Floor</h1><div id="selected"><strong>Hall of Honors</strong>Take either opening beside the plaque wall to reach the elevators and the route into GSB.</div></section>
+ <section class="panel"><div class="eyebrow">McCombs · CBA + GSB Level 2</div><h1>Second Floor</h1><div id="selected"><strong>Hall of Honors</strong>Facing the plaque wall, take the left opening for the elevators, Success Scholars lounge, and GSB.</div></section>
  <section class="panel destination-panel"><div class="eyebrow">Find a destination</div><form id="finder"><input id="query" placeholder="Try 2.304, Dean’s Office…" aria-label="Find a room" autocomplete="off"
    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="room-suggestions"><button>Find</button>
   <div class="room-suggestions" id="room-suggestions" role="listbox" aria-label="Matching rooms" hidden></div></form>
@@ -305,9 +305,11 @@ function box(parent, x, z, width, depth, height, y, material, angle = 0) {
 }
 const rectangle = (x1, y1, x2, y2) => [[x1,y1],[x2,y1],[x2,y2],[x1,y2]];
 const hall = (x, y) => [(x - 175) * .05, (y - 185) * .05];
-const cba = (x, y) => [(y - 633) * .077, -3 - (x - 93) * .077];
-const gsb = (x, y) => [11 + (636 - y) * .079, -36.65 - (805 - x) * .079];
+const cba = (x, y) => [-15 - (x - 93) * .077, 37 + (633 - y) * .077];
+const gsb = (x, y) => [-6 - (x - 425) * .079, 19 + (y - 620) * .079];
 const world = (x, z) => [x, z];
+const junction = {crossHall:24.7,
+  elevators:[9.1,20.45], lounge:[-11.5,28], nearGSB:[-6,19], farGSB:gsb(805,619)};
 const mapSections = [
   {name:'Hall of Honors', point:hall(785, 258)},
   {name:'CBA', point:cba(525, 406)},
@@ -391,13 +393,15 @@ function pointInside([x,z], polygon) {
 const onFloor = point => floorAreas.some(polygon => pointInside(point, polygon));
 
 // The traced edges meet on a shared level. The links bridge the three drawings at their labeled openings.
-rect(hall, 85,185,880,727);
+// Preserve the public lobby and give the wings behind the plaque wall distinct footprints.
+rect(world,5.15,0,35.25,27.1);
 rect(hall, 865,276,1020,640);
-// Both sides of the plaque wall open into the same elevator landing.
 const plaqueWall = {x:12.4, start:4.4, end:22.7};
-corridor(world, 2.65, [[-1.4,1.5],[-1.4,-2.45],[0,-3.6]]);
-waypoints.push([14.1,2.5],[10.2,2.5],[14.1,24.7],[10.2,24.7],
-  [7,24.7],[7,2.5],[-1.4,2.5]);
+corridor(world,3.6,[[11.7,junction.crossHall],[-11.5,junction.crossHall],[-36.02,junction.crossHall]]);
+corridor(world,2.65,[[-6,junction.crossHall],junction.nearGSB]);
+corridor(world,2.65,[[-36.02,junction.crossHall],junction.farGSB]);
+corridor(world,2.75,[[-16.6,junction.crossHall],[-16.6,33],cba(114,633)]);
+waypoints.push([14.1,2.5],[10.2,2.5],[14.1,24.7],[10.2,24.7],[8.9,20.45],[6.8,8],[6.8,2.5]);
 corridor(cba, 46, [[101,633],[532,633],[849,633]]);
 corridor(cba, 55, [[530,190],[530,633],[530,698]]);
 corridor(cba, 43, [[530,281],[906,281],[906,560]]);
@@ -406,7 +410,7 @@ corridor(cba, 34, [[906,514],[610,514],[610,372]]);
 corridor(cba, 40, [[530,280],[370,280],[370,320],[172,320],[172,473],[172,513],[300,513],[300,567]]);
 corridor(cba, 37, [[370,320],[370,497],[435,497],[435,578]]);
 corridor(cba, 32, [[530,633],[530,696]]);
-corridor(world, 2.36, [cba(530,696),[11,-36.649],[13,-36.649]]);
+
 corridor(gsb, 37, [[805,619],[795,592],[741,552],[660,462],[556,350],[469,280],[184,279],[137,236]]);
 corridor(gsb, 37, [[741,552],[606,529],[451,510],[373,523]]);
 corridor(gsb, 33, [[451,510],[425,575],[425,620]]);
@@ -439,8 +443,8 @@ function elevator(transform,id,name,doorway,approach,cars) {
   destination(id,name,'Level 2 elevator landing.',[front.x+front.nx*.95,front.z+front.nz*.95]);
 }
 
-room(cba,'success','McCombs Success Scholars · 2.304','Along the CBA cross-hall.',
-  [283,608],[283,633],'2.304');
+room(world,'success','McCombs Success Scholars Lounge · 2.304','On the left after the first GSB turn from the Hall of Honors.',
+  junction.lounge,[-11.5,junction.crossHall],'2.304');
 room(cba,'outreach','Outreach and Scholarships · 2.312','Next to McCombs Success Scholars.',
   [412,608],[412,633],'2.312');
 room(cba,'bba','BBA Program Office · 2.400','On the entry side of the central CBA corridor.',
@@ -469,16 +473,16 @@ room(gsb,'halliburton','Halliburton Lecture Hall · 2.120','At the southeast end
   [942,566],[908,619],'2.120');
 
 elevator(cba,'cba-elevator','CBA elevator',[342,684],[342,635],1);
-closedFronts.push({x:10.58,z:13.55,nx:-1,nz:0,tx:0,tz:1,
+closedFronts.push({x:10.58,z:junction.elevators[1],nx:-1,nz:0,tx:0,tz:1,
   angle:-Math.PI/2,type:'elevator',id:'gsb-elevators',cars:2});
-destination('gsb-elevators','GSB elevators','Directly behind the Hall of Honors plaque wall.',[9.1,13.55]);
+destination('gsb-elevators','GSB elevators','Directly behind the Hall of Honors plaque wall, on the right from the left opening.',junction.elevators);
 
 destination('entry','Hall of Honors Entry','Start at the glass entrance to Level 2.',hall(971,460));
 destination('honors','Hall of Honors','Open lobby with the central NYSE booth and plaque displays.',hall(816,360));
 destination('nyse','NYSE Booth','Curved booth in the Hall of Honors.',[30.15,13.55]);
-destination('escalators','Hall of Honors escalators','Escalator landing beside the open lobby.',[4.8,23.5]);
-destination('elevator-passage','Passage to GSB','Walk around either end of the plaque wall and continue past the elevators.',[-1.4,2.5]);
-destination('connection','CBA–GSB connection','Same-level passage from CBA into GSB.',gsb(805,619));
+destination('escalators','Hall of Honors escalators','Escalator landing beside the open lobby.',[6.8,20]);
+destination('elevator-passage','Passage to GSB','Take the right-hand turn from the lounge corridor into GSB.',junction.nearGSB);
+destination('connection','CBA–GSB connection','Second right-hand passage into GSB, farther down from the lounge.',junction.farGSB);
 destination('plaza','GSB Plaza Entrance','Glass doors beside the Dean’s Office.',gsb(372,534));
 destination('gsb-escalators','GSB escalators','Between the lecture-room hall and the plaza lobby.',gsb(657,535));
 
@@ -695,9 +699,9 @@ sign('NEW YORK STOCK EXCHANGE',27.35,13.55,Math.PI/2,2.58,.34,1.44,'#e7c783');
 // Physical treads circulate in opposite directions on the visible escalator runs.
 const movingStairs=[];
 const tread = mat(0x35393c,.47), safetyEdge=mat(0xc6a64d,.49);
-const stepsStart=8.65, stepsEnd=18.05, treadCount=23;
+const stepsStart=8.65, stepsEnd=16.4, treadCount=23;
 const rampLength=stepsEnd-stepsStart, rampRise=2.66;
-for (const [x,direction] of [[1.9,1],[3.45,-1]]) {
+for (const [x,direction] of [[6.35,1],[7.83,-1]]) {
   const slope=Math.atan2(rampRise,rampLength);
   const base=box(root,x,(stepsEnd+stepsStart)/2,1.41,Math.hypot(rampLength,rampRise),.24,-.23,frame);
   base.position.y+=rampRise/2;
@@ -844,7 +848,7 @@ plaqueDisplay([12.31,8.06],-Math.PI/2,5.7,'HALL OF HONORS',9);
 plaqueDisplay([12.31,19.04],-Math.PI/2,5.7,'ENDOWED SCHOLARSHIPS',9);
 plaqueDisplay([24.7,.095],0,19.9,'FORTY ACRES SCHOLARSHIPS',27);
 plaqueDisplay([24.7,27.005],Math.PI,19.9,'ENDOWED SCHOLARSHIPS',27);
-plaqueDisplay([-4.405,13.55],Math.PI/2,22.2,'HALL OF HONORS',30);
+plaqueDisplay([5.245,13.55],Math.PI/2,22.2,'HALL OF HONORS',30);
 plaqueDisplay([35.155,2.18],-Math.PI/2,3.65,'HALL OF HONORS',6);
 plaqueDisplay([35.155,24.71],-Math.PI/2,3.65,'HALL OF HONORS',6);
 
@@ -864,10 +868,10 @@ for (const z of [5.45,21.67]) {
     leaf.rotation.z=Math.cos(i*2)*.48;
   }
 }
-sign('ELEVATORS & GSB  →',12.53,2.05,Math.PI/2,2.3,.32,2.55);
+
 sign('←  ELEVATORS & GSB',12.53,25.02,Math.PI/2,2.3,.32,2.55);
 
-// Behind the plaque wall, the video shows a run of lockers and a framed TV wall.
+// The video shows lockers behind the plaque wall and framed TVs on the lounge frontage.
 const lockerBody = mat(0xa7aaa3,.58), lockerSeam = mat(0x525650);
 const monitorTrim = mat(0x667776,.51), monitorGlass = mat(0x191e24,.35);
 const lobbyTVs = [];
@@ -900,24 +904,24 @@ function paintMonitor(screen, slide) {
   ctx.fillText(footer,35,208,297);
   screen.texture.needsUpdate = true;
 }
-for (let bay=0;bay<5;bay++) {
-  const z=16.9+bay*1.73;
-  box(root,11.77,z,.13,1.7,.76,0,walnut);
-  box(root,11.77,z,.13,1.7,.38,2.53,walnut);
-  box(root,11.67,z-.85,.13,.055,2.91,0,brass);
-  box(root,11.68,z,.125,1.73,.06,.77,brass);
-  box(root,11.71,z,.15,1.62,1.30,.94,monitorTrim);
-  box(root,11.61,z,.055,1.39,.83,1.18,monitorGlass);
+for (const [bay,x] of [-14.55,-13.13,-9.9,-8.48,-7.06].entries()) {
+  const z=26.41;
+  box(root,x,z,1.38,.13,.76,0,walnut);
+  box(root,x,z,1.38,.13,.38,2.53,walnut);
+  box(root,x-.69,z-.10,.055,.13,2.91,0,brass);
+  box(root,x,z-.09,1.4,.125,.06,.77,brass);
+  box(root,x,z-.06,1.32,.15,1.30,.94,monitorTrim);
+  box(root,x,z-.16,1.18,.055,.83,1.18,monitorGlass);
   const canvas=document.createElement('canvas');
   canvas.width=512;
   canvas.height=288;
   const texture=new THREE.CanvasTexture(canvas);
   texture.encoding=THREE.sRGBEncoding;
   const screen={context:canvas.getContext('2d'),texture,slide:bay%announcementSlides.length};
-  const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.27,.718),
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.07,.718),
     new THREE.MeshBasicMaterial({map:texture,toneMapped:false,color:0xbbbbbb}));
-  plane.rotation.y=-Math.PI/2;
-  plane.position.set(11.572,1.597,z);
+  plane.rotation.y=Math.PI;
+  plane.position.set(x,1.597,z-.20);
   root.add(plane);
   paintMonitor(screen,screen.slide);
   lobbyTVs.push(screen);
@@ -929,27 +933,40 @@ function lockerParts(width,height,depth,material,x,offsets) {
   batch.instanceMatrix.needsUpdate=true;
   root.add(batch);
 }
-const lockerColumns=Array.from({length:20},(_,column)=>14.2+column*.43);
+const lockerColumns=Array.from({length:14},(_,column)=>16.84+column*.43);
 const lockerDoors=lockerColumns.flatMap(z=>[.065,.645,1.225].map(y=>[y,z]));
 lockerParts(.46,1.84,.428,lockerSeam,5.63,lockerColumns.map(z=>[.92,z]));
 lockerParts(.049,.552,.39,lockerBody,5.872,lockerDoors.map(([y,z])=>[y+.276,z]));
 lockerParts(.011,.012,.16,lockerSeam,5.901,lockerDoors.flatMap(([y,z])=>
   [.433,.471,.509].map(vent=>[y+vent,z-.035])));
 lockerParts(.04,.08,.045,frame,5.906,lockerDoors.map(([y,z])=>[y+.217,z+.111]));
-const lockerBase=box(root,5.62,18.28,.48,8.64,.09,0,lockerBody);
+const lockerBase=box(root,5.62,19.63,.48,6.04,.09,0,lockerBody);
 lockerBase.visible=false;
 solidMeshes.push(lockerBase);
 box(root,5.59,23.06,.40,.45,3.02,0,maple);
 
-// The glazed end of the video corridor is a facade with a solid backing.
+// Along the left wall of the right-hand opening, the CBA North glazing has a closed backing.
 const glassBacking = mat(0x303c3e,.38);
-box(root,8.25,26.93,4.45,.15,2.91,0,glassBacking);
-box(root,8.25,26.80,4.38,.054,2.85,0,glazing);
-for (let i=0;i<6;i++) box(root,6.07+i*.88,26.75,.061,.09,2.89,0,frame);
-for (const y of [.045,.79,2.13,2.87]) box(root,8.25,26.75,4.45,.092,.047,y,frame);
-for (const x of [7.62,8.84]) box(root,x,26.69,.39,.066,.045,1.02,kickPlate);
-solidMeshes.push(box(root,8.25,26.81,4.46,.15,.09,0,frame));
-sign('McCOMBS',8.25,26.69,Math.PI,1.23,.22,2.4);
+wallBetween([7.05,4.3],[11.75,4.3],glassBacking);
+box(root,9.4,4.16,4.55,.054,2.85,0,glazing);
+for (let i=0;i<6;i++) box(root,7.16+i*.895,4.11,.061,.09,2.89,0,frame);
+for (const y of [.045,.79,2.13,2.87]) box(root,9.4,4.11,4.55,.092,.047,y,frame);
+for (const x of [8.77,10.01]) box(root,x,4.05,.39,.066,.045,1.02,kickPlate);
+sign('CBA NORTH',9.4,4.03,Math.PI,1.23,.22,2.4);
+sign('McCOMBS SUCCESS SCHOLARS',-11.5,26.35,Math.PI,2.75,.34,2.63);
+sign('GSB  →',-5.98,23.2,Math.PI/2,1.4,.29,2.63);
+sign('GSB  →',-36.02,23.18,Math.PI/2,1.4,.29,2.63);
+
+// Display cases and framed information panels in the corridor seen from the reverse walk.
+for (const [x,width,columns] of [[-20.8,5.3,8],[-27.8,5.6,8]]) {
+  plaqueDisplay([x,26.415],Math.PI,width,'ENDOWED SCHOLARSHIPS',columns);
+}
+for (const [index,x] of [-22.7,-24.23,-25.73,-27.27].entries()) {
+  const z=22.976;
+  box(root,x,z,.98,.055,.69,1.29,maple);
+  sign(['McCOMBS ALUMNI','CAREER MANAGEMENT','STUDENT PROGRAMS','McCOMBS COMMUNITY'][index],
+    x,z+.033,0,.89,.57,1.635,'#f4d6ac');
+}
 
 function updateLobbyTVs(time) {
   for (const [index,screen] of lobbyTVs.entries()) {
@@ -991,15 +1008,18 @@ for (const [x,z] of [hall(238,222),hall(840,225),gsb(382,561)]) {
     blade.rotation.z=(k%3-1)*.55;
   }
 }
-sign('GSB  ←', ...cba(531,663), Math.PI/2, 1.56,.35,2.47);
+
 sign('GSB LEVEL 2', ...gsb(804,606), Math.PI/2, 2.08,.34,2.48);
 sign('PLAZA ENTRANCE', ...gsb(364,541), 0, 2,.34);
 sign('McCOMBS SCHOOL OF BUSINESS  ·  HALL OF FAME', ...gsb(381,599), Math.PI/2, 3.3,.34,2.21);
 
-for (let z=-93;z<=28;z+=2.35) {
-  for (let x=-38;x<=58;x+=2.15) {
+const floorPoints=floorAreas.flat();
+const leftEdge=Math.min(...floorPoints.map(([x])=>x))-1, rightEdge=Math.max(...floorPoints.map(([x])=>x))+1;
+const topEdge=Math.min(...floorPoints.map(([,z])=>z))-1, bottomEdge=Math.max(...floorPoints.map(([,z])=>z))+1;
+for (let z=topEdge;z<=bottomEdge;z+=2.35) {
+  for (let x=leftEdge;x<=rightEdge;x+=2.15) {
     if (!onFloor([x,z])) continue;
-    if ((Math.round((x+38)/2.15)+Math.round((z+93)/2.35))%3) continue;
+    if ((Math.round((x-leftEdge)/2.15)+Math.round((z-topEdge)/2.35))%3) continue;
     box(ceilingGrid,x,z,1.06,.52,.031,3.066,frame);
     box(ceilingGrid,x,z,.95,.42,.023,3.048,light);
   }
@@ -1017,14 +1037,15 @@ const query = $('query'), route = $('route'), routeStep = $('route-step');
 const overviewButton = $('overview'), walkButton = $('walk'), touchMove = $('touch-move');
 const mapRoute = $('map-route'), mapYou = $('map-you'), mapGoal = $('map-goal');
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-const movement = new THREE.Vector3(), overviewTarget = new THREE.Vector3(8, .6, -30);
+const movement = new THREE.Vector3(), overviewTarget = new THREE.Vector3((leftEdge+rightEdge)/2,.6,(topEdge+bottomEdge)/2);
+$('floor-map').setAttribute('viewBox',[leftEdge,topEdge,rightEdge-leftEdge,bottomEdge-topEdge].join(' '));
 const walkPosition = new THREE.Vector3(33.1, 0, 13.55);
 const followTarget = new THREE.Vector3();
-const followRay = new THREE.Raycaster();
+const followRay = new THREE.Raycaster(), cameraDirection = new THREE.Vector3();
 const rear = new THREE.Vector3(1,0,0);
-let viewAngle=0;
+let viewAngle=0, viewPitch=.30, followDistance=5.6;
 const callButton=$('call-elevator'), turnButton=$('turn-view');
-const cameraHeight = 2.72, followDistance = 3.65;
+
 let cameraDistance = followDistance, stride = 0, swing = 0;
 const touchKeys = new Map(), keys = new Set();
 let mode = 'overview', drag = null, theta = -.68, phi = .92, radius = 111, toastTimer;
@@ -1065,7 +1086,7 @@ function canWalk(from, to) {
 }
 const candidateNodes = [...waypoints, ...Object.values(goals),
   [33.1,13.55],[30.2,9.1],[30.2,18],[25.5,9.1],[25.5,18],[20.4,13.55],
-  [15,8],[15,19],[7,13.55],[8,20.7],[8,22.7],[8,24.5],[5.4,20.6],[5.4,6.8],[-.6,20.6],[-.6,6.8]
+  [15,8],[15,19],[9.1,17.8],[9.1,20.45],[8,22.7],[8,24.5],[5.8,24.7],[5.9,6.8]
 ];
 const nodes = [...new Map(candidateNodes.map(point=>[point.map(n=>n.toFixed(3)).join(','),point])).values()]
   .filter(point => canWalk(point,point));
@@ -1221,14 +1242,19 @@ function makePlayer() {
 const player = makePlayer();
 function followPlayer(dt) {
   const {x, z} = walkPosition;
-  followTarget.set(x, 1.04, z);
-  followRay.ray.origin.set(x, 1.38, z);
-  followRay.ray.direction.copy(rear);
-  followRay.far = followDistance + .2;
-  const hit = followRay.intersectObjects(cameraWalls, false)[0];
-  const limit = hit ? Math.max(.19, Math.min(followDistance,hit.distance-.13)) : followDistance;
-  cameraDistance = Math.min(limit, cameraDistance + dt * 5);
-  camera.position.set(x+rear.x*cameraDistance,cameraHeight,z+rear.z*cameraDistance);
+  followTarget.set(x,1.45,z);
+  const flat=Math.cos(viewPitch);
+  const lift=Math.max(-1.13,Math.min(1.49,Math.sin(viewPitch)*followDistance));
+  cameraDirection.set(rear.x*flat*followDistance,lift,rear.z*flat*followDistance);
+  const boomLength=cameraDirection.length();
+  cameraDirection.normalize();
+  followRay.set(followTarget,cameraDirection);
+  followRay.far=boomLength+.25;
+  const hit=followRay.intersectObjects(cameraWalls,false)[0];
+  const limit=hit?Math.max(.45,Math.min(boomLength,hit.distance-.20)):boomLength;
+  cameraDistance=Math.min(limit,cameraDistance+dt*6);
+  camera.position.copy(followTarget).addScaledVector(cameraDirection,cameraDistance);
+  camera.position.y=Math.max(.32,Math.min(2.94,camera.position.y));
   camera.lookAt(followTarget);
 }
 function cameraUpdate() {
@@ -1256,7 +1282,7 @@ function setMode(next) {
   walkButton.setAttribute('aria-pressed', walking);
   overviewButton.setAttribute('aria-pressed', !walking);
   $('hint').textContent = walking
-    ? (touchMove.hidden ? 'WASD to walk · Q / E to turn · F to call elevator' : 'Use the arrow buttons to walk')
+    ? (touchMove.hidden ? 'WASD to walk · Drag to look · Scroll to zoom' : 'Arrow buttons to walk · Drag to look')
     : 'Drag to orbit · Scroll to zoom · Click a room';
   camera.fov = walking ? 76 : 58;
   camera.updateProjectionMatrix();
@@ -1297,8 +1323,8 @@ $('reset').onclick = () => {
 
 const canvas = renderer.domElement;
 canvas.addEventListener('pointerdown', event => {
-  if (mode !== 'overview' || !event.isPrimary || event.button !== 0) return;
-  drag = {id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0};
+  if (!event.isPrimary || event.button !== 0) return;
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,distance:0,touch:event.pointerType==='touch'};
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove', event => {
@@ -1307,9 +1333,15 @@ canvas.addEventListener('pointermove', event => {
   drag.x = event.clientX;
   drag.y = event.clientY;
   drag.distance += Math.hypot(dx, dy);
-  theta -= dx * .006;
-  phi = Math.max(.18, Math.min(1.48, phi + dy * .005));
-  cameraUpdate();
+  if (mode==='walk') {
+    const sensitivity=drag.touch?.008:.0055;
+    viewPitch=Math.max(-.25,Math.min(1.25,viewPitch+dy*sensitivity*.8));
+    turnView(viewAngle+dx*sensitivity);
+  } else {
+    theta-=dx*.006;
+    phi=Math.max(.18,Math.min(1.48,phi+dy*.005));
+    cameraUpdate();
+  }
 });
 canvas.addEventListener('pointerup', event => {
   if (drag?.id !== event.pointerId) return;
@@ -1325,10 +1357,15 @@ canvas.addEventListener('lostpointercapture', event => {
   if (drag?.id === event.pointerId) drag = null;
 });
 canvas.addEventListener('wheel', event => {
-  if (mode !== 'overview') return;
-  radius = Math.max(24, Math.min(160, radius + event.deltaY * .07));
-  cameraUpdate();
-}, {passive: true});
+  event.preventDefault();
+  if (mode==='walk') {
+    followDistance=Math.max(1.8,Math.min(9,followDistance*(1+event.deltaY*.0012)));
+    followPlayer(1);
+  } else {
+    radius=Math.max(24,Math.min(160,radius+event.deltaY*.07));
+    cameraUpdate();
+  }
+}, {passive:false});
 const keyAliases = {arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd'};
 const moveKeys = new Set(['w','a','s','d','shift','q','e','f']);
 const walkKey = event => keyAliases[event.key.toLowerCase()] || event.key.toLowerCase();
