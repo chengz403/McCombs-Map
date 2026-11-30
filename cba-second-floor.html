@@ -45,9 +45,9 @@ button.active,button:hover,a.btn:hover{background:var(--accent);border-color:var
 #toast{position:fixed;left:50%;top:15px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:9px 13px;border-radius:8px;color:var(--ink);display:none}
 @media(max-width:650px){.minimap{width:118px}.hud{width:calc(100vw - 150px)}h1{font-size:20px}.hint{font-size:10px;max-width:95vw;white-space:normal;text-align:center}}
 </style></head><body>
-<div id="scene" aria-label="Interactive 3D schematic of the CBA second floor"></div>
+<div id="scene" aria-label="Walkable 3D model of the CBA second floor"></div>
 <div class="hud">
- <section class="panel"><div class="eyebrow">McCombs · CBA Level 2</div><h1>Second Floor</h1><div id="selected"><strong>Explore the floor</strong>Drag to orbit · scroll to zoom · select a room or destination for details.</div></section>
+ <section class="panel"><div class="eyebrow">McCombs · CBA Level 2</div><h1>Second Floor</h1><div id="selected"><strong>Hall of Honors</strong>Walk through CBA Level 2 or search for a destination.</div></section>
  <section class="panel destination-panel"><div class="eyebrow">Find a destination</div><form id="finder"><input id="query" placeholder="Try 2.304, NYSE Booth…" aria-label="Find a room" autocomplete="off"
    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="room-suggestions"><button>Find</button>
   <div class="room-suggestions" id="room-suggestions" role="listbox" aria-label="Matching rooms" hidden></div></form>
@@ -231,14 +231,32 @@ const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
 const hemi=new THREE.HemisphereLight(0xfff5e8,0x76665b,2.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe5c8,2.0);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const floorMat=mat(0x98745e,.72),wallMat=mat(0xe9e4da),innerMat=mat(0xd9d1c5),wood=mat(0x9c6940),glass=new THREE.MeshStandardMaterial({color:0x9fc5cc,transparent:true,opacity:.35,roughness:.12}),accent=mat(0xa94b2b),metal=mat(0x737b80,.45),dark=mat(0x343638);
+const wallMat=mat(0xe9e4da),innerMat=mat(0xd9d1c5),wood=mat(0x9c6940),glass=new THREE.MeshStandardMaterial({color:0x9fc5cc,transparent:true,opacity:.35,roughness:.12}),accent=mat(0xa94b2b),metal=mat(0x737b80,.45),dark=mat(0x343638);
 const root=new THREE.Group();scene.add(root);
+const overviewLabels = new THREE.Group();
+root.add(overviewLabels);
+const terrazzoCanvas = document.createElement('canvas');
+terrazzoCanvas.width = terrazzoCanvas.height = 128;
+const terrazzo = terrazzoCanvas.getContext('2d');
+terrazzo.fillStyle = '#aaa29a';
+terrazzo.fillRect(0, 0, 128, 128);
+let grain = 47;
+for (let i = 0; i < 2800; i++) {
+  grain = Math.imul(grain, 1664525) + 1013904223 | 0;
+  terrazzo.fillStyle = ['#897c70', '#c2b8ae', '#d5ccc1', '#716b65'][(grain >>> 24) & 3];
+  terrazzo.fillRect(grain & 127, (grain >>> 9) & 127, 1 + ((grain >>> 19) & 1), 1);
+}
+const terrazzoTexture = new THREE.CanvasTexture(terrazzoCanvas);
+terrazzoTexture.wrapS = terrazzoTexture.wrapT = THREE.RepeatWrapping;
+terrazzoTexture.repeat.set(36, 24);
+terrazzoTexture.encoding = THREE.sRGBEncoding;
+const hallwayFloor = new THREE.MeshStandardMaterial({map: terrazzoTexture, roughness: .47});
 const solidMeshes = [];
 const doorwayWidth = 1.35;
 function block(x,z,w,d,h,y,m,collide=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=true;o.receiveShadow=true;root.add(o);if(collide)solidMeshes.push(o);return o}
-function floor(x,z,w,d,m=floorMat){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),m);o.position.set(x,-.09,z);o.receiveShadow=true;root.add(o);return o}
+function floor(x,z,w,d,m,top=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),m);o.position.set(x,top-.09,z);o.receiveShadow=true;root.add(o);return o}
 function wall(x,z,w,d,h=2.7,m=wallMat){return block(x,z,w,d,h,.0,m)}
-function label(text,x,z,color='#40332c',size=0.55){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle='rgba(250,247,240,.92)';ctx.fillRect(5,8,502,112);ctx.strokeStyle='#8c7969';ctx.lineWidth=3;ctx.strokeRect(5,8,502,112);ctx.fillStyle=color;ctx.font='bold 34px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,66,470);const t=new THREE.CanvasTexture(c);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide}));mesh.position.set(x,2.15,z);mesh.rotation.x=-Math.PI/2;root.add(mesh)}
+function label(text,x,z,color='#40332c',size=0.55){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.clearRect(0,0,512,128);ctx.fillStyle='rgba(250,247,240,.92)';ctx.fillRect(5,8,502,112);ctx.strokeStyle='#8c7969';ctx.lineWidth=3;ctx.strokeRect(5,8,502,112);ctx.fillStyle=color;ctx.font='bold 34px Rubik';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,66,470);const t=new THREE.CanvasTexture(c);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.78),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide}));mesh.position.set(x,2.15,z);mesh.rotation.x=-Math.PI/2;overviewLabels.add(mesh)}
 const targets=[];
 function zone(id,name,detail,x,z,w,d,color=0xd6c3ad){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.05,d),new THREE.MeshStandardMaterial({color,roughness:.8,transparent:true,opacity:.9}));m.position.set(x,.025,z);m.userData={id,name,detail,color};root.add(m);targets.push(m);return m}
 function wallWithDoors(axis, fixed, start, end, doors) {
@@ -260,7 +278,7 @@ function wallWithDoors(axis, fixed, start, end, doors) {
 }
 function officeBlock(name, x, z, w, d, partitions, doors = {}) {
   const west = x - w / 2, east = x + w / 2, north = z - d / 2, south = z + d / 2;
-  floor(x, z, w, d, mat(0xb9aa98));
+  floor(x, z, w, d, mat(0xb9aa98), .007);
   wallWithDoors('x', north, west, east, []);
   wallWithDoors('x', south, west, east, doors.south || []);
   wallWithDoors('z', west, north, south, doors.west || []);
@@ -270,11 +288,11 @@ function officeBlock(name, x, z, w, d, partitions, doors = {}) {
     wall(dividerX, (from + to) / 2, .1, to - from, 2.35, innerMat);
   }
 }
-floor(0,0,37,25);
+floor(0,0,37,25,hallwayFloor);
  // Broad building envelope and corridors; dimensions are schematic, not survey measurements.
 wall(-14.5,-12.35,8,.3,3.2);wall(14.5,-12.35,8,.3,3.2);wall(-18.35,0,.3,24.7,3.2);wall(18.35,0,.3,24.7,3.2);wall(0,12.35,37,.3,3.2);
  // North Hall of Honors wing and central open volume
-floor(0,-9.0,19,6,mat(0x9d7d65));wall(-9.5,-9, .18,6);wallWithDoors('z', 9.5, -12, -6, [-8.7]);
+wall(-9.5,-9, .18,6);wallWithDoors('z', 9.5, -12, -6, [-8.7]);
 zone('honors','Hall of Honors','Large open hall on the north side of the CBA second-floor plan.',0,-8.8,18.5,5.5,0xd8c5af);
 label('HALL OF HONORS',0,-8.9,'#a51f2b',.65);
  // NYSE booth: curved polygonal counter represented as a U-shaped booth
@@ -286,7 +304,7 @@ zone('escalators','Escalators','Escalator bank along the west side of the Hall o
  // Hall entry at east edge
 zone('entry','Hall of Honors entry','Entry doors at the east end of the Hall of Honors.',9,-8.7,1.2,4.8,0xe4d8c9);label('ENTRY',9,-8.7,'#a51f2b',.4);
  // Main floor central circulation spine
-floor(0,0,7.2,12,mat(0xc6b6a4));zone('corridor','Main corridor','Central second-floor circulation spine connecting offices and program spaces.',0,0,6.9,11.8,0xd9cbbb);label('MAIN CORRIDOR',0,0,'#574538',.4);
+zone('corridor','Main corridor','Central second-floor circulation spine connecting offices and program spaces.',0,0,6.9,11.8,0xd9cbbb);label('MAIN CORRIDOR',0,0,'#574538',.4);
  // West office/program wing
 officeBlock('ROOM SUITE 2.402', -12.5, -1.4, 10.2, 7.5,
   [-15.6, -13.6, -11.5, -9.5].map(x => [x, -5.15, -.3]), {east: [1.2]});zone('rooms402','Rooms 2.402 A–K','Individual offices and rooms in the 2.402 suite on the west side.',-12.5,-1.4,9.7,7,0xd7c7b4);
@@ -304,7 +322,8 @@ zone('canfield','Canfield Business Honors Program','Program offices north of the
 zone('career','BBA Career Management and MS Programs · 2.502','Program offices along the south side of the east wing.',7.1,9.5,5.3,2.6,0xd6b89d);label('BBA CAREER MANAGEMENT',7.1,9.5);
 zone('bigbend','Big Bend Conference Room · 2.564','Large conference room on the southeast/east side of the floor.',14.5,8.0,6.1,7.2,0xd6b89d);label('BIG BEND CONFERENCE',14.5,8.0);
 // The south hallway runs along the two program-office doorways.
-wallWithDoors('z', 11.45, 4.4, 11.6, [8]);
+wall(11.45, 8, .16, 7.2);
+wallWithDoors('x', 4.4, 11.45, 17.55, [15.45]);
 wall(17.55, 8, .16, 7.2);
 wall(14.5, 11.6, 6.1, .16);
  // Entry thresholds and stairs represented as distinct architectural features
@@ -357,7 +376,7 @@ for(const [x,z,r] of [[-16,-3.2,0],[-13.7,-3.2,0],[-11.2,-3.2,0],[-8.8,-3.2,0],[
 // Big Bend conference room: long boardroom table, chairs and wall display.
 meetingTable(14.5,7.6,4.3,1.55);
 for(let i=0;i<4;i++){const x=12.2+i*1.5;officeChair(x,6.25,0);officeChair(x,9.0,Math.PI)}
-block(14.5,4.45,2.2,.10,1.25,1.05,screen,false);
+block(14.5,11.47,2.2,.10,1.25,1.05,screen,false);
 label('BIG BEND',14.5,4.55,'#a51f2b',.45);
 // Program offices get reception desks, waiting seats and wall-mounted wayfinding.
 meetingTable(-15.1,8.9,2.6,1.0);officeChair(-15.1,9.65,Math.PI);
@@ -394,7 +413,38 @@ for (const [label, x] of [['2.304', -14.3], ['2.312', -8.5]]) {
   block(x, 10.7, doorwayWidth, .32, .015, .051, doorSign, false);
   signAtDoor(label, x, 10.79);
 }
-signAtDoor('2.564', 11.36, 8, -Math.PI / 2);
+signAtDoor('2.564', 15.45, 4.3, Math.PI);
+const teal = mat(0x456865), paleWood = mat(0xaf7548);
+
+// CBA 2.502 has wood-framed doors and glass sidelights facing the main hall.
+const storefrontX = 4.45, storefrontZ = 9.45;
+for (const side of [-1, 1]) {
+  const z = storefrontZ + side * 1.28;
+  block(storefrontX, z, .13, 1.05, .72, 0, teal);
+  block(storefrontX, z, .045, 1.05, 1.38, .72, glassDoor, false);
+  for (const edge of [-.55, .55]) {
+    block(storefrontX, z + edge, .13, .09, 2.35, 0, paleWood, false);
+  }
+  for (const height of [.7, 2.1]) block(storefrontX, z, .14, 1.08, .09, height, paleWood, false);
+}
+block(storefrontX, storefrontZ, .16, 3.65, .52, 2.18, teal, false);
+block(5.27, 10.09, 1.55, .085, 2.11, 0, paleWood, false);
+block(5.27, 8.81, 1.55, .085, 2.11, 0, paleWood, false);
+signAtDoor('2.502', storefrontX - .09, storefrontZ, -Math.PI / 2);
+
+// Plaques and benches mark the CBA hallway shown in the walkthrough footage.
+for (let col = 0; col < 12; col++) {
+  const z = -4.5 + col * .53;
+  for (let row = 0; row < 3; row++) {
+    block(-7.302, z, .045, .43, .24, 1.1 + row * .31, wood, false);
+    block(-7.275, z, .025, .36, .18, 1.13 + row * .31, plaqueGold, false);
+  }
+}
+for (const z of [-3.35, -.85]) {
+  block(-7.03, z, .48, 1.46, .45, 0, wood);
+  block(-7.03, z, .47, 1.42, .08, .45, seatBlue, false);
+}
+
 const base=new THREE.Mesh(new THREE.BoxGeometry(37,.25,25),mat(0x6f6258));base.position.y=-.28;root.add(base);root.position.y=0;
  // lighting / decorative ceiling omitted in overview; toggle ceiling for walkthrough immersion.
 const ceiling=new THREE.Mesh(new THREE.BoxGeometry(36.8,.18,24.8),mat(0xeeeae2));ceiling.position.y=3.15;root.add(ceiling);ceiling.visible=false;
@@ -403,21 +453,22 @@ const query = $('query'), route = $('route'), routeStep = $('route-step');
 const overviewButton = $('overview'), walkButton = $('walk'), touchMove = $('touch-move');
 const mapRoute = $('map-route'), mapYou = $('map-you'), mapGoal = $('map-goal');
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-const forward = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 const movement = new THREE.Vector3(), overviewTarget = new THREE.Vector3(0, .6, 0);
-const walkPosition = new THREE.Vector3(0, 1.65, -9.2);
-const walkRotation = new THREE.Euler(0, Math.PI, 0, 'YXZ');
+const walkPosition = new THREE.Vector3(0, 0, -9.2);
+const followTarget = new THREE.Vector3(), cameraProbe = new THREE.Vector3();
+const followRay = new THREE.Ray();
+const cameraHeight = 2.72, followDistance = 3.65;
+let cameraDistance = followDistance, stride = 0, swing = 0;
 const touchKeys = new Map(), keys = new Set();
 let mode = 'overview', drag = null, theta = -.68, phi = .92, radius = 37, toastTimer;
 
 // Use the same wall clearances for movement and for route planning.
 root.updateMatrixWorld(true);
 const playerRadius = .26;
-const obstacles = solidMeshes.map(mesh => {
-  const box = new THREE.Box3().setFromObject(mesh);
-  return [[box.min.x - playerRadius, box.max.x + playerRadius],
-    [box.min.z - playerRadius, box.max.z + playerRadius]];
-});
+const solidBoxes = solidMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
+const obstacles = solidBoxes.map(({min, max}) => [[min.x - playerRadius, max.x + playerRadius],
+  [min.z - playerRadius, max.z + playerRadius]]);
+const cameraWalls = solidBoxes.filter(box => box.max.y > 1.9);
 function withinFloor([x, z]) {
   return Math.abs(x) <= 18 - playerRadius && Math.abs(z) <= 12.2 - playerRadius;
 }
@@ -443,7 +494,7 @@ const goals = {
   honors: [0, -9.2], nyse: [2.5, -6.15], escalators: [-6.3, -5.55], entry: [10.15, -8.7],
   corridor: [0, 0], rooms402: [-6.7, 1.2], rooms3: [-7.9, 11.45],
   success: [-14.3, 10.42], outreach: [-8.5, 10.42], bbaoffice: [-4.5, -5.95],
-  rooms5: [6.85, 1.5], canfield: [11.8, -5.65], career: [7.1, 7.9], bigbend: [11.8, 8],
+  rooms5: [6.85, 1.5], canfield: [11.8, -5.65], career: [4.9, 9.45], bigbend: [15.45, 4.82],
   'stairs-west': [-16.2, -7.4], 'stairs-east': [16, -7.4], connection: [0, 11.45]
 };
 const nodes = [
@@ -452,7 +503,8 @@ const nodes = [
   [-6.8, 1.2], [-8.1, 1.2], [-6.8, 10.7], [-6.8, 11.45],
   [-8.5, 11.45], [-8.5, 10.42], [-14.3, 11.45], [-14.3, 10.42], [-17.95, 11.45],
   [-13, 8.2], [-9.1, 8.2], [0, 11.45], [6.85, 1.5], [8.3, 1.5],
-  [10.85, 8], [11.8, 8], [13, 6.1], [13, 9.35], [17.05, 6.1],
+  [10.85, 8], [11.1, 3.75], [15.45, 3.75], [15.45, 5.45],
+  [13, 6.1], [13, 9.35], [17.05, 6.1], [3.85, 9.45],
   ...Object.values(goals)
 ].filter(point => canWalk(point, point));
 const visibleEdges = nodes.map((from, i) =>
@@ -558,6 +610,54 @@ function setInfo(target) {
     zone.material.color.setHex(zone === target ? 0xf0a36e : zone.userData.color);
   }
 }
+function makePlayer() {
+  const group = new THREE.Group();
+  const shirt = mat(0xd9c8a5), skin = mat(0xa8714c), hair = mat(0x281c17);
+  const trousers = mat(0x454b57), shoes = mat(0xf2ecdf), backpack = mat(0x8a4826);
+  function part(parent, material, width, height, depth, x, y, z = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  }
+  part(group, shirt, .43, .51, .28, 0, .89);
+  part(group, skin, .35, .35, .34, 0, 1.34);
+  part(group, hair, .38, .13, .38, 0, 1.53);
+  part(group, hair, .38, .19, .07, 0, 1.41, -.15);
+  for (const x of [-.064, .064]) part(group, hair, .04, .055, .012, x, 1.36, .172);
+  part(group, backpack, .36, .39, .18, 0, .9, -.19);
+  const arms = [], legs = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group(), leg = new THREE.Group();
+    arm.position.set(side * .275, 1.12, 0);
+    leg.position.set(side * .11, .62, 0);
+    part(arm, shirt, .12, .36, .18, 0, -.18);
+    part(arm, skin, .11, .085, .16, 0, -.395);
+    part(leg, trousers, .19, .54, .22, 0, -.27);
+    part(leg, shoes, .2, .08, .3, 0, -.58, .035);
+    group.add(arm, leg);
+    arms.push(arm);
+    legs.push(leg);
+  }
+  scene.add(group);
+  return {group, arms, legs};
+}
+const player = makePlayer();
+function followPlayer(dt) {
+  const {x, z} = walkPosition;
+  followTarget.set(x, 1.04, z);
+  followRay.origin.set(x, 1.38, z);
+  followRay.direction.set(0, 0, -1);
+  let limit = Math.min(followDistance, z + 12.02);
+  for (const wall of cameraWalls) {
+    const hit = followRay.intersectBox(wall, cameraProbe);
+    if (hit) limit = Math.min(limit, z - hit.z - .13);
+  }
+  limit = Math.max(.12, limit);
+  cameraDistance = Math.min(limit, cameraDistance + dt * 5);
+  camera.position.set(x, cameraHeight, z - cameraDistance);
+  camera.lookAt(followTarget);
+}
 function cameraUpdate() {
   camera.position.set(overviewTarget.x + radius * Math.sin(phi) * Math.sin(theta),
     overviewTarget.y + radius * Math.cos(phi),
@@ -566,15 +666,14 @@ function cameraUpdate() {
 }
 function setMode(next) {
   if (next === mode) return;
-  if (mode === 'walk') {
-    walkPosition.copy(camera.position);
-    walkRotation.copy(camera.rotation);
-  }
+  drag = null;
   mode = next;
   const walking = next === 'walk';
   keys.clear();
   touchKeys.clear();
-  ceiling.visible = ceilingGrid.visible = walking;
+  ceiling.visible = ceilingGrid.visible = player.group.visible = walking;
+  overviewLabels.visible = !walking;
+  for (const zone of targets) zone.visible = !walking;
   mapYou.setAttribute('visibility', walking ? 'visible' : 'hidden');
   touchMove.hidden = !walking || !matchMedia('(any-pointer: coarse)').matches;
   walkButton.classList.toggle('active', walking);
@@ -582,13 +681,12 @@ function setMode(next) {
   walkButton.setAttribute('aria-pressed', walking);
   overviewButton.setAttribute('aria-pressed', !walking);
   $('hint').textContent = walking
-    ? (touchMove.hidden ? 'WASD or arrow keys to walk · Drag to look' : 'Arrow buttons to walk · Drag to look')
+    ? (touchMove.hidden ? 'WASD or arrow keys to walk · Shift to run' : 'Use the arrow buttons to walk')
     : 'Drag to orbit · Scroll to zoom · Click a room';
   camera.fov = walking ? 76 : 58;
   camera.updateProjectionMatrix();
   if (walking) {
-    camera.position.copy(walkPosition);
-    camera.rotation.copy(walkRotation);
+    followPlayer(1);
   } else {
     cameraUpdate();
   }
@@ -605,7 +703,7 @@ $('reset').onclick = () => {
 
 const canvas = renderer.domElement;
 canvas.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
+  if (mode !== 'overview' || !event.isPrimary || event.button !== 0) return;
   drag = {id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0};
   canvas.setPointerCapture(event.pointerId);
 });
@@ -615,14 +713,9 @@ canvas.addEventListener('pointermove', event => {
   drag.x = event.clientX;
   drag.y = event.clientY;
   drag.distance += Math.hypot(dx, dy);
-  if (mode === 'overview') {
-    theta -= dx * .006;
-    phi = Math.max(.18, Math.min(1.48, phi + dy * .005));
-    cameraUpdate();
-  } else {
-    camera.rotation.y -= dx * .004;
-    camera.rotation.x = Math.max(-.85, Math.min(.85, camera.rotation.x - dy * .003));
-  }
+  theta -= dx * .006;
+  phi = Math.max(.18, Math.min(1.48, phi + dy * .005));
+  cameraUpdate();
 });
 canvas.addEventListener('pointerup', event => {
   if (drag?.id !== event.pointerId) return;
@@ -667,16 +760,29 @@ for (const button of touchMove.querySelectorAll('button')) {
 function move(dt) {
   const heldTouchKeys = [...touchKeys.values()];
   const pressed = key => Number(keys.has(key) || heldTouchKeys.includes(key));
-  camera.getWorldDirection(forward);
-  forward.y = 0;
-  forward.normalize();
-  right.crossVectors(forward, up);
-  movement.copy(forward).multiplyScalar(pressed('w') - pressed('s'))
-    .addScaledVector(right, pressed('d') - pressed('a'))
-    .normalize().multiplyScalar((keys.has('shift') ? 7 : 3.6) * dt);
-  const pos = camera.position;
+  // Keep directions aligned with the screen as the follow camera moves.
+  movement.set(pressed('a') - pressed('d'), 0, pressed('w') - pressed('s'));
+  const running = keys.has('shift');
+  movement.normalize().multiplyScalar((running ? 7 : 3.6) * dt);
+  const pos = walkPosition, oldX = pos.x, oldZ = pos.z;
   if (movement.x && canWalk([pos.x, pos.z], [pos.x + movement.x, pos.z])) pos.x += movement.x;
   if (movement.z && canWalk([pos.x, pos.z], [pos.x, pos.z + movement.z])) pos.z += movement.z;
+  const dx = pos.x - oldX, dz = pos.z - oldZ;
+  const moving = Math.hypot(dx, dz) > .001;
+  if (moving) {
+    const facing = Math.atan2(dx, dz), rotation = player.group.rotation.y;
+    const turn = Math.atan2(Math.sin(facing - rotation), Math.cos(facing - rotation));
+    player.group.rotation.y += turn * Math.min(1, dt * 15);
+  }
+  stride += Math.hypot(dx, dz) * (running ? 3.2 : 3.8);
+  swing += ((moving ? 1 : 0) - swing) * Math.min(1, dt * 12);
+  const step = Math.sin(stride) * swing * .58;
+  for (let i = 0; i < 2; i++) {
+    player.legs[i].rotation.x = i === 0 ? step : -step;
+    player.arms[i].rotation.x = -player.legs[i].rotation.x;
+  }
+  player.group.position.copy(pos);
+  player.group.position.y = Math.abs(Math.sin(stride)) * swing * .028;
   mapPoint(mapYou, [pos.x, pos.z]);
 }
 
@@ -713,7 +819,7 @@ function stopRoute() {
 $('end-route').onclick = stopRoute;
 function updateRoute(time) {
   if (!nav.goal || nav.arrived) return;
-  const {x, z} = camera.position, position = [x, z];
+  const {x, z} = walkPosition, position = [x, z];
   if (Math.hypot(x - nav.goal[0], z - nav.goal[1]) < .65 && canWalk(position, nav.goal)) {
     nav.arrived = true;
     showArrows([]);
@@ -730,9 +836,7 @@ function updateRoute(time) {
   let step = 'No walking route from here';
   $('route-arrow').hidden = !next;
   if (next) {
-    camera.getWorldDirection(forward);
-    const dx = next.aim[0] - x, dz = next.aim[1] - z;
-    const angle = Math.atan2(forward.x * dz - forward.z * dx, forward.x * dx + forward.z * dz);
+    const angle = Math.atan2(x - next.aim[0], next.aim[1] - z);
     nav.heading = routeHeading(angle, nav.heading);
     $('route-arrow').style.transform = 'rotate(' + (nav.heading * 90) + 'deg)';
     step = {'-1': 'Head left', 0: 'Continue straight', 1: 'Head right', 2: 'Turn around'}[nav.heading];
@@ -763,13 +867,14 @@ $('finder').addEventListener('submit', event => {
   else showToast(partial.length ? 'Choose a destination from the suggestions.' : 'No matching destination.');
 });
 
-cameraUpdate();
+setMode('walk');
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .04);
   if (mode === 'walk') {
     move(dt);
+    followPlayer(dt);
     updateRoute(clock.elapsedTime);
   }
   renderer.render(scene, camera);
