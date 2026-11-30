@@ -1,6 +1,6 @@
 # McCombs Map
 
-A walkable, third-person 3D model of the McCombs GSB 3rd floor, built from photos of the floor-plan directory and the hallways. It is a single HTML file using three.js from a CDN, so there is no build step.
+Walkable 3D maps of McCombs GSB Level 3 and CBA Level 2. The standalone HTML pages use Three.js from a CDN and require no build step.
 
 ## Run it
 
@@ -10,7 +10,9 @@ Open `index.html` in a browser, or serve the folder:
 python3 -m http.server 8000
 ```
 
-Then go to http://localhost:8000.
+Then go to http://localhost:8000. On the third-floor page, select **CBA Level 2** below the minimap to open the second-floor walkthrough.
+
+On Level 2, click **Walkthrough** to start at the Hall of Honors. Search for **2.304** and follow the orange arrows to McCombs Success Scholars. Use WASD or the arrow keys to walk, drag to look around, or use the on-screen arrows on a touch device. The **GSB Level 3** link takes you back to the third-floor page. The Level 2 layout and door positions are schematic.
 
 ## Controls
 
@@ -22,7 +24,7 @@ Then go to http://localhost:8000.
 | Run | Shift | Push the joystick to the edge |
 | Zoom | Scroll | — |
 
-## What's modeled so far
+## What's modeled on GSB Level 3
 
 - **Escalator hallway:** wood wall with bulletin board, escalators down, GSB 3.128 recessed entry with double doors, teal Student Honor Code wall, benches, hanging wayfinding sign, windows at the far end.
 - **Salem Center lobby (3.118):** curved pixel-film glass wall with a scrolling LED stock ticker, Corporate & Foundation Relations (3.126) door, wall clock showing the real time, column and the north entrance doors.
