@@ -48,6 +48,6 @@ New geometry is written in **official-map pixels**. These are the pixel coordina
 - `DOORS`: doors and room signs. `ROOM_DB`: rooms the finder knows. `ENTRANCES`: teleport spots. `NODES`: walkable waypoints for routing.
 - `OX`/`OY` convert official-map pixels into the game's internal grid (0.05 m per unit, about 0.097 m per official pixel).
 
-For debugging, `window.__mcm.tp(x, y, lookX, lookY)` in the browser console teleports to any official-map point.
+For debugging, `window.__mcm.tp(x, y, lookX, lookY)` in the browser console teleports to any official-map point. `window.__mcm.routeLen('west', '3104')` returns the route length in meters from an entrance to a room.
 
 The ticker prices are simulated, not live quotes.
