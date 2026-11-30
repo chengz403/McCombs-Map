@@ -26,7 +26,7 @@ button.active,button:hover,a.btn:hover{background:var(--accent);border-color:var
 .room-suggestions [role=option]{padding:6px 8px;border-radius:4px;font-size:13px;line-height:1.3;cursor:pointer}
 .room-suggestions [role=option]:hover,.room-suggestions [aria-selected=true]{background:rgba(232,112,42,.25)}
 #finder button{background:var(--accent)}
-.route[hidden], #touch-move[hidden], #route-arrow[hidden]{display:none}
+.route[hidden], #touch-move[hidden], #route-arrow[hidden],#call-elevator[hidden],#turn-view[hidden]{display:none}
 .route{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px;display:grid;gap:6px}
 .route-head,.route-step{display:flex;align-items:center;gap:8px}
 .route-head{justify-content:space-between}
@@ -58,7 +58,8 @@ button.active,button:hover,a.btn:hover{background:var(--accent);border-color:var
   </div>
  </section>
  <section class="panel controls">
-  <button id="overview" class="active" aria-pressed="true">Overview</button><button id="walk" aria-pressed="false">Walkthrough</button><button id="reset">Reset view</button>
+  <button id="overview" class="active" aria-pressed="true">Overview</button><button id="walk" aria-pressed="false">Walkthrough</button><button id="turn-view" type="button">Turn view</button><button id="call-elevator" type="button" hidden>Call elevator</button>
+  <button id="reset">Reset view</button>
   <a class="btn" href="index.html">← GSB Level 3</a>
  </section>
 </div>
@@ -468,9 +469,9 @@ room(gsb,'halliburton','Halliburton Lecture Hall · 2.120','At the southeast end
   [942,566],[908,619],'2.120');
 
 elevator(cba,'cba-elevator','CBA elevator',[342,684],[342,635],1);
-closedFronts.push({x:plaqueWall.x-.11,z:13.55,nx:-1,nz:0,tx:0,tz:1,
+closedFronts.push({x:10.58,z:13.55,nx:-1,nz:0,tx:0,tz:1,
   angle:-Math.PI/2,type:'elevator',id:'gsb-elevators',cars:2});
-destination('gsb-elevators','GSB elevators','Directly behind the Hall of Honors plaque wall.',[10.65,13.55]);
+destination('gsb-elevators','GSB elevators','Directly behind the Hall of Honors plaque wall.',[9.1,13.55]);
 
 destination('entry','Hall of Honors Entry','Start at the glass entrance to Level 2.',hall(971,460));
 destination('honors','Hall of Honors','Open lobby with the central NYSE booth and plaque displays.',hall(816,360));
@@ -542,6 +543,7 @@ const elevatorSteel = new THREE.MeshStandardMaterial({map: finishTexture(256, 25
     ctx.fillRect(0,random()*256,256,.6);
   }
 }), metalness:.34, roughness:.38});
+const elevatorBanks=[];
 const elevatorGlow = new THREE.MeshBasicMaterial({color:0xffb060, toneMapped:false});
 const darkPanel = mat(0x171a1c, .53);
 
@@ -554,18 +556,30 @@ for (const front of closedFronts) {
     sign(text,x+offset*tx+depth*nx,z+offset*tz+depth*nz,angle,w,h,y,color);
 
   if (type==='elevator') {
+      const bank={id,x,z,nx,nz,cars:[],called:-Infinity};
     for (let car=0;car<cars;car++) {
       const center=(car-(cars-1)/2)*1.94;
-      trim(center,.097,0,1.76,2.36,.05,frame);
+      const recessed=id==='gsb-elevators';
+      const cabinDepth=recessed?1.36:.16;
+      trim(center,-cabinDepth,.014,1.62,2.28,.085,recessed?maple:darkPanel);
+      trim(center,-cabinDepth/2,.012,1.57,.065,cabinDepth,kickPlate);
+      trim(center,-cabinDepth/2,2.275,1.69,.08,cabinDepth,frame);
+      trim(center,-cabinDepth/2,2.259,1.02,.026,.29,light);
       for (const side of [-1,1]) {
-        trim(center+side*.792,.144,0,.085,2.27,.08,kickPlate);
-        trim(center+side*.364,.132,.035,.716,2.16,.055,elevatorSteel);
+        trim(center+side*.82,-cabinDepth/2,.02,.085,2.30,cabinDepth,frame);
+        trim(center+side*.792,.151,0,.086,2.27,.097,kickPlate);
+        if (recessed) trim(center+side*.817,-.69,.87,.045,.046,1.05,kickPlate);
       }
+      const leaves=[-1,1].map(side=>{
+        const leaf=trim(center+side*.364,.132,.035,.716,2.16,.055,elevatorSteel);
+        return {side,leaf,closedX:leaf.position.x,closedZ:leaf.position.z};
+      });
       trim(center,.145,2.215,1.67,.12,.082,kickPlate);
       trim(center,.174,.006,1.57,.023,.165,kickPlate);
       trim(center,.157,2.49,.48,.245,.052,darkPanel);
       plaque(center,.187,2.61,'▲  2',.37,.16,'#ffb46d');
-      trim(center-.304,.151,2.59,.045,.045,.027,elevatorGlow);
+      const lantern=trim(center-.304,.151,2.59,.045,.045,.027,elevatorGlow);
+      bank.cars.push({leaves,lantern});
     }
     const offset=cars===2?0:.99;
     trim(offset,.11,.95,.14,.29,.046,kickPlate);
@@ -577,7 +591,14 @@ for (const front of closedFronts) {
       button.position.set(x+offset*tx+.15*nx,y,z+offset*tz+.15*nz);
       root.add(button);
     }
+    if (id==='gsb-elevators') {
+      // Keep the car at this landing while the visible doors cycle.
+      const barrier=trim(0,.12,0,3.75,.07,.09,frame);
+      barrier.visible=false;
+      solidMeshes.push(barrier);
+    }
     plaque(0,.086,2.92,cars===2?'GSB ELEVATORS':'CBA ELEVATOR',1.64,.24);
+    elevatorBanks.push(bank);
     continue;
   }
 
@@ -608,6 +629,24 @@ for (const front of closedFronts) {
     }
   }
   plaque(0,.167,2.54,number,.7,.23);
+}
+
+function updateElevators(time) {
+  for (const bank of elevatorBanks) {
+    for (const [index,car] of bank.cars.entries()) {
+      const elapsed=time-bank.called;
+      const phase=elapsed<6 ? elapsed-index*.25 : (time+10-index*4)%12;
+      const travel=Math.min(1,Math.max(0,Math.min(phase,5.6-phase)/1.15));
+      const opened=travel*travel*(3-2*travel);
+      for (const {side,leaf,closedX,closedZ} of car.leaves) {
+        const offset=side*.358*opened;
+        leaf.position.x=closedX+bank.nz*offset;
+        leaf.position.z=closedZ-bank.nx*offset;
+        leaf.scale.x=Math.max(.02,1-opened);
+      }
+      car.lantern.visible=phase>0&&phase<5.6;
+    }
+  }
 }
 
 function placed(transform, x,y,w,d,h,base,material, solid = false, angle = 0) {
@@ -653,15 +692,48 @@ for (let i=0;i<=18;i++) {
 }
 box(root,24,13.55,1.9,1.01,.91,0,walnut);
 sign('NEW YORK STOCK EXCHANGE',27.35,13.55,Math.PI/2,2.58,.34,1.44,'#e7c783');
-for (const x of [1.9,3.45]) {
-  const steps=box(root,x,13.45,1.31,9.5,.15,0,frame);
-  solidMeshes.push(steps);
-  for (let i=0;i<22;i++) box(root,x,9.02+i*.415,1.24,.37,.065,.15,baseboard);
-  for (const side of [-1,1]) {
-    box(root,x+side*.665,13.45,.06,9.6,.71,.13,glazing);
-    box(root,x+side*.665,13.45,.085,9.66,.10,.84,frame);
+// Physical treads circulate in opposite directions on the visible escalator runs.
+const movingStairs=[];
+const tread = mat(0x35393c,.47), safetyEdge=mat(0xc6a64d,.49);
+const stepsStart=8.65, stepsEnd=18.05, treadCount=23;
+const rampLength=stepsEnd-stepsStart, rampRise=2.66;
+for (const [x,direction] of [[1.9,1],[3.45,-1]]) {
+  const slope=Math.atan2(rampRise,rampLength);
+  const base=box(root,x,(stepsEnd+stepsStart)/2,1.41,Math.hypot(rampLength,rampRise),.24,-.23,frame);
+  base.position.y+=rampRise/2;
+  base.rotation.x=-slope;
+  const steps=[];
+  for(let i=0;i<treadCount;i++){
+    const step=new THREE.Group();
+    box(step,0,0,1.1,rampLength/treadCount,.154,0,tread);
+    box(step,0,-.186,1.09,.032,.013,.155,safetyEdge);
+    for(const dx of [-.525,.525]) box(step,dx,0,.025,.37,.012,.155,safetyEdge);
+    root.add(step);
+    steps.push(step);
+  }
+  for(const side of [-1,1]){
+    const rail=box(root,x+side*.643,(stepsEnd+stepsStart)/2,.082,Math.hypot(rampLength,rampRise),.09,
+      rampRise/2+.96,frame);
+    rail.rotation.x=-slope;
+    const glassSide=box(root,rail.position.x,rail.position.z,.043,Math.hypot(rampLength,rampRise),.72,
+      rampRise/2+.23,glazing);
+    glassSide.rotation.x=-slope;
+  }
+  box(root,x,stepsStart-.26,1.39,.78,.145,0,kickPlate);
+  box(root,x,stepsEnd+.31,1.39,.95,.19,rampRise-.16,kickPlate);
+  solidMeshes.push(box(root,x,(stepsEnd+stepsStart)/2,1.36,rampLength+1,.05,0,frame));
+  movingStairs.push({x,direction,steps});
+}
+function updateEscalators(time) {
+  for(const {x,direction,steps} of movingStairs){
+    const progress=time*.56/rampLength*direction;
+    for(let i=0;i<steps.length;i++){
+      const t=((i/steps.length+progress)%1+1)%1;
+      steps[i].position.set(x,rampRise*t,stepsStart+rampLength*t);
+    }
   }
 }
+updateEscalators(0);
 
 // The lobby displays use dark plaques with brass lettering, cream panels, and walnut rails.
 function plaqueDisplay([x,z], angle, width, heading, columns) {
@@ -711,7 +783,63 @@ function plaqueDisplay([x,z], angle, width, heading, columns) {
   }
 }
 
-plaqueDisplay([12.489,13.55],Math.PI/2,17.4,'ENDOWED PROFESSORSHIPS',24);
+function facultyHonorsFacing() {
+  const width=17.4, height=2.65;
+  const material=new THREE.MeshStandardMaterial({roughness:.88,
+    map:finishTexture(2048,384,(ctx,random)=>{
+      ctx.fillStyle='#d9d0b9';
+      ctx.fillRect(0,0,2048,384);
+      for(let i=0;i<1400;i++){
+        ctx.fillStyle=i%2?'rgba(170,144,118,.09)':'rgba(253,243,222,.14)';
+        ctx.fillRect(random()*2048,random()*384,1+random()*5,1);
+      }
+      const heading='FACULTY HONORS HALL';
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.font='700 44px Georgia, serif';
+      for(const [index,letter] of [...heading].entries()){
+        const t=(index-(heading.length-1)/2)/((heading.length-1)/2);
+        ctx.save();
+        ctx.translate(1024+395*t,62+43*t*t);
+        ctx.rotate(t*.22);
+        ctx.fillStyle='#654e2d';
+        ctx.fillText(letter,2,3);
+        ctx.fillStyle='#b89558';
+        ctx.fillText(letter,0,0);
+        ctx.restore();
+      }
+      ctx.font='700 27px Georgia, serif';
+      ctx.fillStyle='#6c522d';
+      ctx.fillText('NAMED ENDOWED CHAIRS',1024,123);
+      const columns=21;
+      for(let row=0;row<4;row++){
+        for(let col=0;col<columns;col++){
+          if(row<2 && Math.abs(col-10)<4) continue;
+          const x=64+col*92, y=29+row*80;
+          ctx.fillStyle='#755837';
+          ctx.fillRect(x,y,79,64);
+          ctx.fillStyle=col%4===0?'#332b26':'#292523';
+          ctx.fillRect(x+2,y+2,75,60);
+          ctx.fillStyle='#a78853';
+          ctx.beginPath();
+          ctx.arc(x+39,y+15,5,0,Math.PI*2);
+          ctx.fill();
+          for(let line=0;line<5;line++){
+            const length=26+random()*27;
+            ctx.fillRect(x+39-length/2,y+27+line*5,length,line===0?2:1);
+          }
+        }
+      }
+    })});
+  const facing=new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);
+  facing.name='FACULTY HONORS HALL';
+  facing.position.set(12.486,1.60,13.55);
+  facing.rotation.y=Math.PI/2;
+  root.add(facing);
+  box(root,12.502,13.55,.061,17.5,.042,2.97,walnut);
+  box(root,12.492,13.55,.052,17.5,.25,.025,limestone);
+}
+facultyHonorsFacing();
 plaqueDisplay([12.31,8.06],-Math.PI/2,5.7,'HALL OF HONORS',9);
 plaqueDisplay([12.31,19.04],-Math.PI/2,5.7,'ENDOWED SCHOLARSHIPS',9);
 plaqueDisplay([24.7,.095],0,19.9,'FORTY ACRES SCHOLARSHIPS',27);
@@ -738,6 +866,99 @@ for (const z of [5.45,21.67]) {
 }
 sign('ELEVATORS & GSB  →',12.53,2.05,Math.PI/2,2.3,.32,2.55);
 sign('←  ELEVATORS & GSB',12.53,25.02,Math.PI/2,2.3,.32,2.55);
+
+// Behind the plaque wall, the video shows a run of lockers and a framed TV wall.
+const lockerBody = mat(0xa7aaa3,.58), lockerSeam = mat(0x525650);
+const monitorTrim = mat(0x667776,.51), monitorGlass = mat(0x191e24,.35);
+const lobbyTVs = [];
+const announcementSlides = [
+  ['PEER COACHING','DROP-IN HOURS','McCOMBS CAREER MANAGEMENT','#1f4970'],
+  ['McCOMBS EVENTS','THIS WEEK','STUDENT PROGRAMS & RESOURCES','#6e371d'],
+  ['CAREER CENTER','WORKSHOPS & ADVISING','TEXAS McCOMBS','#2b4765'],
+  ['HALL OF HONORS','WELCOME TO McCOMBS','THE UNIVERSITY OF TEXAS AT AUSTIN','#394f59']
+];
+
+function paintMonitor(screen, slide) {
+  const [headline, title, footer, color] = announcementSlides[slide];
+  const ctx = screen.context;
+  ctx.fillStyle = color;
+  ctx.fillRect(0,0,512,288);
+  ctx.fillStyle = '#b65318';
+  ctx.fillRect(0,0,13,288);
+  ctx.fillRect(356,0,156,288);
+  ctx.fillStyle = '#d68651';
+  ctx.fillRect(377,25,113,230);
+  ctx.fillStyle = '#8c441e';
+  for (let i=0;i<4;i++) ctx.fillRect(392,54+i*47,84,6);
+  ctx.fillStyle = '#f4ecdc';
+  ctx.font = '700 23px sans-serif';
+  ctx.fillText(headline,35,70,297);
+  ctx.font = '700 39px sans-serif';
+  ctx.fillText(title,35,137,297);
+  ctx.fillRect(35,160,282,2);
+  ctx.font = '600 14px sans-serif';
+  ctx.fillText(footer,35,208,297);
+  screen.texture.needsUpdate = true;
+}
+for (let bay=0;bay<5;bay++) {
+  const z=16.9+bay*1.73;
+  box(root,11.77,z,.13,1.7,.76,0,walnut);
+  box(root,11.77,z,.13,1.7,.38,2.53,walnut);
+  box(root,11.67,z-.85,.13,.055,2.91,0,brass);
+  box(root,11.68,z,.125,1.73,.06,.77,brass);
+  box(root,11.71,z,.15,1.62,1.30,.94,monitorTrim);
+  box(root,11.61,z,.055,1.39,.83,1.18,monitorGlass);
+  const canvas=document.createElement('canvas');
+  canvas.width=512;
+  canvas.height=288;
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.encoding=THREE.sRGBEncoding;
+  const screen={context:canvas.getContext('2d'),texture,slide:bay%announcementSlides.length};
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.27,.718),
+    new THREE.MeshBasicMaterial({map:texture,toneMapped:false,color:0xbbbbbb}));
+  plane.rotation.y=-Math.PI/2;
+  plane.position.set(11.572,1.597,z);
+  root.add(plane);
+  paintMonitor(screen,screen.slide);
+  lobbyTVs.push(screen);
+}
+function lockerParts(width,height,depth,material,x,offsets) {
+  const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(width,height,depth),material,offsets.length);
+  const position=new THREE.Matrix4();
+  for(const [index,[y,z]] of offsets.entries()) batch.setMatrixAt(index,position.makeTranslation(x,y,z));
+  batch.instanceMatrix.needsUpdate=true;
+  root.add(batch);
+}
+const lockerColumns=Array.from({length:20},(_,column)=>14.2+column*.43);
+const lockerDoors=lockerColumns.flatMap(z=>[.065,.645,1.225].map(y=>[y,z]));
+lockerParts(.46,1.84,.428,lockerSeam,5.63,lockerColumns.map(z=>[.92,z]));
+lockerParts(.049,.552,.39,lockerBody,5.872,lockerDoors.map(([y,z])=>[y+.276,z]));
+lockerParts(.011,.012,.16,lockerSeam,5.901,lockerDoors.flatMap(([y,z])=>
+  [.433,.471,.509].map(vent=>[y+vent,z-.035])));
+lockerParts(.04,.08,.045,frame,5.906,lockerDoors.map(([y,z])=>[y+.217,z+.111]));
+const lockerBase=box(root,5.62,18.28,.48,8.64,.09,0,lockerBody);
+lockerBase.visible=false;
+solidMeshes.push(lockerBase);
+box(root,5.59,23.06,.40,.45,3.02,0,maple);
+
+// The glazed end of the video corridor is a facade with a solid backing.
+const glassBacking = mat(0x303c3e,.38);
+box(root,8.25,26.93,4.45,.15,2.91,0,glassBacking);
+box(root,8.25,26.80,4.38,.054,2.85,0,glazing);
+for (let i=0;i<6;i++) box(root,6.07+i*.88,26.75,.061,.09,2.89,0,frame);
+for (const y of [.045,.79,2.13,2.87]) box(root,8.25,26.75,4.45,.092,.047,y,frame);
+for (const x of [7.62,8.84]) box(root,x,26.69,.39,.066,.045,1.02,kickPlate);
+solidMeshes.push(box(root,8.25,26.81,4.46,.15,.09,0,frame));
+sign('McCOMBS',8.25,26.69,Math.PI,1.23,.22,2.4);
+
+function updateLobbyTVs(time) {
+  for (const [index,screen] of lobbyTVs.entries()) {
+    const slide=(Math.floor(time/7)+index)%announcementSlides.length;
+    if (slide===screen.slide) continue;
+    screen.slide=slide;
+    paintMonitor(screen,slide);
+  }
+}
 
 function plaques(transform,x,y,count,alongX) {
   for (let i=0;i<count;i++) {
@@ -801,6 +1022,8 @@ const walkPosition = new THREE.Vector3(33.1, 0, 13.55);
 const followTarget = new THREE.Vector3();
 const followRay = new THREE.Raycaster();
 const rear = new THREE.Vector3(1,0,0);
+let viewAngle=0;
+const callButton=$('call-elevator'), turnButton=$('turn-view');
 const cameraHeight = 2.72, followDistance = 3.65;
 let cameraDistance = followDistance, stride = 0, swing = 0;
 const touchKeys = new Map(), keys = new Set();
@@ -842,7 +1065,7 @@ function canWalk(from, to) {
 }
 const candidateNodes = [...waypoints, ...Object.values(goals),
   [33.1,13.55],[30.2,9.1],[30.2,18],[25.5,9.1],[25.5,18],[20.4,13.55],
-  [15,8],[15,19],[7,13.55],[5.4,20.6],[5.4,6.8],[-.6,20.6],[-.6,6.8]
+  [15,8],[15,19],[7,13.55],[8,20.7],[8,22.7],[8,24.5],[5.4,20.6],[5.4,6.8],[-.6,20.6],[-.6,6.8]
 ];
 const nodes = [...new Map(candidateNodes.map(point=>[point.map(n=>n.toFixed(3)).join(','),point])).values()]
   .filter(point => canWalk(point,point));
@@ -1005,7 +1228,7 @@ function followPlayer(dt) {
   const hit = followRay.intersectObjects(cameraWalls, false)[0];
   const limit = hit ? Math.max(.19, Math.min(followDistance,hit.distance-.13)) : followDistance;
   cameraDistance = Math.min(limit, cameraDistance + dt * 5);
-  camera.position.set(x + cameraDistance, cameraHeight, z);
+  camera.position.set(x+rear.x*cameraDistance,cameraHeight,z+rear.z*cameraDistance);
   camera.lookAt(followTarget);
 }
 function cameraUpdate() {
@@ -1023,6 +1246,8 @@ function setMode(next) {
   touchKeys.clear();
   ceiling.visible = ceilingGrid.visible = player.group.visible = walking;
   overviewLabels.visible = !walking;
+  turnButton.hidden=!walking;
+  if (!walking) callButton.hidden=true;
   for (const zone of targets) zone.visible = !walking;
   mapYou.setAttribute('visibility', walking ? 'visible' : 'hidden');
   touchMove.hidden = !walking || !matchMedia('(any-pointer: coarse)').matches;
@@ -1031,7 +1256,7 @@ function setMode(next) {
   walkButton.setAttribute('aria-pressed', walking);
   overviewButton.setAttribute('aria-pressed', !walking);
   $('hint').textContent = walking
-    ? (touchMove.hidden ? 'WASD or arrow keys to walk · Shift to run' : 'Use the arrow buttons to walk')
+    ? (touchMove.hidden ? 'WASD to walk · Q / E to turn · F to call elevator' : 'Use the arrow buttons to walk')
     : 'Drag to orbit · Scroll to zoom · Click a room';
   camera.fov = walking ? 76 : 58;
   camera.updateProjectionMatrix();
@@ -1041,6 +1266,25 @@ function setMode(next) {
     cameraUpdate();
   }
 }
+function turnView(angle) {
+  viewAngle=Math.atan2(Math.sin(angle),Math.cos(angle));
+  rear.set(Math.cos(angle),0,Math.sin(angle));
+  followPlayer(1);
+}
+turnButton.onclick=()=>turnView(viewAngle+Math.PI/2);
+function nearbyElevator() {
+  return elevatorBanks.find(bank=>Math.hypot(bank.x-walkPosition.x,bank.z-walkPosition.z)<3.4 &&
+    (walkPosition.x-bank.x)*bank.nx+(walkPosition.z-bank.z)*bank.nz>.25);
+}
+function callElevator() {
+  const bank=nearbyElevator();
+  if (!bank) return;
+  bank.called=clock.elapsedTime;
+  turnView(Math.atan2(bank.nz,bank.nx));
+  showToast('Elevator called');
+}
+callButton.onclick=callElevator;
+
 overviewButton.onclick = () => setMode('overview');
 walkButton.onclick = () => setMode('walk');
 $('reset').onclick = () => {
@@ -1086,12 +1330,19 @@ canvas.addEventListener('wheel', event => {
   cameraUpdate();
 }, {passive: true});
 const keyAliases = {arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd'};
-const moveKeys = new Set(['w', 'a', 's', 'd', 'shift']);
+const moveKeys = new Set(['w','a','s','d','shift','q','e','f']);
 const walkKey = event => keyAliases[event.key.toLowerCase()] || event.key.toLowerCase();
 window.addEventListener('keydown', event => {
   const key = walkKey(event);
   if (mode !== 'walk' || event.target === query || !moveKeys.has(key) || event.metaKey || event.ctrlKey || event.altKey) return;
   event.preventDefault();
+  if (['q','e','f'].includes(key)) {
+    if (!event.repeat) {
+      if (key==='f') callElevator();
+      else turnView(viewAngle+(key==='q'?-1:1)*Math.PI/2);
+    }
+    return;
+  }
   keys.add(key);
 });
 window.addEventListener('keyup', event => keys.delete(walkKey(event)));
@@ -1111,7 +1362,8 @@ function move(dt) {
   const heldTouchKeys = [...touchKeys.values()];
   const pressed = key => Number(keys.has(key) || heldTouchKeys.includes(key));
   // Keep directions aligned with the screen as the follow camera moves.
-  movement.set(pressed('s') - pressed('w'), 0, pressed('a') - pressed('d'));
+  const ahead=pressed('w')-pressed('s'), right=pressed('d')-pressed('a');
+  movement.set(-rear.x*ahead+rear.z*right,0,-rear.z*ahead-rear.x*right);
   const running = keys.has('shift');
   movement.normalize().multiplyScalar((running ? 7 : 3.6) * dt);
   const pos = walkPosition, oldX = pos.x, oldZ = pos.z;
@@ -1186,7 +1438,8 @@ function updateRoute(time) {
   let step = 'No walking route from here';
   $('route-arrow').hidden = !next;
   if (next) {
-    const angle = Math.atan2(z - next.aim[1], x - next.aim[0]);
+    const heading = Math.atan2(z-next.aim[1],x-next.aim[0])-viewAngle;
+    const angle = Math.atan2(Math.sin(heading),Math.cos(heading));
     nav.heading = routeHeading(angle, nav.heading);
     $('route-arrow').style.transform = 'rotate(' + (nav.heading * 90) + 'deg)';
     step = {'-1': 'Head left', 0: 'Continue straight', 1: 'Head right', 2: 'Turn around'}[nav.heading];
@@ -1226,7 +1479,11 @@ function animate() {
     move(dt);
     followPlayer(dt);
     updateRoute(clock.elapsedTime);
+    callButton.hidden=!nearbyElevator();
   }
+  updateElevators(clock.elapsedTime);
+  updateEscalators(clock.elapsedTime);
+  updateLobbyTVs(clock.elapsedTime);
   renderer.render(scene, camera);
 }
 animate();
