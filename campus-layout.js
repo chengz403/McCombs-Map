@@ -177,6 +177,17 @@ function addCbaLanding(f,reference) {
     const base=box3(f.root,meters(a,b),.10,.163,(a[0]+b[0])/2,.05,(a[1]+b[1])/2,trim);
     base.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
   }
+  let loungeWall;
+  if(f.model.cbaLoungeRear){
+    const [rear,end]=f.toWorld(f.model.cbaLoungeRear);
+    const width=hallWest-rear,x=(rear+hallWest)/2;
+    const fill=box3(f.root,width,h,end-crossing,x,h/2,(crossing+end)/2,plaster);
+    fill.name='5.336A rear wall and corridor return';
+    box3(f.root,width,.10,.026,x,.05,crossing-.012,trim);
+    f.cam.push(fill);
+    f.boxes.push({minX:rear,minZ:crossing,maxX:hallWest,maxZ:end});
+    loungeWall=[rear,crossing,hallWest,end];
+  }
   f.cbaPartition=[west-.18,crossing,Infinity,Infinity];
 
   const shared=objects.clone();
@@ -213,7 +224,7 @@ function addCbaLanding(f,reference) {
   const studyAisle=[center,n-3.4];
   f.nodes.push(gsb,junction,approach,entry,studyAisle,[w-.95,n-3.4],[e+.86,n-3.4]);
   if(f.level===3)f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
-  f.cbaConnector={gsb,junction,approach,entry,hall};
+  f.cbaConnector={gsb,junction,approach,entry,hall,loungeWall};
   f.entrances.push({id:'gsb-cba',name:'GSB · toward the CBA walkway',pos:gsb,look:junction});
   const landing=[w-1.07,n-1.56];
   f.entrances.push({id:'cba-shaft',name:'CBA study area and escalators',pos:landing,look:[(w+e)/2,n+1]});

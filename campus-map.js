@@ -215,6 +215,7 @@ function campusMap(f,reference){
   const plan=f.model?.mapPlan;
   const halls=plan?.halls.map(convert)||[];
   const cores=plan?.cores.map(convert)||[];
+  if(f.cbaConnector?.loungeWall)cores.push(rectangle(f.cbaConnector.loungeWall));
   for(const ext of f.extensions)halls.push(rectangle(ext));
   const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
   const court=reference.atrium;

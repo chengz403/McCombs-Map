@@ -3881,5 +3881,6 @@ return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,
   floor,floorShape:levelShell([PIT,atriumOpening]),ceiling,ceilingShape:levelShell([atriumOpening]),
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
   atrium:[X(546),Z(1045),X(893),Z(1428)],gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
-  eastAnchor:X(1540),cbaMouth:[X(1262),X(1330)],cbaJunction:[X(1296),Z(1019)],cbaHallStart:[X(1296),Z(806)]};
+  eastAnchor:X(1540),cbaMouth:[X(1262),X(1330)],cbaJunction:[X(1296),Z(1019)],cbaHallStart:[X(1296),Z(806)],
+  cbaLoungeRear:[X(PHD_LOUNGE.back),Z(PHD_LOUNGE.end)]};
 }
