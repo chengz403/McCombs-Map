@@ -10,12 +10,13 @@ assets = {
     "peggy": "peggy-lounge-textures.jpg",
     "secondPortrait": "second-floor-portrait.jpg",
     "secondHistory": "second-floor-history.jpg",
+    **{f"minimap{level}": f"minimap-directory-{level}.jpg" for level in range(2, 6)},
 }
 encoded = {
     key: "data:image/jpeg;base64," + base64.b64encode((root / "assets" / file).read_bytes()).decode("ascii")
     for key, file in assets.items()
 }
-scripts = ["wayfinding.js", "campus-map.js", "models/level2.js", "models/level3.js", "models/level4.js", "models/level5.js",
+scripts = ["wayfinding.js", "campus-map.js", "directory-map.js", "models/level2.js", "models/level3.js", "models/level4.js", "models/level5.js",
            "campus-layout.js", "campus.js"]
 header = (root / "models/shell.html").read_text()
 s = ["const CAMPUS_ASSETS=" + json.dumps(encoded, separators=(",", ":")) + ";"]

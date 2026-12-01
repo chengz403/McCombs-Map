@@ -515,6 +515,7 @@ function buildFlights(scene,shafts,levels){
     const [w,n,e,s]=shaft.rect;
     for(let bottom=shaft.bottom;bottom<shaft.top;bottom++){
       const top=bottom+1;
+      lineShaftOpening(scene,shaft.rect,levels.get(bottom),levels.get(top));
       for(const lane of [0,1]){
         const z=n+(s-n)*(lane===0?.27:.74);
         // Each lane has one continuous slope direction through the stack.
@@ -551,6 +552,22 @@ function buildFlights(scene,shafts,levels){
     f.nodes.push(end.approach);
   }
   return flights;
+}
+
+function lineShaftOpening(group,[west,north,east,south],lower,upper){
+  const top=upper.y+.025,bottom=lower.y+lower.model.H-.095;
+  const y=(top+bottom)/2,height=top-bottom,depth=.18;
+  const sides=[
+    [east-west+2*depth,depth,(west+east)/2,north-depth/2],
+    [east-west+2*depth,depth,(west+east)/2,south+depth/2],
+    [depth,south-north,west-depth/2,(north+south)/2],
+    [depth,south-north,east+depth/2,(north+south)/2],
+  ];
+  for(const [width,length,x,z] of sides){
+    const panel=box3(group,width,height,length,x,y,z,plaster);
+    panel.name='Escalator shaft lining';
+    lower.cam.push(panel);upper.cam.push(panel);
+  }
 }
 
 // Ease the treads into level comb plates at each end. The belt animates separately

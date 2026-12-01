@@ -45,7 +45,7 @@ const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,bottom:2,top
 closeCbaTop(levels.get(5),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
-batchArchitecture(shaftModels);
+batchArchitecture(shaftModels,[...levels.values()].flatMap(f=>f.cam));
 scene.add(new THREE.HemisphereLight(0xfffaf0,0x6b5a50,.67));
 scene.add(new THREE.AmbientLight(0xffffff,.18));
 const sources=Array.from(levels.values()).flatMap(f=>f.lightSpots);
@@ -153,7 +153,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
   yaw-=(e.clientX-drag.x)*.006;
-  pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.004,firstPerson?-1.12:-.50,1.12);
+  pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.004,-1.12,1.12);
   drag.x=e.clientX;drag.y=e.clientY;
 });
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
@@ -165,7 +165,6 @@ canvas.addEventListener('wheel',e=>{
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
   const zoom=distance*Math.exp(delta*.0018);
   firstPerson=zoom<minOrbitDistance;
-  if(!firstPerson)pitch=Math.max(-.50,pitch);
   distance=THREE.MathUtils.clamp(zoom,minOrbitDistance,8);
 },{passive:false});
 const joy={x:0,y:0,id:null};
@@ -487,6 +486,7 @@ $('spawn').addEventListener('submit',e=>{
 
 for(const f of levels.values()){
   f.mapPlan=campusMap(f,middle);
+  loadDirectoryMap(f,middle).then(atlas=>{f.directoryMap=atlas;});
   if(f.directoryPanel){
     const inset=document.createElement('canvas');
     inset.width=650;inset.height=520;
@@ -501,14 +501,27 @@ const mini=$('mini'),ctx=mini.getContext('2d'),MW=440,MH=310;
 mini.width=MW;mini.height=MH;
 const mapScale=15;
 function drawMap(){
-  const f=levels.get(player.level),x=p=>MW/2+(p-player.x)*mapScale,z=p=>MH/2+(p-player.z)*mapScale;
-  paintPlan(ctx,f.mapPlan,{width:MW,height:MH,scale:mapScale,x:x(0),z:z(0)});
+  const f=levels.get(player.level),position=[player.x,player.z];
+  let project;
+  if(f.directoryMap){
+    project=paintDirectoryMap(ctx,f.directoryMap,position,MW,MH,mapScale);
+  }else{
+    const x=MW/2-player.x*mapScale,z=MH/2-player.z*mapScale;
+    paintPlan(ctx,f.mapPlan,{width:MW,height:MH,scale:mapScale,x,z});
+    project=([a,b])=>[x+a*mapScale,z+b*mapScale];
+  }
   if(nav.path.length>1&&!player.ride){
-    ctx.strokeStyle='#d76527';ctx.lineWidth=3.2;ctx.beginPath();
-    for(const [i,p] of nav.path.entries())i?ctx.lineTo(x(p[0]),z(p[1])):ctx.moveTo(x(p[0]),z(p[1]));
+    ctx.strokeStyle='#d76527';ctx.lineWidth=3.2;ctx.lineJoin='round';ctx.beginPath();
+    ctx.moveTo(...project(nav.path[0]));
+    for(let i=1;i<nav.path.length;i++){
+      const a=nav.path[i-1],b=nav.path[i];
+      const count=f.directoryMap?Math.max(1,Math.ceil(meters(a,b)/.8)):1;
+      for(let j=1;j<=count;j++)ctx.lineTo(...project(a.map((value,k)=>value+(b[k]-value)*j/count)));
+    }
     ctx.stroke();
   }
-  const angle=Math.atan2(-Math.cos(yaw),-Math.sin(yaw));
+  const [aheadX,aheadY]=project([player.x-Math.sin(yaw),player.z-Math.cos(yaw)]);
+  const angle=Math.atan2(aheadY-MH/2,aheadX-MW/2);
   ctx.fillStyle='rgba(232,76,60,.35)';ctx.beginPath();ctx.moveTo(MW/2,MH/2);ctx.arc(MW/2,MH/2,38,angle-.6,angle+.6);ctx.fill();
   ctx.beginPath();ctx.arc(MW/2,MH/2,7,0,2*Math.PI);ctx.fillStyle='#d5483a';ctx.fill();ctx.strokeStyle='#fff4df';ctx.lineWidth=2.6;ctx.stroke();
 }
@@ -561,11 +574,12 @@ function tick(){
   step(dt);updateLights(time);
   for(const flight of flights)flight.animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
-  const lookingDown=f.level>=3&&insideRect(p,middle.atrium,3.8);
+  const byAtrium=f.level>=3&&insideRect(p,middle.atrium,3.8);
+  const byPlaza=f.level<=3&&insideRect(p,plazaVoid,5);
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);
   for(const level of levels.values()){
-    const byPlaza=f.level<=3&&level.level<=3&&insideRect(p,plazaVoid,5);
-    level.root.visible=level===f || byPlaza || (lookingDown&&level.level===3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
+    level.root.visible=level===f || (byPlaza&&level.level<=3) || (byAtrium&&level.level>=3) ||
+      (byShaft&&Math.abs(level.level-f.level)===1);
   }
   f.model?.animate?.(dt,time,f.toLocal(p));
   camY=THREE.MathUtils.lerp(camY,player.y+player.jump+orbitHeight,Math.min(1,dt*11));
@@ -574,9 +588,11 @@ function tick(){
   if(firstPerson){
     camera.position.set(player.x,player.y+player.jump+eyeHeight,player.z);
   }else{
-    ray.set(target,direction);ray.far=distance+.32;
+    // Move closer while looking up near the floor to retain the viewing angle.
+    const orbit=pitch<0&&!player.ride?Math.max(.45,Math.min(distance,(camY-f.y-.25)/-direction.y)):distance;
+    ray.set(target,direction);ray.far=orbit+.32;
     const hits=ray.intersectObjects(f.cam,false);
-    const want=hits.length?Math.max(.45,Math.min(distance,hits[0].distance-.24)):distance;
+    const want=hits.length?Math.max(.45,Math.min(orbit,hits[0].distance-.24)):orbit;
     camDist=want<camDist?want:THREE.MathUtils.lerp(camDist,want,Math.min(1,dt*5));
     camera.position.copy(target).addScaledVector(direction,camDist);
   }

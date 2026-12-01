@@ -1165,8 +1165,6 @@ function planter(x,z,s,leaves) {
   });
   const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(60,15),new THREE.MeshBasicMaterial({map:view,toneMapped:false}));
   backdrop.position.set(-6,6.2,SZ+7.5); backdrop.rotation.y=Math.PI; root.add(backdrop);
-  const sky=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshBasicMaterial({color:0x78acea,toneMapped:false}));
-  sky.position.set(-6,16,58); sky.rotation.x=Math.PI/2; root.add(sky);
   // brick tower rising north of the roof, seen through the glass (photos 5, 6)
   const brick=finishTexture(256,256,(ctx,random)=>{ ctx.fillStyle='#b08a6a'; ctx.fillRect(0,0,256,256);
     for(let i=0;i<500;i++){ ctx.fillStyle=`rgba(${120+random()*60|0},${80+random()*40|0},${60+random()*30|0},.25)`; ctx.fillRect(random()*256,random()*256,10,3); }

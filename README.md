@@ -1,6 +1,6 @@
 # McCombs Map
 
-Walk through GSB and CBA Levels 2 through 5 in one 3D game. Both escalator banks connect the floors. The Level 3 balcony overlooks the Level 2 plaza lobby, and the CBA atrium extends up to Level 6. The minimap follows you and switches floors on the escalators.
+Walk through GSB and CBA Levels 2 through 5 in one 3D game. Both escalator banks connect the floors. The Level 3 balcony overlooks the Level 2 plaza lobby, and the CBA atrium extends up to Level 6. The minimap uses the photographed McCombs directories and switches floors on the escalators.
 
 ## Play
 
@@ -24,6 +24,7 @@ The campus uses the Level 2 model from `casey-second-floor-claude-copy`, Level 3
 - `models/level2.js` through `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
 - `campus-layout.js` aligns the floors and builds the shared atrium and escalators.
 - `campus-map.js` draws the rooms, shared walls, and walkable corridors, with room numbers centered inside their outlines.
+- `directory-map.js` aligns the Level 2–5 directory photos with the live player and route overlays in the minimap.
 - `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.
 
 Run `python3 build-campus.py` after an edit to regenerate the downloadable `index.html`.

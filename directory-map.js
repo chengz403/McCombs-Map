@@ -1,0 +1,188 @@
+// Directory photographs use the same 863 × 1150 reference grid. Landmarks tie
+// the artwork to the model without changing the shape of the printed plans.
+const DIRECTORY_GRID=[863,1150];
+const DIRECTORY_BACKGROUND='#211f21';
+const DIRECTORY_LAYOUTS={
+  2:{
+    outline:[[440,146],[732,139],[741,308],[732,328],[771,327],[777,435],[739,436],
+      [741,489],[753,492],[760,528],[743,541],[754,926],[454,936],[449,743],
+      [352,747],[222,877],[223,977],[128,977],[122,983],[92,997],[83,562],
+      [294,310],[325,339],[371,265],[396,265],[399,315],[442,315]],
+    marker:{center:[554,328],radius:16,paint:[541,351]},
+    shafts:{
+      gsb:[[379,587],[380,507],[401,507],[400,587]],
+      cba:[[550,429],[550,345],[577,345],[577,429]],
+    },
+    roomCenters:{
+      '2.132':[144,802],'2.130':[142,692],'2.126':[151,582],
+      '2.124':[237,491],'2.122':[301,416],'2.120':[351,355],
+      '2.104':[333,688],'2.104A':[286,746],'2.116':[477,408],
+      '2.304':[522,555],'2.312':[527,608],'2.564':[486,904],
+    },
+    destinations:{
+      'gsb-elevators':[395,657],'cba-elevator':[462,601],
+      'bba':[694,632],'canfield':[704,765],'career':[531,744],
+    },
+    entrances:{plaza:[380,728],'hall-of-honors':[749,380],'cba-east':[741,687]},
+    points:[[[38.45,16.58],[675,382]],[[28,16.6],[627,381]]],
+  },
+  3:{
+    outline:[[35,282],[122,282],[130,280],[247,280],[247,270],[296,270],[300,282],
+      [471,282],[703,539],[758,599],[719,601],[719,640],[837,640],
+      [837,921],[669,923],[669,955],[564,955],[564,924],[94,926],[91,641],
+      [273,641],[273,546],[126,397],[95,391],[0,392],[0,340],[85,341]],
+    marker:{center:[656,732],radius:15,paint:[638,734]},
+    shafts:{
+      gsb:[[421,575],[510,575],[510,595],[421,595]],
+      cba:[[565,754],[656,754],[656,779],[565,779]],
+    },
+    atrium:[[256,692],[393,692],[393,849],[256,849]],
+    roomCenters:{
+      '3.104':[328,493],'3.106':[416,493],'3.130':[418,405],'3.138':[330,405],
+      '3.128':[511,471],'3.142':[218,422],'3.140':[273,320],'3.136':[402,312],
+      '3.124':[619,590],'3.120':[627,664],'3.304':[428,766],'3.302':[507,737],
+      '3.328':[207,757],'3.318':[226,891],
+    },
+    points:[
+      [[974,770],[372,456]],[[835,929],[278,556]],[[868,1159],[321,681]],
+      [[1290,1159],[572,683]],[[1412,850],[678,529]],[[542,1500],[158,876]],
+    ],
+  },
+  4:{
+    outline:[[27,352],[425,352],[706,649],[647,650],[647,686],[777,690],
+      [774,954],[616,954],[616,983],[521,983],[521,955],[81,948],
+      [79,684],[243,684],[243,571]],
+    marker:{center:[544,774],radius:15,paint:[530,794]},
+    shafts:{
+      gsb:[[383,625],[469,625],[469,646],[383,646]],
+      cba:[[520,797],[615,797],[615,822],[520,822]],
+    },
+    atrium:[[226,736],[353,736],[355,887],[227,887]],
+    roomCenters:{
+      '4.112A':[225,481],'4.112B':[456,551],'4.112AL':[212,410],
+      '4.114':[375,583],'4.112CA':[528,570],'4.112CF':[574,571],
+      '4.304':[389,770],'4.352':[474,766],'4.322':[191,763],
+      '4.324':[109,726],'4.348':[475,915],'4.332':[111,910],
+      '4.126D':[572,712],'4.126J':[625,746],
+    },
+    points:[
+      [[411,582],[35,358]],[[820,994],[277,609]],[[886.4,962.3],[303,591]],[[950,947],[339,585]],
+      [[855,1198],[310,706]],[[1316,1194],[519,705]],[[553,1512],[149,899]],
+    ],
+  },
+  5:{
+    outline:[[26,278],[435,272],[636,509],[678,510],[747,576],[681,578],
+      [681,623],[823,621],[829,910],[681,910],[679,769],[542,771],
+      [541,916],[78,920],[75,630],[288,624],[283,551],[32,290]],
+    marker:{center:[574,712],radius:15,paint:[601,724]},
+    shafts:{
+      gsb:[[397,559],[490,560],[490,578],[397,577]],
+      cba:[[561,738],[655,738],[655,765],[561,765]],
+    },
+    atrium:[[235,680],[376,678],[378,841],[236,842]],
+    roomCenters:{
+      '5.130':[623,539],'5.154':[463,337],'5.167':[601,492],
+      '5.175':[218,439],'5.176A':[97,330],'5.176B':[86,293],
+      '5.142A':[391,438],'5.142':[394,496],'5.336A':[503,704],
+      '5.322':[110,658],'5.327':[178,701],'5.324A':[201,880],'5.304':[413,718],
+    },
+    points:[
+      [[1262,1019],[553,644]],[[1063,1114],[459,712]],[[310,1432],[139,847]],
+      [[571,275],[272,358]],[[758,801],[302,602]],
+    ],
+  },
+};
+
+function directoryLandmarks(layout,f,reference){
+  const pairs=layout.points.map(([plan,pixel])=>[f.plan(plan),pixel]);
+  for(const [number,pixel] of Object.entries(layout.roomCenters)){
+    const room=f.mapPlan.rooms.find(r=>r.number===number);
+    if(room)pairs.push([[room.label.x,room.label.z],pixel]);
+  }
+  for(const [id,pixel] of Object.entries(layout.destinations||{})){
+    const room=f.rooms.get(id);
+    if(room)pairs.push([room.dest,pixel]);
+  }
+  for(const [id,pixel] of Object.entries(layout.entrances||{})){
+    const entry=f.entrances.find(entry=>entry.id===id);
+    if(entry)pairs.push([entry.pos,pixel]);
+  }
+  for(const wing of ['gsb','cba']){
+    rectangle(reference[wing]).forEach((point,i)=>pairs.push([point,layout.shafts[wing][i]]));
+  }
+  if(layout.atrium)rectangle(reference.atrium).forEach((point,i)=>pairs.push([point,layout.atrium[i]]));
+  return pairs;
+}
+
+// A least-squares alignment supplies the overall bearing and scale. Nearby
+// control points correct it smoothly so the live marker follows local halls.
+function directoryProjection(pairs){
+  const count=pairs.length;
+  const center=pairs.reduce(([x,z],[[a,b]])=>[x+a/count,z+b/count],[0,0]);
+  const mean=pairs.reduce(([x,y],[,[a,b]])=>[x+a/count,y+b/count],[0,0]);
+  let xx=0,xz=0,zz=0,xu=0,zu=0,xv=0,zv=0;
+  for(const [[a,b],[u,v]] of pairs){
+    const x=a-center[0],z=b-center[1],du=u-mean[0],dv=v-mean[1];
+    xx+=x*x;xz+=x*z;zz+=z*z;xu+=x*du;zu+=z*du;xv+=x*dv;zv+=z*dv;
+  }
+  const det=xx*zz-xz*xz;
+  const horizontal=[(zz*xu-xz*zu)/det,(xx*zu-xz*xu)/det];
+  const vertical=[(zz*xv-xz*zv)/det,(xx*zv-xz*xv)/det];
+  const affine=([x,z])=>[
+    mean[0]+(x-center[0])*horizontal[0]+(z-center[1])*horizontal[1],
+    mean[1]+(x-center[0])*vertical[0]+(z-center[1])*vertical[1],
+  ];
+  const offsets=pairs.map(([point,[u,v]])=>{
+    const [a,b]=affine(point);
+    return {point,u:u-a,v:v-b};
+  });
+  const pixelsPerMeter=(Math.hypot(horizontal[0],vertical[0])+Math.hypot(horizontal[1],vertical[1]))/2;
+  function project(point){
+    const [a,b]=affine(point);
+    let u=0,v=0,total=0;
+    for(const {point:[x,z],u:du,v:dv} of offsets){
+      const square=(point[0]-x)**2+(point[1]-z)**2;
+      const weight=1/(square+1.5)**2;
+      u+=du*weight;v+=dv*weight;total+=weight;
+    }
+    return [a+u/total,b+v/total];
+  }
+  return {project,pixelsPerMeter};
+}
+
+function prepareDirectoryImage(image,layout){
+  const canvas=document.createElement('canvas');
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext('2d'),[cols,rows]=DIRECTORY_GRID;
+  const sx=canvas.width/cols,sy=canvas.height/rows;
+  ctx.scale(sx,sy);
+  ctx.beginPath();
+  layout.outline.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.clip();
+  ctx.drawImage(image,0,0,cols,rows);
+  // Cover the board's fixed location dot with the neighboring corridor finish.
+  const {center,radius,paint}=layout.marker;
+  const [r,g,b]=ctx.getImageData(Math.round(paint[0]*sx),Math.round(paint[1]*sy),1,1).data;
+  ctx.fillStyle=`rgb(${r},${g},${b})`;
+  ctx.beginPath();ctx.arc(...center,radius,0,Math.PI*2);ctx.fill();
+  return canvas;
+}
+
+async function loadDirectoryMap(f,reference){
+  const layout=DIRECTORY_LAYOUTS[f.level];
+  const image=new Image();
+  image.src=CAMPUS_ASSETS['minimap'+f.level];
+  try{await image.decode();}catch{return null;}
+  return {...directoryProjection(directoryLandmarks(layout,f,reference)),image:prepareDirectoryImage(image,layout)};
+}
+
+function paintDirectoryMap(ctx,atlas,position,width,height,metersScale){
+  const [cx,cy]=atlas.project(position),scale=metersScale/atlas.pixelsPerMeter;
+  const left=width/2-cx*scale,top=height/2-cy*scale;
+  ctx.fillStyle=DIRECTORY_BACKGROUND;ctx.fillRect(0,0,width,height);
+  ctx.drawImage(atlas.image,left,top,DIRECTORY_GRID[0]*scale,DIRECTORY_GRID[1]*scale);
+  return point=>{
+    const [x,y]=atlas.project(point);
+    return [left+x*scale,top+y*scale];
+  };
+}
