@@ -1637,7 +1637,6 @@ function updateLightProxies(dt){lpT+=dt;if(lpT<.25)return;lpT=0;
  // Schwab lab end: brushed signs, black wainscot, the big pivot door standing open
  const plate=(top,bot)=>{const [c,x]=cvs(1024,180);x.fillStyle='#111';x.fillRect(0,0,1024,180);x.fillStyle='#cfd2d4';x.fillRect(10,10,1004,160);x.fillStyle='#1d1d1f';x.font='600 42px Georgia,serif';x.textAlign='center';x.fillText(top,512,72);x.font='600 54px Georgia,serif';x.fillText(bot,512,140);return new THREE.MeshBasicMaterial({map:tex(c)})};
  OD(1305,1162,'w',3.1,.55,1.95,plate('FINANCIAL EDUCATION AND RESEARCH CENTER','CHARLES SCHWAB FOUNDATION FINANCIAL PLANNING LAB'),.02);
- OD(1305,1110,'w',3.4,.6,2.05,plate('FINANCIAL EDUCATION AND RESEARCH CENTER','CHARLES SCHWAB FOUNDATION FINANCIAL PLANNING LAB'),.02);
  const wains=std({color:0x121214,roughness:.15,metalness:.2});
  for(const [oy0,oy1] of [[1065,1141],[1141,1182]]){const L=(OY(oy1)-OY(oy0))*S;OD(1305,(oy0+oy1)/2,'w',L,.95,.6,wains,.015)}
  OD(1290,1062,'s',.4,.26,2.55,new THREE.MeshBasicMaterial({map:plaqueTex('STAIR 7','Floor 3')}),.02);
