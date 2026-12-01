@@ -101,6 +101,7 @@ const X=m=>(m-1000)*S; let Z=m=>(m-800)*S;
  const C142={west:865,east:1127,roomEast:1027,front:700,door:964,jamb:8,partition:654,insideWidth:30};
  const SEATING_PRINTER={desk:[1284.5,628.25],approach:[1284.5,645]};
  const PHD_LOUNGE={front:1117,back:1242,start:1045,end:1172,door:1091,halfDoor:8};
+ const SOUTH_LANDING={glass:1000,turn:1063,office:1117,north:1428,south:1478,stairDoor:1090,suiteDoor:1443};
  const CBA_CLASSROOM_BAYS=[
   {wall:310,y:1100,label:'5.322'},{wall:310,y:1270,label:'5.328'},
   {wall:354,y:1320,label:'5.330'},{wall:354,y:1408,label:'5.338'},
@@ -344,14 +345,15 @@ box(820,944,864,946,0,H,M.wall);        // back wall of the vending room (narrow
 box(864,945,935,994,0,H,M.wall);        // room 5.306
 box(935,945,975,973,0,H,M.wall);        // behind the CBA elevator recess
 box(975,945,1262,994,0,H,M.wall);       // rooms and the stair block along the south side of the corridor
-box(893.75,1045,1000,1428,0,H,M.wall);box(893,1478,1000,1540,0,H,M.wall);     // atrium glass wall, 5.304 and everything west of the vestibule glass doors
-box(1000,1045,1063,1428,0,H,M.wall);    // 5.304's west wall and NW corner (east wall of the north hallway)
-box(1000,1478,1063,1540,0,H,M.wall);    // north wall of the vestibule, and the hallway's right wall near its end
+box(893.75,1045,SOUTH_LANDING.glass,SOUTH_LANDING.north,0,H,M.wall);
+box(893,SOUTH_LANDING.south,SOUTH_LANDING.glass,1540,0,H,M.wall);
+box(SOUTH_LANDING.glass,1045,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,H,M.wall); // Mod Labs beside the Ph.D. hallway
+// The stair doors and the south gallery share one back wall across the turn.
+box(SOUTH_LANDING.glass,SOUTH_LANDING.south,SOUTH_LANDING.office,1540,0,H,M.wall).name='south-landing-back-wall';
 // T junction at the west end: the corridor we walk keeps going straight (west, capped for now), and the north hallway (x 1063-1117) branches off.
 box(PHD_LOUNGE.front,PHD_LOUNGE.end,1345,1540,0,H,M.wall);
 box(PHD_LOUNGE.back,PHD_LOUNGE.start,1345,PHD_LOUNGE.end,0,H,M.wall);
 box(PHD_LOUNGE.front,PHD_LOUNGE.start,PHD_LOUNGE.back,PHD_LOUNGE.start+2,0,H,M.wall);
-box(1063,1520,1117,1540,0,H,M.wall);
 // the straight corridor continues to x 1262-1330, turns north there and becomes the GSB east corridor (the second CBA arrow on the GSB sheet)
 box(WEST_CONNECTOR.east,ELEVATOR_BANK_START,875,WEST_CONNECTOR.start,0,H,M.bronze); // elevator bank and stairwell
 // Restroom and service block rebuilt with its angled corner below.       // MEN'S RESTROOM block (wood wall on its north and west faces); entrance not modeled
@@ -561,10 +563,7 @@ box(1329,831,1331,859,2.3,H,M.wall,{collide:false,cam:false});box(1329,1005,1331
 {const b=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.8,22),std({color:0xe8e2cf,roughness:.6}));b.position.set(X(1324),.4,Z(856));scene.add(b);camBlockers.push(b);addCollider(X(1324)-.26,Z(856)-.26,X(1324)+.26,Z(856)+.26)}
 hangSignZ(1296,886,'s',{arrow:'→',lines:['Faculty','Offices'],size:34,y:52},null,null,1.7);
 // ---------- north hallway (the blue path turns north at the T) ----------
-// Walking north: PhD Lounge glass wall on the left (west), 5.304 on the right (east) with its double door; the PhD offices door (5.334) on the left
-// near the end; double wood doors straight ahead. Before them the hallway turns right into a small vinyl-floored vestibule: a side door into 5.304
-// on its south wall, and glass doors at its east end (we stop there).
-const HE=1520,VZ0=1428,VZ1=1478,VX=1000;
+// The hallway ends at the stair doors and turns into the vinyl-floored link to the south gallery.
 function hangSignZ(mx,my,dir,left,mid,right,wm){
   const [c,x]=cvs(1024,Math.round(1024*.3));x.fillStyle='#f4f2ee';x.fillRect(0,0,1024,c.height);x.fillStyle='#2f3236';x.fillRect(0,0,1024,10);x.fillRect(0,c.height-10,1024,10);
   const cols=[left,mid,right].filter(Boolean),cw=1024/cols.length;
@@ -576,30 +575,50 @@ function hangSignZ(mx,my,dir,left,mid,right,wm){
   for(const dx of [-wm*.4,wm*.4]){const rod=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,H-2.6,6),M.steel);rod.position.set(X(mx)+dx,(H+2.6)/2,Z(my));scene.add(rod)}
 }
 // west wall beyond the lounge: PhD offices door 5.334 near the end
-faceOf('w',1172,HE,1117,0,(x,u)=>{oak(x,u(1493-DW/2),DW*K);nameplate(x,u(1493+DW/2)+8,105,40,66,'5.334');x.fillStyle='#e7dcb4';x.fillRect(u(1493+DW/2)+70,170,18,26)});
+faceOf('w',PHD_LOUNGE.end,SOUTH_LANDING.south,SOUTH_LANDING.office,0,(x,u)=>{
+  const door=SOUTH_LANDING.suiteDoor;
+  oak(x,u(door-DW/2),DW*K);nameplate(x,u(door+DW/2)+8,105,40,66,'5.334');
+  x.fillStyle='#e7dcb4';x.fillRect(u(door+DW/2)+70,170,18,26);
+});
 // east wall: 5.304's west wall with its double door; red fire alarm near the end
-faceOf('e',1045,VZ0,1063,0,(x,u)=>{const w=1.8/S,l=u(1148+w/2);
+faceOf('e',1045,SOUTH_LANDING.north,SOUTH_LANDING.turn,0,(x,u)=>{const w=1.8/S,l=u(1148+w/2);
   x.fillStyle='#2a2018';x.fillRect(l-8,72,w*K+16,222);x.fillStyle='#c79a62';x.fillRect(l,80,w*K/2-2,210);x.fillRect(l+w*K/2+2,80,w*K/2-2,210);
   x.fillStyle='#b8a074';x.beginPath();x.arc(l+w*K/2-10,180,5,0,7);x.arc(l+w*K/2+10,180,5,0,7);x.fill();nameplate(x,l-64,110,48,34,'5.304')});
-faceOf('e',VZ1,HE,1063,0,(x,u)=>{x.fillStyle='#c4161c';x.fillRect(u(1500)-10,120,20,28);x.fillStyle='#fff';x.fillRect(u(1500)-5,128,10,6)});
-// end wall: double wood doors, card reader, bin
-faceOf('n',1063,1117,HE,0,(x,u)=>{const w=1.8/S*K,l=u(1090+.9/S);
+// A single finish spans the stair doors and the back of the vinyl passage.
+faceOf('n',SOUTH_LANDING.glass,SOUTH_LANDING.office,SOUTH_LANDING.south,0,(x,u)=>{const w=1.8/S*K,l=u(SOUTH_LANDING.stairDoor+.9/S);
   x.fillStyle='#2a2018';x.fillRect(l-8,60,w+16,232);x.fillStyle='#c79a62';x.fillRect(l,68,w/2-2,222);x.fillRect(l+w/2+2,68,w/2-2,222);
   x.fillStyle='#2a2a2a';x.fillRect(l+w/2-60,110,34,34);x.fillRect(l+w/2+26,110,34,34);x.fillStyle='#bfd3de';x.fillRect(l+w/2-56,114,26,26);x.fillRect(l+w/2+30,114,26,26);
-  x.fillStyle='#4a4a4a';x.fillRect(l+10,175,w/2-22,8);x.fillRect(l+w/2+12,175,w/2-22,8);x.fillStyle='#222';x.fillRect(l+w+24,150,18,34)});
-{const b=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.84,22),std({color:0x9aa2a8,roughness:.5}));b.position.set(X(1106),.42,Z(1512));scene.add(b);camBlockers.push(b);addCollider(X(1106)-.28,Z(1512)-.28,X(1106)+.28,Z(1512)+.28)}
+  x.fillStyle='#4a4a4a';x.fillRect(l+10,175,w/2-22,8);x.fillRect(l+w/2+12,175,w/2-22,8);
+  x.fillStyle='#222';x.fillRect(l+w+26,125,18,34);
+  x.fillStyle='#c4161c';x.fillRect(l+w+28,172,16,22);
+  x.fillStyle='#fff';x.fillRect(l+w+32,177,8,5);
+});
+{
+ const lidMaterial=std({color:0xa2a8a8,roughness:.44});
+ const lidGeometry=new THREE.LatheGeometry([
+  [.265,0],[.263,.045],[.248,.079],[.211,.096],[.119,.094],[.103,.077],[.103,.035]
+ ].map(([x,y])=>new THREE.Vector2(x,y)),28);
+ for(const [mx,color] of [[1072.3,0x9aa2a8],[1064.3,0x184872]]){
+  const x=X(mx),z=Z(SOUTH_LANDING.south-5.2),radius=.257;
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(radius,.246,.75,28),std({color,roughness:.5}));
+  body.name='south-landing-sorting-bin';
+  body.position.set(x,.375,z);scene.add(body);camBlockers.push(body);
+  const lid=new THREE.Mesh(lidGeometry,lidMaterial);lid.position.set(x,.738,z);scene.add(lid);
+  addCollider(x-.266,z-.266,x+.266,z+.266);
+ }
+}
 hangSignZ(1090,1060,'n',{arrow:'',lines:['PhD Lounge'],size:48,y:84},null,null,2.4);
-hangSignZ(1090,1498,'n',{arrow:'',lines:['Mod Lab East']},null,{arrow:'→',lines:['Active Learning Classrooms','McCombs Testing Center']},3.6);
-// vestibule (white vinyl tile, black threshold): side door into 5.304, glass doors at the east end
-{const [c,x]=cvs(128,128);x.fillStyle='#dcdad2';x.fillRect(0,0,128,128);for(let i=0;i<500;i++){x.fillStyle=`rgba(${rnd()<.5?'90,90,86':'255,255,255'},${.08+rnd()*.15})`;x.fillRect(rnd()*128,rnd()*128,1+rnd()*2,1+rnd()*2)}
+hangSignZ(SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-24,'n',{arrow:'',lines:['Mod Lab East']},null,{arrow:'→',lines:['Active Learning Classrooms','McCombs Testing Center']},3.6);
+// Pale tile stops at the terrazzo edge just past the bins.
+{const {glass,turn,north,south}=SOUTH_LANDING,threshold=turn-3.5;
+ const [c,x]=cvs(128,128);x.fillStyle='#dcdad2';x.fillRect(0,0,128,128);for(let i=0;i<500;i++){x.fillStyle=`rgba(${rnd()<.5?'90,90,86':'255,255,255'},${.08+rnd()*.15})`;x.fillRect(rnd()*128,rnd()*128,1+rnd()*2,1+rnd()*2)}
  x.strokeStyle='rgba(120,120,112,.35)';x.strokeRect(0,0,128,128);
- const t=tex(c,true),w=(1063-VX)*S,d2=(VZ1-VZ0)*S;t.repeat.set(w/.3,d2/.3);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d2),std({map:t,roughness:.3}));m.rotation.x=-Math.PI/2;m.position.set((X(1063)+X(VX))/2,.006,(Z(VZ0)+Z(VZ1))/2);scene.add(m);
- box(1062,VZ0,1064.5,VZ1,0,.014,M.black,{collide:false,cam:false})}
-faceOf('s',VX,1063,VZ0,0,(x,u)=>{oak(x,u(1030-DW/2),DW*K);nameplate(x,u(1030+DW/2)+8,105,48,34,'5.304');
+ const t=tex(c,true),w=(threshold-glass)*S,d2=(south-north)*S;t.repeat.set(w/.3,d2/.3);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d2),std({map:t,roughness:.3}));m.rotation.x=-Math.PI/2;m.position.set((X(threshold)+X(glass))/2,.006,(Z(north)+Z(south))/2);scene.add(m);
+ box(threshold-.75,north,threshold+.75,south,0,.014,M.black,{collide:false,cam:false})}
+faceOf('s',SOUTH_LANDING.glass,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,(x,u)=>{oak(x,u(1030-DW/2),DW*K);nameplate(x,u(1030+DW/2)+8,105,48,34,'5.304');
   x.fillStyle='#262626';x.fillRect(u(1030+DW/2)+8,152,22,32);x.fillStyle='#33d06b';x.fillRect(u(1030+DW/2)+15,158,7,5);
   x.fillStyle='#f4f4f0';x.fillRect(u(1030+DW/2)+8,62,60,38);x.fillStyle='#223';x.font='600 7px sans-serif';x.fillText('This facility is',u(1030+DW/2)+11,72);x.fillText('exclusively reserved for',u(1030+DW/2)+11,81);x.fillText('McCombs students',u(1030+DW/2)+11,90)});
-faceOf('n',VX,1063,VZ1,0,()=>{});
 // Existing glass-door location now joins the south gallery.
 // Replaced by native-size wayfinding below.
 // bins and benches near the west end
@@ -3968,7 +3987,7 @@ const ZONES=[
  [[1135,324,1221,420],'GSB · 5.154 and offices 5.155–5.157'],
  [[FINANCE_HALL.west,306,CLASSROOM_BEND.southCorner,356],'Finance Centers · east cross-corridor'],
  [[1330,620,1542,736.1],'Peggy Drake Holland Student Lounge · 5.130'],
- [[354,1428,1000,1478],'South gallery · Ph.D. offices and glass-door connection'],
+ [[354,SOUTH_LANDING.north,SOUTH_LANDING.glass,SOUTH_LANDING.south],'South gallery · Ph.D. offices and glass-door connection'],
  [[149,916,310,1114],'CBA 5.322 · study lounge'],
   [[310,994,690,1045],'Atrium overlook · 5.327 / Projects Labs'],
   [[310,1045,354,1498],'Active Learning Classrooms'],
@@ -3980,8 +3999,8 @@ const ZONES=[
   [[1127,373,1161,454],'Carpeted bend outside 5.154'],
   [[1127,454,1161,513],'Narrow hallway · 5.136 on the left'],
   [[820,944,864,994],'Vending room · 5.308'],
-  [[1000,1428,1063,1478],'Vestibule · side door to 5.304, glass doors ahead'],
-  [[1063,1428,1117,1520],'End of the hallway · PhD offices door, double doors ahead'],
+  [[SOUTH_LANDING.glass,SOUTH_LANDING.north,SOUTH_LANDING.turn,SOUTH_LANDING.south],'Passage to the south gallery · Mod Lab side door'],
+  [[SOUTH_LANDING.turn,SOUTH_LANDING.north,SOUTH_LANDING.office,SOUTH_LANDING.south],'Stair landing · PhD offices and south gallery'],
   [[1063,1172,1117,1428],'North hallway · 5.304 on the right'],
  [[PHD_LOUNGE.front,PHD_LOUNGE.start,PHD_LOUNGE.back,PHD_LOUNGE.end],'Ph.D. Lounge · CBA 5.336A'],
  [[1063,1045,1117,1172],'North hallway · Ph.D. Lounge glass'],
@@ -4447,7 +4466,7 @@ const MAP_ANCHORS=[
   1085,
   1453,
   814.5,
-  962,
+  955,
   "vestibule junction"
  ],
  [
@@ -4461,24 +4480,31 @@ const MAP_ANCHORS=[
   1010,
   1453,
   759.922,
-  962,
+  955,
   "vestibule glass doors"
  ],
  [
   1090,
-  1493,
+  SOUTH_LANDING.suiteDoor,
   822,
-  1005,
+  945,
   "5.334 door"
  ],
  [
   1090,
-  1505,
+  SOUTH_LANDING.south-10,
   822,
-  1020,
+  965,
   "hallway end"
  ]
 ];
+MAP_ANCHORS.push(
+ [SOUTH_LANDING.glass,SOUTH_LANDING.north,753,938,'South landing glass opening north edge'],
+ [SOUTH_LANDING.turn,SOUTH_LANDING.north,801,938,'Mod Lab East corner'],
+ [SOUTH_LANDING.glass,SOUTH_LANDING.south,753,972,'South landing glass opening south edge'],
+ [SOUTH_LANDING.turn,SOUTH_LANDING.south,801,972,'South landing back wall'],
+ [SOUTH_LANDING.office,SOUTH_LANDING.south,838,972,'Stair and PhD suite corner']
+);
 // Door approaches and both edges of the setback register to the printed plan.
 for(const [lab,my] of ROOMS){
  const a=MAP_ANCHORS.find(a=>a[4]===lab+' door');
@@ -4679,9 +4705,9 @@ const ROOM_DB={
   '5304side':{name:'CBA 5.304 · side door',full:'In the vestibule before the glass doors',dest:[1030,1445],beacon:[1030,1440],tag:'5.304',say:'The 5.304 side door is'},
   '5336a':{name:'Ph.D. Lounge · CBA 5.336A',full:'Black-framed glass entrance beside the north hallway',
            dest:[1134,PHD_LOUNGE.door],beacon:[PHD_LOUNGE.front,PHD_LOUNGE.door],tag:'5.336A',say:'The Ph.D. Lounge is'},
-  '5334':{name:'PhD offices',full:'CBA 5.334 · door near the end of the hallway',dest:[1100,1493],beacon:[1106,1493],tag:'5.334',say:'The 5.334 door is'},
+  '5334':{name:'PhD offices',full:'CBA 5.334 · door by the stair landing',dest:[1100,SOUTH_LANDING.suiteDoor],beacon:[1106,SOUTH_LANDING.suiteDoor],tag:'5.334',say:'The 5.334 door is'},
   'glassdoors':{name:'Glass doors',full:'East end of the vestibule',dest:[1010,1453],beacon:[1008,1453],tag:'GLASS',say:'The glass doors are'},
-  'modlabeast':{name:'Mod Lab East sign',full:'Double doors at the end of the hallway',dest:[1090,1505],beacon:[1090,1510],tag:'MOD E',say:'The double doors are'},
+  'modlabeast':{name:'Mod Lab East sign',full:'Double doors at the stair landing',dest:[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-12],beacon:[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-7],tag:'MOD E',say:'The double doors are'},
   '5126':{name:'Faculty offices · 5.126',full:'Glass door on the east corridor',dest:[1350,845],beacon:[1345,845],tag:'5.126',say:'The 5.126 glass door is'},
   '5124':{name:'Faculty offices · 5.124',full:'Glass door at the east end of the CBA corridor',dest:[1350,1019],beacon:[1345,1019],tag:'5.124',say:'The 5.124 glass door is'},
   '5133':{name:'GSB 5.133',full:'Office · door in the small alcove',dest:[1119,589],beacon:[1119,592],tag:'5.133',say:'The 5.133 door is'},
@@ -4787,7 +4813,7 @@ const NODES=[
  [1100,PHD_LOUNGE.door],[1125,PHD_LOUNGE.door],[1142,PHD_LOUNGE.door],
  [1142,1104],[1168,1104],[1196,1104],[1172,1138],
  [FINANCE_HALL.east-8,435],
- ...[680,660,640,613].map(y=>[C142.west+C142.insideWidth/2,y]),[1296,PEGGY_FRONT.door],[1348,PEGGY_FRONT.door],[1380,PEGGY_FRONT.door],[1485,PEGGY_FRONT.door],[332,1453],[385,1453],[440,1453],[495,1453],[550,1453],[620,1453],[690,1453],[760,1453],[830,1453],[900,1453],[970,1453],[1000,1453],[267,1019],[290,1019],[230,1019],[180,1019],[185,977],[185,1047],[267,1079],[332,1019],[375,1019],[405,1019],[450,1019],[495,1019],[540,1019],[590,1019],[640,1019],[675,1019],[705,1019],[332,1080],[332,1150],[332,1220],[332,1300],[332,1380],[332,1450],[1296,845],[1350,845],[1450,845],[1350,1019],[1450,1019],[C142.door,724],[C142.door,680],[1000,680],[1100,677],[1140,677],[1140,620],[1140,430],[1090,1019],[1090,1080],[1090,1160],[1090,1250],[1090,1340],[1090,1410],[1085,1453],[1030,1453],[1010,1453],[1090,1495],[1150,1019],[729,1019],[760,1019],[800,1019],[841,1019],[841,985],[903,1019],[955,1019],[955,990],[1000,1019],[1050,1019],[960,1030],[775,740],[810,790],[860,790],[897,790],[897,835],[897,860],[900,740],[960,750],[1000,740],[1100,740],[1195,750],[1230,790],[1296,790],[1296,830],[1296,880],[1296,930],[1137,560],[1137,690],[1160,705],[1240,705],[1230,1019],[1296,1019],[1296,970],[1092,722],[C142.door,750]].map(([a,b])=>[X(a),Z(b)]);
+ ...[680,660,640,613].map(y=>[C142.west+C142.insideWidth/2,y]),[1296,PEGGY_FRONT.door],[1348,PEGGY_FRONT.door],[1380,PEGGY_FRONT.door],[1485,PEGGY_FRONT.door],[332,1453],[385,1453],[440,1453],[495,1453],[550,1453],[620,1453],[690,1453],[760,1453],[830,1453],[900,1453],[970,1453],[1000,1453],[267,1019],[290,1019],[230,1019],[180,1019],[185,977],[185,1047],[267,1079],[332,1019],[375,1019],[405,1019],[450,1019],[495,1019],[540,1019],[590,1019],[640,1019],[675,1019],[705,1019],[332,1080],[332,1150],[332,1220],[332,1300],[332,1380],[332,1450],[1296,845],[1350,845],[1450,845],[1350,1019],[1450,1019],[C142.door,724],[C142.door,680],[1000,680],[1100,677],[1140,677],[1140,620],[1140,430],[1090,1019],[1090,1080],[1090,1160],[1090,1250],[1090,1340],[1090,1410],[1085,1453],[1030,1453],[1010,1453],[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-12],[1150,1019],[729,1019],[760,1019],[800,1019],[841,1019],[841,985],[903,1019],[955,1019],[955,990],[1000,1019],[1050,1019],[960,1030],[775,740],[810,790],[860,790],[897,790],[897,835],[897,860],[900,740],[960,750],[1000,740],[1100,740],[1195,750],[1230,790],[1296,790],[1296,830],[1296,880],[1296,930],[1137,560],[1137,690],[1160,705],[1240,705],[1230,1019],[1296,1019],[1296,970],[1092,722],[C142.door,750]].map(([a,b])=>[X(a),Z(b)]);
 function los(a,b,r=R_){const dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/.25);for(let i=1;i<n;i++){const t=i/n;if(blocked(a[0]+dx*t,a[1]+dz*t,r))return false}return true}
 const NL=NODES.map(a=>NODES.map(b=>a===b?false:los(a,b)));
 function findPath(start,goal){
@@ -4871,7 +4897,7 @@ const ENTRANCES=[
   {id:'tint',name:'CBA corridor · approaching the T',pos:[1010,1019],look:[1130,1019]},
   {id:'phd',name:'North hallway · PhD Lounge glass',pos:[1090,1060],look:[1090,1500]},
   {id:'phdloungeinside',name:'Inside the Ph.D. Lounge · 5.336A',pos:[1134,1091],look:[1198,1115]},
-  {id:'hend',name:'North hallway · end, PhD offices door',pos:[1090,1440],look:[1090,1520]},
+  {id:'hend',name:'Stair landing · facing the PhD offices and south gallery turn',pos:[1090,1426],look:[1085,SOUTH_LANDING.south]},
   {id:'vest',name:'Vestibule · glass doors ahead',pos:[1058,1453],look:[1000,1453]},
   {id:'vend',name:'CBA · vending room',pos:[841,1012],look:[841,946]},
   {id:'celev',name:'CBA · elevator recess',pos:[955,1012],look:[955,973]},
