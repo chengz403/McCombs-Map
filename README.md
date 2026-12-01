@@ -52,10 +52,12 @@ The ticker prices are simulated, not live quotes.
 
 - **West to east:** TV wall, aisle, lockers, escalators, one thick wall, carpet with two columns, Hall of Honors with the NYSE booth, glass entry vestibule.
 - **TV wall:** a north-south wall at plan x = 79.2 with the screens facing the aisle (east). The lockers sit between the orange pilasters on the opposite side of the aisle.
-- **Escalators:** two flights running north-south, parallel to the TV wall and against the thick wall.
+- **Escalators:** two flights running north-south, parallel to the TV wall and against the thick wall. Facing south from the north landing, the left flight goes up and the right flight comes down (the `up` flags in `escalator(...)` flip either one).
 - **The thick wall** (plan x 307.5 to 335.4) is one solid block. Its west face is the wall beside the escalators; its east face holds the Faculty Honors Hall plaques.
 - **CBA North:** glass doors, orange pilaster and bins at the north end of the aisle.
 
-The CBA and GSB wings are still the earlier traced layout. They attach through the corridor that leaves the south lobby, and they have not been rebuilt from their own plans yet.
+The GSB wing is built from the `GSB Second Floor` plan (north points right on that drawing, 0.0959 m per plan unit from its 36 in door swings) and anchored so that BBA Career Services, room 2.116, sits directly behind the TV wall. The corridor along its south side leaves the Hall at the south end of the TV wall and runs west into the GSB lobby. The plan was traced offline (wall linework, doors, room labels) into `GSB_POLYS` (walkable floor), `GSB_DOORS` (every door and the room it serves) and `GSB_NODES` (route-finding points); rooms stay closed behind their doors for now.
+
+The CBA wing has not been rebuilt from its own plan yet.
 
 Hall positions live in `HP` and `FW` near the top of the script, so the plan numbers can be adjusted in one place.
