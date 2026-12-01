@@ -43,3 +43,7 @@ Coordinates in `index.html` use the pixel grid of the floor-plan directory photo
 Edit `wayfinding.js` to change the shared room suggestions or route guidance. Run `python3 sync-wayfinding.py` to update the floor pages that use it. Each HTML page includes the shared code so that its raw download can still run on its own.
 
 The ticker prices are simulated, not live quotes.
+
+## CBA / GSB Level 2 (work in progress)
+
+`cba-second-floor.html` is the second-floor walkthrough: a compact Hall of Honors (~22 m x 14 m: Forty Acres Scholarships wall, NYSE booth, Faculty Honors Hall wall, glass entrance), the TV-wall/locker/escalator corridor and the CBA North doors. It reuses Floor 3's finishes, lighting and avatar. It is not linked from `index.html` yet.
