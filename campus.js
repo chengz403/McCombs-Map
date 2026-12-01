@@ -26,13 +26,20 @@ const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,m
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
 const lowerCeilingOpenings=[plazaVoid,middle.gsb,middle.cba];
-clipCeiling(second.ceiling,lowerCeilingOpenings);
+clipHorizontalSurfaces(second.ceiling,lowerCeilingOpenings);
 for(const {pos,housing,panel} of second.ceilingFixtures){
   if(lowerCeilingOpenings.some(rect=>insideRect(secondFloor.plan(pos),rect,.4))){
     housing.parent.remove(housing);panel.parent.remove(panel);
   }
 }
-for(const id of [3,4,5])addCbaLanding(levels.get(id),middle);
+const honorsBay=worldRect(secondFloor,second.honorsBay);
+const honorsHall=worldRect(secondFloor,second.honorsHall);
+const honorsEntry=worldRect(secondFloor,second.honorsEntry);
+for(const surface of [third.floor,third.ceiling])clipHorizontalSurfaces(surface,[honorsBay,honorsEntry]);
+const {deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
+const honorsBridge=[deskLeft-1.02,cbaBounds[3],deskLeft];
+for(const id of [3,4,5])addCbaLanding(levels.get(id),middle,id===3?honorsBridge:null);
+const honorsUpper=addHonorsUpperLevel(thirdFloor,secondFloor,honorsBay,honorsBridge,deskBack);
 const court=new THREE.Group();
 court.name='Shared CBA atrium';
 scene.add(court);
@@ -484,9 +491,10 @@ $('spawn').addEventListener('submit',e=>{
   canvas.focus();
 });
 
+const directoryLoads=[];
 for(const f of levels.values()){
   f.mapPlan=campusMap(f,middle);
-  loadDirectoryMap(f,middle).then(atlas=>{f.directoryMap=atlas;});
+  directoryLoads.push(loadDirectoryMap(f,middle).then(atlas=>{f.directoryMap=atlas;}));
   if(f.directoryPanel){
     const inset=document.createElement('canvas');
     inset.width=650;inset.height=520;
@@ -496,6 +504,7 @@ for(const f of levels.values()){
     f.directoryPanel.material=new THREE.MeshBasicMaterial({map:texture});
   }
 }
+Promise.all(directoryLoads).then(()=>paintHonorsDirectory(second.honorsDirectory,levels));
 
 const mini=$('mini'),ctx=mini.getContext('2d'),MW=440,MH=310;
 mini.width=MW;mini.height=MH;
@@ -576,9 +585,10 @@ function tick(){
   const f=levels.get(player.level),p=[player.x,player.z];
   const byAtrium=f.level>=3&&insideRect(p,middle.atrium,3.8);
   const byPlaza=f.level<=3&&insideRect(p,plazaVoid,5);
+  const byHonors=(f.level===2&&insideRect(p,honorsHall,1))||(f.level===3&&insideRect(p,honorsUpper,2));
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);
   for(const level of levels.values()){
-    level.root.visible=level===f || (byPlaza&&level.level<=3) || (byAtrium&&level.level>=3) ||
+    level.root.visible=level===f || ((byPlaza||byHonors)&&level.level<=3) || (byAtrium&&level.level>=3) ||
       (byShaft&&Math.abs(level.level-f.level)===1);
   }
   f.model?.animate?.(dt,time,f.toLocal(p));

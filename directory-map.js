@@ -186,3 +186,42 @@ function paintDirectoryMap(ctx,atlas,position,width,height,metersScale){
     return [left+x*scale,top+y*scale];
   };
 }
+
+function paintHonorsDirectory(panel,levels){
+  const canvas=document.createElement('canvas');
+  canvas.width=1240;canvas.height=600;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=DIRECTORY_BACKGROUND;ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#f3ece3';ctx.font='700 34px Georgia, serif';
+  ctx.fillText('McCombs School of Business',29,48);
+  ctx.strokeStyle='#be7b51';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(29,61);ctx.lineTo(1211,61);ctx.stroke();
+  const slots=[[28,78,555,494],[612,78,285,232],[917,78,285,232],[612,334,285,232]];
+  for(const [i,[level,f]] of [...levels.entries()].entries()){
+    const [x,y,w,h]=slots[i];
+    ctx.fillStyle='#f3ece3';ctx.font='600 23px sans-serif';
+    ctx.fillText('Level '+level,x,y+23);
+    if(f.directoryMap){
+      const {image}=f.directoryMap;
+      const [minX,minY,maxX,maxY]=directoryImageBounds(DIRECTORY_LAYOUTS[level].outline);
+      const sx=image.width/DIRECTORY_GRID[0],sy=image.height/DIRECTORY_GRID[1];
+      const width=maxX-minX,height=maxY-minY,scale=Math.min(w/width,(h-32)/height);
+      ctx.drawImage(image,minX*sx,minY*sy,width*sx,height*sy,x,y+32,width*scale,height*scale);
+    }else{
+      const points=[...f.mapPlan.halls.flat(),...f.mapPlan.rooms.flatMap(room=>room.points)];
+      const [a,b,c,d]=directoryImageBounds(points);
+      const scale=Math.min(w/(c-a),(h-32)/(d-b));
+      ctx.save();ctx.translate(x,y+32);
+      paintPlan(ctx,f.mapPlan,{width:w,height:h-32,scale,x:-a*scale,z:-b*scale});
+      ctx.restore();
+    }
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.encoding=THREE.sRGBEncoding;
+  panel.material.map=texture;
+  panel.material.needsUpdate=true;
+}
+
+function directoryImageBounds(points){
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+}
