@@ -2756,9 +2756,21 @@ let paintFinanceDirectory;
  const innerRight=classWest+insideWidth,north=FINANCE_WEST.landing,cross=356;
  const cream=std({color:0xf1ede2,roughness:.84});
  const orange='#a64722',navy='#142238';
+ const developmentDoor=487,developmentWidth=1.81,developmentHeight=2.16;
+ const developmentNorth=developmentDoor-developmentWidth/(2*S);
+ const developmentSouth=developmentDoor+developmentWidth/(2*S);
+ const receptionNorth=developmentDoor-21,receptionSouth=developmentDoor+21,receptionBack=west-32;
 
  wingBox('finance-north-offices',FINANCE_WEST.mural,205,CLASSROOM_BEND.officeEnd,north,0,H,cream);
- wingBox('finance-development-offices',640,cross,west,front,0,H,cream);
+ wingBox('finance-development-offices-north',640,cross,west,receptionNorth,0,H,cream);
+ wingBox('finance-development-offices',640,receptionSouth,west,front,0,H,cream);
+ wingBox('development-reception-back',640,receptionNorth,receptionBack,receptionSouth,0,H,cream);
+ wingBox('development-entry-north-return',receptionBack,receptionNorth,west,developmentNorth,0,H,cream);
+ wingBox('development-entry-south-return',receptionBack,developmentSouth,west,receptionSouth,0,H,cream);
+ camBlockers.push(wingBox('development-entry-header',west-2,developmentNorth,west,developmentSouth,developmentHeight,H,cream,false));
+ // The closed entrance admits a view into reception through the glass.
+ addCollider(X(west)-.10,Z(developmentNorth),X(west)+.035,Z(developmentSouth));
+ carpetRect(receptionBack,developmentNorth,west,developmentSouth);
  wingBox('finance-classrooms-north',east,cross,CLASSROOM_BEND.southCorner,420,0,H,cream);
  wingBox('finance-5136-north-return',CLASSROOM_BEND.southCorner,CLASSROOM_BEND.office136Start,1127,420,0,H,cream);
  wingBox('finance-5142b-back',alcoveBack,420,1127,451,0,H,cream);
@@ -2768,14 +2780,17 @@ let paintFinanceDirectory;
  carpetRect(east,420,alcoveBack,451);
  carpetRect(classWest,648,innerRight,partition);
 
+ const frontTrim=std({color:0x1a1a19,roughness:.66});
+ for(const [name,start,end] of [['north',cross,developmentNorth],['south',developmentSouth,front]]){
+  wingBox('development-base-'+name,west,start,west+.035/S,end,0,.12,frontTrim,false);
+ }
  for(const [name,x1,z1,x2,z2] of [
-  ['west',west,cross,west+.035/S,front],['east-north',east-1,cross,east,420],
+  ['east-north',east-1,cross,east,420],
   ['east-south',east-1,451,east,front],
   ['cross-north',FINANCE_WEST.mural,north,CLASSROOM_BEND.officeEnd,north+1],
   ['cross-south',east,cross-1,CLASSROOM_BEND.southCorner,cross],
   ['alcove-north',east,420,alcoveBack,421],['alcove-south',east,450,alcoveBack,451]
  ])wingBox('finance-base-'+name,x1,z1,x2,z2,0,.12,westTrim,false);
- const frontTrim=std({color:0x1a1a19,roughness:.66});
  wingBox('finance-base-south',east,front,classWest,front+.02/S,0,.10,frontTrim,false);
 
  function graphic(name,mx,my,dir,w,h,y,paint,off=.02){
@@ -2897,7 +2912,7 @@ let paintFinanceDirectory;
  const glass=std({color:0xadc4cf,transparent:true,opacity:.17,roughness:.22,depthWrite:false});
  const closedPane=new THREE.MeshBasicMaterial({color:0xb8bab0});
  const kick=std({color:0x342b22,roughness:.64,metalness:.16});
- function oakLeaf(name,x,z,angle,width,liteWidth,backed=false,bottom=.84){
+ function oakLeaf(name,x,z,angle,width,liteWidth,backed=false,bottom=.84,oak=westOak){
   const group=new THREE.Group();group.name='finance-'+name;group.position.set(x,0,z);group.rotation.y=angle;
   scene.add(group);
   function piece(mat,cx,y,cz,w,h,d){
@@ -2905,10 +2920,10 @@ let paintFinanceDirectory;
    m.position.set(cx,y,cz);group.add(m);return m;
   }
   const height=2.11,left=.13,right=left+liteWidth,top=1.86;
-  piece(westOak,width/2,bottom/2,0,width,bottom,.046);
-  piece(westOak,width/2,(top+height)/2,0,width,height-top,.046);
-  piece(westOak,left/2,(top+bottom)/2,0,left,top-bottom,.046);
-  piece(westOak,(right+width)/2,(top+bottom)/2,0,width-right,top-bottom,.046);
+  piece(oak,width/2,bottom/2,0,width,bottom,.046);
+  piece(oak,width/2,(top+height)/2,0,width,height-top,.046);
+  piece(oak,left/2,(top+bottom)/2,0,left,top-bottom,.046);
+  piece(oak,(right+width)/2,(top+bottom)/2,0,width-right,top-bottom,.046);
   for(const edge of [left,right])piece(westTrim,edge,(top+bottom)/2,0,.018,top-bottom,.055);
   for(const edge of [bottom,top])piece(westTrim,(left+right)/2,edge,0,liteWidth,.018,.055);
   piece(backed?closedPane:glass,(left+right)/2,(top+bottom)/2,0,liteWidth-.016,top-bottom-.016,.011);
@@ -2918,6 +2933,7 @@ let paintFinanceDirectory;
    piece(westHardware,width-.064,1.01,side*.034,.05,.14,.019);
    piece(westHardware,width-.115,1,side*.052,.134,.025,.043);
   }
+  return group;
  }
 
  function openLeaf(name,x,z,angle,length){
@@ -2937,17 +2953,11 @@ let paintFinanceDirectory;
  wingPart('5142-side-wall-screen',X(classWest)+.048,1.56,Z(681),.086,.57,1.02,westTrim);
  wingPart('5142-side-wall-screen-face',X(classWest)+.094,1.56,Z(681),.007,.50,.95,std({color:0x344149,roughness:.37}));
 
- function sideDoor(name,mx,my,dir,wide=false){
-  const d=DIR[dir],normal=d.n[0],x=X(mx)+normal*.042,z=Z(my),w=wide?1.01:.91;
-  const run=wide?.67:0;
-  wingPart(name+'-head',x,2.15,z,.085,.065,w+run+.12,westTrim);
-  const jambs=wide?[-w/2-run/2,-w/2,w/2,w/2+run/2]:[-w/2,w/2];
-  for(const offset of jambs)wingPart(name+'-jamb',x,1.075,z+offset,.085,2.15,.058,westTrim);
-  if(wide)for(const side of [-1,1]){
-   wingPart(name+'-sidelight',x,1.075,z+side*(w/2+run/4),.021,2.09,run/2-.05,closedPane);
-   wingPart(name+'-sidelight-rail',x,1.02,z+side*(w/2+run/4),.065,.052,run/2,westTrim);
-  }
-  oakLeaf(name+'-door',x+normal*.012,z+normal*(w/2-.027),d.r,w-.054,wide?.57:.20,true);
+ function sideDoor(name,mx,my,dir){
+  const d=DIR[dir],normal=d.n[0],x=X(mx)+normal*.042,z=Z(my),w=.91;
+  wingPart(name+'-head',x,2.15,z,.085,.065,w+.12,westTrim);
+  for(const offset of [-w/2,w/2])wingPart(name+'-jamb',x,1.075,z+offset,.085,2.15,.058,westTrim);
+  oakLeaf(name+'-door',x+normal*.012,z+normal*(w/2-.027),d.r,w-.054,.20,true);
  }
  for(const [tag,my] of [['5.148',665],['5.146',595],['5.144',526]]){
   sideDoor(tag,east,my,'w');
@@ -2955,28 +2965,134 @@ let paintFinanceDirectory;
  }
  sideDoor('5.142B',alcoveBack,435,'w');
  wingPlaque('5.142B-alcove-plaque',east,454,'w',['Classroom','5.142 / 5.142B','64 seated'],.24,.43);
- sideDoor('5.175',west,487,'e',true);
- wingPlaque('5.175-room-plaque',west,503,'e',['5.175'],.17,.31);
-
- graphic('development-lettering',west,487,'e',2.62,.49,2.54,ctx=>{
-  ctx.fillStyle='#221d1b';ctx.textAlign='center';ctx.font='bold 99px Georgia';
-  ctx.fillText('DEVELOPMENT AND',500,230);ctx.fillText('EXTERNAL RELATIONS',500,411);
- });
-
- for(const [my,heading,rows] of [[631,'Endowed Presidential Scholarship',2],[574,'McCombs Scholars',3],[522,'Endowed Dean’s Scholarship',3]]){
-  graphic('development-donor-wall-'+my,west,my,'e',2.28,1.09,1.55,ctx=>{
-   ctx.fillStyle='#2a2623';ctx.textAlign='center';ctx.font='bold 44px Georgia';
-   ctx.fillText(heading,500,65);
-   if(my===574){ctx.font='30px Georgia';ctx.fillText('Forty Acres Scholarship',500,114);}
-   const columns=4;
-   for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
-    const x=120+col*193,y=152+row*136;
-    ctx.fillStyle='#ac583d';ctx.fillRect(x,y,181,126);
-    ctx.fillStyle='#e5e0d1';ctx.fillRect(x+9,y+9,163,108);
-    ctx.fillStyle='#747473';ctx.beginPath();ctx.arc(x+91,y+32,11,0,7);ctx.fill();
-    for(let i=0;i<3;i++)ctx.fillRect(x+40+i*3,y+54+i*13,101-i*6,2);
+ {
+  const x=X(west),z=Z(developmentDoor),leafWidth=.90,half=developmentWidth/2;
+  const frame=std({color:0x201e1c,roughness:.52});
+  const doorOak=std({map:westOak.map,color:0xd49b72,roughness:.49});
+  const leaf=oakLeaf('5.175-door',x+.003,z-leafWidth/2,-Math.PI/2,leafWidth,.61,false,.51,doorOak);
+  camBlockers.push(...leaf.children);
+  wingPart('development-frame-head',x,developmentHeight-.036,z,.095,.072,developmentWidth,frame,true);
+  for(const side of [-1,1]){
+   const jamb=z+side*(half-.030),doorJamb=z+side*(leafWidth/2+.031);
+   const lightZ=(jamb+doorJamb)/2,lightWidth=Math.abs(jamb-doorJamb)+.012;
+   for(const at of [jamb,doorJamb])wingPart('development-frame-jamb',x,1.06,at,.097,2.12,.062,frame,true);
+   for(const y of [.036,.68,1.36])wingPart('development-sidelight-rail',x,y,lightZ,.081,.071,lightWidth,frame,true);
+   for(const [bottom,top] of [[.072,.645],[.715,1.325],[1.395,2.124]]){
+    wingPart('development-sidelight-pane',x-.013,(bottom+top)/2,lightZ,.012,top-bottom,lightWidth-.065,glass,true);
    }
-  });
+  }
+  for(const y of [.28,1.13,1.89])wingPart('development-door-hinge',x+.028,y,z-leafWidth/2+.009,.034,.087,.023,frame);
+  wingPlaque('5.175-room-plaque',west,503,'e',['5.175','Development &','External Relations'],.145,.31);
+
+  const paper=std({color:0xe9e4d8,roughness:.84});
+  for(const y of [.92,1.165]){
+   wingPart('development-sidelight-notice',x-.006,y,z+.67,.004,.184,.21,paper);
+   for(const [dy,w] of [[.04,.13],[.006,.16],[-.02,.13],[-.041,.105]]){
+    wingPart('development-sidelight-notice-print',x-.003,y+dy,z+.67,.001,.006,w,westHardware);
+   }
+  }
+
+  const fabric=std({color:0x9b8972,roughness:.95});
+  wingPart('development-reception-seat-base',x-1.66,.19,z+.19,.62,.37,1.15,fabric);
+  const cushion=upholsteryMesh(.61,.10,1.14,.04,fabric);
+  cushion.name='atrium-development-reception-seat';cushion.position.set(x-1.64,.39,z+.19);scene.add(cushion);
+  wingPart('development-reception-seat-back',x-1.96,.63,z+.19,.15,.58,1.14,fabric);
+  for(const side of [-1,1])wingPart('development-reception-seat-arm',x-1.65,.50,z+.19+side*.52,.58,.13,.12,fabric);
+  wingPart('development-reception-desk',x-.86,.43,z-.47,.50,.86,.58,doorOak);
+  wingPart('development-reception-counter',x-.86,.88,z-.47,.59,.06,.65,M.tabletop);
+  wingPart('development-reception-monitor',x-.98,1.018,z-.46,.035,.215,.31,M.dark);
+
+  graphic('development-lettering',west,developmentDoor,'e',2.18,.47,2.49,ctx=>{
+   ctx.scale(1000/218,600/47);
+   ctx.fillStyle='#201a18';ctx.textAlign='center';
+   ctx.shadowColor='rgba(20,14,12,.39)';ctx.shadowOffsetX=1;ctx.shadowOffsetY=1.5;
+   for(const [label,y] of [['DEVELOPMENT AND',16],['EXTERNAL RELATIONS',36]]){
+    fitText(ctx,label,212,18,'700','Georgia');ctx.fillText(label,109,y);
+   }
+  },.015);
+ }
+
+ function scholarshipPlaque(ctx,x,y,w,h,caption,portrait=false){
+  ctx.fillStyle='rgba(34,26,21,.23)';ctx.fillRect(x+.34,y+.52,w,h);
+  ctx.fillStyle='#9c553e';ctx.fillRect(x,y,w,h);
+  ctx.fillStyle='#d39572';ctx.fillRect(x+.22,y+.21,w-.44,h-.42);
+  const metal=ctx.createLinearGradient(x,y,x+w,y+h);
+  metal.addColorStop(0,'#b5b9b8');metal.addColorStop(.42,'#dedfd9');metal.addColorStop(1,'#a4a9a8');
+  ctx.fillStyle=metal;ctx.fillRect(x+.65,y+.66,w-1.30,h-1.32);
+  ctx.strokeStyle='rgba(96,101,99,.58)';ctx.lineWidth=.17;ctx.strokeRect(x+1.02,y+1.08,w-2.04,h-2.16);
+  ctx.fillStyle='#4e5351';ctx.textAlign='center';
+  if(portrait){
+   ctx.beginPath();ctx.arc(x+w/2,y+h*.24,h*.071,0,Math.PI*2);
+   ctx.arc(x+w/2,y+h*.24,h*.046,0,Math.PI*2,true);ctx.fill('evenodd');
+  }
+  if(caption){
+   ctx.font=`600 ${Math.min(2.7,h*.25)}px Georgia`;
+   ctx.fillText(caption,x+w/2,y+h*(portrait?.43:.58),w-3.4);
+  }
+  if(!caption&&!portrait)for(const [start,length] of [[.16,.17],[.35,.23],[.60,.12],[.74,.10]]){
+   ctx.fillRect(x+w*start,y+h*.51,w*length,.46);
+  }
+  if(portrait||h>=17)for(let i=0;i<5;i++){
+   const span=w*[.60,.69,.54,.63,.40][i];
+   ctx.fillRect(x+(w-span)/2,y+h*(.49+i*.071),span,.19);
+  }
+  ctx.fillStyle='rgba(255,255,255,.17)';ctx.fillRect(x+.90,y+.87,w-1.8,.65);
+ }
+ for(const {id,my,title,subtitle,rows,w,h,gap} of [
+  {id:'presidents',my:647,title:'Endowed President’s Scholarship',rows:[15,14,15,6],w:.197,h:.242,gap:.017},
+  {id:'scholars',my:587,title:'McCombs Scholars',subtitle:'Forty Acres Scholarship',rows:[5,4,5,4,2],w:.435,h:.096,gap:.017},
+  {id:'deans',my:532,title:'Endowed Dean’s Scholarship',rows:[15,14,15,5],w:.197,h:.242,gap:.017}
+ ]){
+  const width=rows[0]*(w+gap)-gap+.035,height=1.66;
+  const firstTop=subtitle?70:51;
+  graphic('development-donor-wall-'+id,west,my,'e',width,height,1.575,ctx=>{
+   // Use the same units on both axes so engraved text and metal frames retain their proportions.
+   ctx.scale(1000/(width*100),600/(height*100));
+   const cx=width*50;
+   ctx.textAlign='center';ctx.fillStyle='#211b18';
+   ctx.font=`700 ${subtitle?16:11.4}px Georgia`;
+   ctx.fillText(title,cx,16,width*95);
+   if(subtitle){
+    ctx.font='500 12.7px Georgia';ctx.fillText(subtitle,cx,32,width*94);
+   }
+   scholarshipPlaque(ctx,cx-36,subtitle?38:22,72,23,subtitle||title);
+   for(const [row,count] of rows.entries()){
+    const inset=1.75+(row%2?(w+gap)*50:0);
+    for(let col=0;col<count;col++){
+     scholarshipPlaque(ctx,inset+col*(w+gap)*100,firstTop+row*(h+gap)*100,
+      w*100,h*100,null,!subtitle);
+    }
+   }
+  },.018);
+ }
+ graphic('development-adams-scholar-plaque',west,467,'e',.31,.50,1.52,ctx=>{
+  ctx.scale(1000/31,600/50);
+  scholarshipPlaque(ctx,1,1,29,48,'John L. Adams Scholar of the Year',true);
+ },.019);
+
+ const seam=std({color:0x413838,roughness:.66,transparent:true,opacity:.38,depthWrite:false});
+ for(const my of [691,657,623,589,555,521,487,453,419,385]){
+  const joint=wingMesh('development-terrazzo-joint',new THREE.PlaneGeometry((east-west)*S,.004),seam,X(center),.0015,Z(my));
+  joint.rotation.x=-Math.PI/2;
+ }
+ const ventEdge=std({color:0xbab7ae,roughness:.49,metalness:.30});
+ const ventDark=std({color:0x595955,roughness:.77});
+ for(const my of [648,535,473]){
+  const x=X(center+7),z=Z(my);
+  wingPart('development-ceiling-diffuser-frame',x,H-.021,z,.577,.035,.577,ventEdge);
+  wingPart('development-ceiling-diffuser-recess',x,H-.042,z,.51,.012,.51,ventDark);
+  for(const size of [.49,.36,.23]){
+   for(const side of [-1,1]){
+    wingPart('development-ceiling-diffuser-louver',x,H-.047,z+side*(size-.037)/2,size,.018,.037,ventEdge);
+    wingPart('development-ceiling-diffuser-louver',x+side*(size-.037)/2,H-.047,z,.037,.018,size-.074,ventEdge);
+   }
+  }
+ }
+ const ceilingIvory=std({color:0xe1dcd1,roughness:.72});
+ for(const my of [686,567,507]){
+  const x=X(center-6),z=Z(my);
+  wingMesh('development-ceiling-device-ring',new THREE.CylinderGeometry(.066,.066,.019,20),ceilingIvory,x,H-.014,z);
+  wingMesh('development-ceiling-device-cap',new THREE.CylinderGeometry(.032,.046,.026,20),ventEdge,x,H-.034,z);
  }
 
  function financeTrail(start,end,markers){
