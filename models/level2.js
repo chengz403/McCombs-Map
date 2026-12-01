@@ -114,6 +114,10 @@ const HP = {north:129.5, south:633.6, tv:79.2,
   carpet:{x1:335.4, x2:515, y1:201.5, y2:561.4},
   columns:[[459.6,270.5],[459.6,492.35],[893.9,270.45],[893.9,492.35]],
   doors:{y1:313.6, y2:450.7}, booth:{x1:599.8, x2:726.2, y1:310.5, y2:451.0}};
+const honorsBayEnd=534;
+const honorsBay=[-hz(HP.south),hx(FW.x2),-hz(HP.north),hx(honorsBayEnd)];
+const honorsHall=[-hz(HP.south),hx(HP.tv),-hz(HP.north),hx(950)];
+const honorsEntry=[-hz(TALLZONE.y2),hx(TALLZONE.x1),-hz(TALLZONE.y1),hx(TALLZONE.x2)];
 // Shared world geometry for the locker corridor beside Halliburton 2.120.
 const GSB_LOCKER_CORRIDOR={wallX:.85,north:12.0,south:22.9,lockerNorth:13.3,lockerSouth:22.1,
   career:[[.93,12],[5.74,12],[5.74,13.64],[6.32,13.8],[6.32,20.4],[8.95,20.4],[8.95,22.9],[.93,22.9]],
@@ -190,8 +194,10 @@ function wallBetween(a, b, material = paint, height = 3.05) {
   const dx = b[0]-a[0], dz = b[1]-a[1], length = Math.hypot(dx,dz);
   if (length < .008) return;
   const x = (a[0]+b[0])/2, z = (a[1]+b[1])/2, angle = -Math.atan2(dz,dx);
-  batchBox(material,x,height/2,z,length+.018,height,.14,angle);
-  batchBox(baseboard,x,.0525,z,length+.02,.105,.17,angle);
+  if(material){
+    batchBox(material,x,height/2,z,length+.018,height,.14,angle);
+    batchBox(baseboard,x,.0525,z,length+.02,.105,.17,angle);
+  }
   walls.push({x, z, length:length+.018, angle});
 }
 function buildWallMeshes() {
@@ -235,11 +241,12 @@ const ceilingAt = point => ceilings.reduce((h, c) => pointInside(point, c.points
 area(hall, rectangle(79.2,129.5,307.5,633.6));          // TV-wall aisle, escalator bank and the north and south lobbies
 area(hall, rectangle(307.5,129.5,335.4,201.5));         // passage north of the thick wall (to CBA North)
 area(hall, rectangle(307.5,561.4,335.4,633.6));         // passage south of the thick wall (to the GSB corridor)
-area(hall, rectangle(335.4,129.5,730,633.6), HIGH);     // Hall of Honors, under the Level 3 floor
-area(hall, rectangle(730,129.5,824.2,217.8), HIGH);
-area(hall, rectangle(730,545.3,824.2,633.6), HIGH);
-area(hall, rectangle(730,217.8,824.2,545.3), TALL, [], false);   // double-height bay in front of the entrance
-area(hall, rectangle(824.2,217.8,950,545.3), TALL, [], false);   // glass entry vestibule, double height
+area(hall, rectangle(FW.x2,HP.north,honorsBayEnd,HP.south), HIGH, [], false); // raised bay at the Faculty Honors wall
+area(hall, rectangle(honorsBayEnd,HP.north,TALLZONE.x1,HP.south), HIGH);   // central tiled ceiling under Level 3
+area(hall, rectangle(TALLZONE.x1,HP.north,824.2,TALLZONE.y1), HIGH);
+area(hall, rectangle(TALLZONE.x1,TALLZONE.y2,824.2,HP.south), HIGH);
+area(hall, rectangle(TALLZONE.x1,TALLZONE.y1,824.2,TALLZONE.y2), TALL, [], false);
+area(hall, rectangle(824.2,TALLZONE.y1,TALLZONE.x2,TALLZONE.y2), TALL, [], false);
 // GSB: the walkable circulation of the GSB plan (lobby, north hall, diagonal hall, corridor to the Hall).
 // Rooms stay closed behind their doors.
 // The atrium at the plaza entrance has its own glazed roof, so the lobby ceiling is cut around it.
@@ -389,14 +396,14 @@ for (const [a,b] of edges) {
     if(seenWall.has(key)) continue;
     seenWall.add(key);
     const [planX,planY] = plan([x,z]);
-    const entryGlass = Math.abs(planX-950)<.6 && planY>217 && planY<546;
+    const honorsGlazing=planX>=824.2 && planY>=217 && planY<=546;
     const [gpx,gpy] = gsbPlan([x,z]);
     const plazaGlass = Math.abs(gpx-341.5)<3 && gpy>384 && gpy<541;
     const deanGlass = Math.abs(gpy-408.2)<1.6 && gpx>358 && gpx<428.6;      // the Dean's Office storefront, in bronze glass to 3.15 m
     const side = onFloor([x+nx,z+nz]) ? 1 : -1;
     const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) + .03;   // run slightly past the ceiling so no sky shows at the joint
     if(x>41.92&&z>55.9&&z<60.0)continue; // The exterior landing has open sides.
-    wallBetween(p,q,entryGlass?glazing:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
+    wallBetween(p,q,honorsGlazing?null:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
   }
 }
 
@@ -602,9 +609,10 @@ function plaqueDisplay([x,z], angle, width, heading, columns) {
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(width,1.86),material);
   panel.name=heading;
   panel.rotation.y=angle;
-  panel.position.set(x,1.62,z);
+  const height=2.24;
+  panel.position.set(x,height,z);
   root.add(panel);
-  for (const y of [.65,2.55]) {
+  for (const y of [height-1,height+.93]) {
     box(root,x,z,width+.06,.065,.068,y,walnut,angle);
   }
 }
@@ -659,7 +667,7 @@ function facultyHonorsFacing() {
       }
       ctx.font='700 24px Georgia, serif';
       ctx.fillStyle='#6c522d';
-      ctx.fillText('NAMED ENDOWED CHAIRS',cx,yPx(2.74));
+      ctx.fillText('PRIVATELY ENDOWED CHAIRS',cx,yPx(2.74));
       const plaque=(x,y)=>{
         ctx.fillStyle='#755837';
         ctx.fillRect(x,y,73,52);
@@ -851,19 +859,62 @@ function lockerParts(sx,sy,sz,material,offsets){
   }
 }
 {
-  // Entry vestibule: glass wall with rust-red header beam and six door leaves.
-  const gx=hx(950)-wallFace-.01, zs=hz(217.8)+.12, ze=hz(545.3)-.12, zm=(zs+ze)/2;
-  const rust=mat(0x8d4a38,.6);
-  box(root,gx,zm,.12,ze-zs,.36,2.45,rust);
-  box(root,gx,zm,.1,ze-zs,.07,.05,frame);
-  box(root,gx,zm,.1,ze-zs,.07,3.0,frame);
-  box(root,gx,zm,.1,ze-zs,.07,4.25,frame);
-  for(let i=0;i<=11;i++) box(root,gx,zs+i*(ze-zs)/11,.1,.09,4.25,.05,frame);
+  const gx=hx(950), back=hx(824.2), zs=hz(217.8), ze=hz(545.3), zm=(zs+ze)/2;
+  const entry=new THREE.Group();
+  entry.name='Hall of Honors glazed entrance';
+  root.add(entry);
+  const rust=mat(0x632d22,.6);
+  const bronze=mat(0x100d0c,.52);
+  const pane=new THREE.MeshStandardMaterial({color:0x9fcbd1,transparent:true,opacity:.16,roughness:.12,depthWrite:false});
+  const header=2.25,headerHeight=.37;
+  const glazingRun=(x,z,length,angle,sill,top)=>{
+    const segments=Math.ceil(length/1.72),pitch=length/segments;
+    box(entry,x,z,length,.15,.06,sill-.06,bronze,angle);
+    box(entry,x,z,length,.15,.05,top-.05,bronze,angle);
+    for(let i=0;i<=segments;i++){
+      const u=i*pitch-length/2;
+      box(entry,x+u*Math.cos(angle),z-u*Math.sin(angle),.045,.12,top-sill,sill,bronze,angle);
+      if(i===segments)continue;
+      const center=u+pitch/2;
+      const glass=box(entry,x+center*Math.cos(angle),z-center*Math.sin(angle),pitch-.043,.019,top-sill,sill,pane,angle);
+      cameraBlockers.push(glass);
+    }
+  };
   const d1=hz(HP.doors.y1), d2=hz(HP.doors.y2);
-  box(root,gx-.02,(d1+d2)/2,.12,d2-d1,.08,2.1,frame);
-  for(let i=0;i<=6;i++) box(root,gx-.02,d1+i*(d2-d1)/6,.12,.07,2.1,0,frame);
-  for(let i=0;i<6;i++) box(root,gx-.05,d1+(i+.5)*(d2-d1)/6,.03,.5,.04,1.0,brass);
-  sign('McCOMBS SCHOOL OF BUSINESS',gx-.1,(d1+d2)/2,-Math.PI/2,2.6,.3,2.7);
+  const east=Math.PI/2;
+  box(entry,gx,zm,.30,ze-zs,headerHeight,header,rust);
+  glazingRun(gx,zm,ze-zs,east,header+headerHeight,TALL-.35);
+  for(const y of [4.28,5.8,7.3])box(entry,gx,zm,.13,ze-zs,.063,y,bronze);
+  for(const [a,b] of [[zs,d1],[d2,ze]])glazingRun(gx,(a+b)/2,b-a,east,.05,header);
+  for(const z of [zs,ze]){
+    const x=(back+gx)/2,width=gx-back;
+    box(entry,x,z,width,.28,headerHeight,header,rust);
+    glazingRun(x,z,width,0,.05,header);
+    glazingRun(x,z,width,0,header+headerHeight,HIGH);
+    box(entry,gx,z,.21,.21,header,0,bronze);
+  }
+  const pairWidth=(d2-d1)/3,stile=.058,doorHeight=header-.04;
+  for(let i=0;i<3;i++){
+    const pair=new THREE.Group();
+    pair.name=`Hall of Honors double doors ${i+1}`;
+    entry.add(pair);
+    const z=d1+i*pairWidth,leafWidth=(pairWidth-.12)/2;
+    box(pair,gx,z+pairWidth/2,.21,pairWidth,.078,doorHeight-.038,bronze);
+    box(pair,gx,z,.21,.087,doorHeight,0,bronze);
+    if(i===2)box(pair,gx,d2,.21,.087,doorHeight,0,bronze);
+    for(let j=0;j<2;j++){
+      const center=z+(j+.5)*pairWidth/2;
+      const leaf=new THREE.Group();
+      leaf.name='Glazed door leaf';
+      pair.add(leaf);
+      for(const side of [-1,1])box(leaf,gx,center+side*(leafWidth-stile)/2,.11,stile,doorHeight-.05,.016,bronze);
+      box(leaf,gx,center,.11,leafWidth,.27,.016,bronze);
+      box(leaf,gx,center,.11,leafWidth,.065,doorHeight-.10,bronze);
+      cameraBlockers.push(box(leaf,gx,center,.022,leafWidth-2*stile,doorHeight-.39,.286,pane));
+      box(leaf,gx,center,.11,leafWidth,.115,.93,bronze);
+      box(leaf,gx-.092,center,.06,leafWidth-.16,.034,.971,metalPlate);
+    }
+  }
   // Courtyard seen through the glass: sky, tree line and lawn (outside only).
   const view=finishTexture(512,128,(ctx,random)=>{
     const sky=ctx.createLinearGradient(0,0,0,128);
@@ -879,16 +930,41 @@ function lockerParts(sx,sy,sz,material,offsets){
   yard.position.set(gx+10,4.2,zm);
   yard.rotation.y=-Math.PI/2;
   ceiling.add(yard);
-  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(20,46),mat(0x7ba357,1));
-  lawn.rotation.x=-Math.PI/2;lawn.position.set(gx+10,-.02,zm);
+  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(27,46),mat(0x7ba357,1));
+  lawn.rotation.x=-Math.PI/2;lawn.position.set(gx+6.5,-.02,zm);
   ceiling.add(lawn);
+  for(const z of [zs+.14,ze-.14]){
+    const [x]=hall(855,0);
+    const edge=z+(z<zm?-.72:.72);
+    box(entry,x,edge,2.7,1.04,.32,0,deepWood);
+    plant(entry,x,edge,19,.95,.29);
+  }
 }
 
 // ---- Plaque walls, benches, planters ---------------------------------------------------------------
 plaqueDisplay([hx(577.5),hz(HP.north)+wallFace+.005],0,17.9,'FORTY ACRES SCHOLARSHIPS',36);
 plaqueDisplay([hx(577.5),hz(HP.south)-wallFace-.005],Math.PI,17.9,'ENDOWED SCHOLARSHIPS',36);
-plaqueDisplay([hx(887),hz(217.8)+wallFace+.005],0,4.5,'HALL OF HONORS',9);
-plaqueDisplay([hx(887),hz(545.3)-wallFace-.005],Math.PI,4.5,'HALL OF HONORS',9);
+
+// Angled campus directory on a pedestal, facing the entrance.
+const honorsDirectory=new THREE.Mesh(new THREE.PlaneGeometry(2.18,1.05),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
+{
+  const station=new THREE.Group(),board=new THREE.Group();
+  station.name='Hall of Honors campus directory';
+  const [x,z]=hall(859,454);
+  station.position.set(x,0,z);
+  station.rotation.y=Math.PI/2;
+  root.add(station);
+  const body=box(station,0,0,.62,.49,.82,0,blackPanel);
+  board.position.set(0,1.03,0);
+  board.rotation.x=-Math.PI/3;
+  board.add(new THREE.Mesh(new THREE.BoxGeometry(2.34,1.19,.145),metalPlate));
+  const bezel=new THREE.Mesh(new THREE.BoxGeometry(2.25,1.12,.025),blackPanel);
+  bezel.position.z=.076;
+  board.add(bezel,honorsDirectory);
+  honorsDirectory.position.z=.091;
+  station.add(board);
+  solidMeshes.push(body,bezel);
+}
 for (const [wallZ,dir] of [[hz(HP.north)+wallFace,1],[hz(HP.south)-wallFace,-1]]) {
   // Long walnut planter along the base of each wall in front of the carpet area.
   const px1=hx(335.4), px2=hx(512.6), pz=wallZ+dir*.42;
@@ -1126,11 +1202,11 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     for(let r=0;r<16;r++)for(let k=0;k<5;k++){ctx.fillStyle=`hsl(${14+random()*8},${38+random()*12}%,${46+random()*10}%)`;ctx.fillRect(k*56+(r%2)*28-28+2,r*16+2,52,13);}});
   brickTex.wrapS=brickTex.wrapT=THREE.RepeatWrapping;
   const brickFor=(w,h)=>{const t=brickTex.clone();t.needsUpdate=true;t.repeat.set(w/1.7,h/.85);return new THREE.MeshStandardMaterial({map:t,roughness:.9});};
-  // Brick above the plaque displays on the vestibule's side walls, inside and out.
-  const vw=bx2-vx, bh=TALL-3.1;
+  // Brick lines the upper side returns above the entry glazing.
+  const vw=bx2-vx,bh=TALL-HIGH;
   for (const [z,ry,off] of [[bz1,0,.075],[bz2,Math.PI,-.075]]) {
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(vw,bh),brickFor(vw,bh));m.position.set((vx+bx2)/2,3.1+bh/2,z+off);m.rotation.y=ry;root.add(m);
-    const o=new THREE.Mesh(new THREE.PlaneGeometry(vw,TALL+.4),brickFor(vw,TALL+.4));o.position.set((vx+bx2)/2,(TALL+.4)/2,z-off*1.05);o.rotation.y=ry+Math.PI;root.add(o);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(vw,bh),brickFor(vw,bh));m.position.set((vx+bx2)/2,HIGH+bh/2,z+off);m.rotation.y=ry;root.add(m);
+    const o=new THREE.Mesh(new THREE.PlaneGeometry(vw,bh+.4),brickFor(vw,bh+.4));o.position.set((vx+bx2)/2,HIGH+(bh+.4)/2,z-off*1.05);o.rotation.y=ry+Math.PI;root.add(o);
   }
   // Outside: brick on the Hall's east wall either side of the vestibule, up to the same height, and a dark coping.
   for (const [za,zb] of [[hz(HP.north),bz1],[bz2,hz(HP.south)]]) {
@@ -1139,11 +1215,7 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     box(root,vx+.12,(za+zb)/2,.24,w,.3,TALL+.4,bronzeDark);
   }
   box(root,bx2+.05,(bz1+bz2)/2,.3,bz2-bz1+.3,.5,TALL,bronzeDark);          // coping over the tall glass
-  // Tall glass above the existing door frame: mullions and transoms to the coffers.
-  const gx=bx2-wallFace-.01;
-  for(let i=0;i<=11;i++) box(root,gx,bz1+.12+i*(bz2-bz1-.24)/11,.1,.09,TALL-4.3,4.3,frame);
-  for (const y of [5.8,7.3]) box(root,gx,(bz1+bz2)/2,.1,bz2-bz1-.24,.07,y,frame);
-  box(root,gx,(bz1+bz2)/2,.16,bz2-bz1,.35,TALL-.35,bronzeDark);
+  box(root,bx2,(bz1+bz2)/2,.16,bz2-bz1,.35,TALL-.35,bronzeDark);
   // The edge of the Level 3 floor around the bay: dark fascia, then the glass of the rooms above with blinds behind it.
   const blinds=finishTexture(256,128,(ctx)=>{ctx.fillStyle='#2e3a40';ctx.fillRect(0,0,256,128);ctx.fillStyle='rgba(220,214,190,.75)';
     for(let y=0;y<128;y+=6)ctx.fillRect(0,y,256,3);ctx.fillStyle='#14181a';for(let x=0;x<256;x+=64)ctx.fillRect(x,0,4,128);});
@@ -2228,9 +2300,11 @@ const ceilingFixtures=[];
   const inAtrium = (x,z) => x>-11.95 && x<.76 && z>60.16 && z<64.9;
   for (let z=topEdge;z<=bottomEdge;z+=2.35) {
     for (let x=leftEdge;x<=rightEdge;x+=2.15) {
-      if (!onFloor([x,z]) || inAtrium(x,z) || ceilingAt([x,z]) > HIGH + .1) continue;
+      if (!onFloor([x,z]) || inAtrium(x,z) || insideRect([-z,x],honorsBay)) continue;
+      const ceilingHeight=ceilingAt([x,z]);
+      if (ceilingHeight>HIGH+.1) continue;
       if ((Math.round((x-leftEdge)/2.15)+Math.round((z-topEdge)/2.35))%3) continue;
-      spots.push([x,z,ceilingAt([x,z])]);
+      spots.push([x,z,ceilingHeight]);
     }
   }
   for(const [x,z,top] of spots){
@@ -2294,7 +2368,8 @@ for(let x=100;x<=930;x+=60)for(let z=145;z<=615;z+=55)waypoints.push(hall(x,z));
 const gsbDoors=elevatorBanks.find(bank=>bank.id==='gsb-elevators').cars.map(({leaves})=>
   -(leaves[0].closedZ+leaves[1].closedZ)/2).sort((a,b)=>a-b);
 return {scene,H:LOW,point,colliders,segs,camBlockers:[...wallMeshes,...cameraBlockers,...solidMeshes.filter(m=>m.visible)],
-  ceiling,ceilingFixtures,footprint,holes,bounds,mapPlan,ROOM_DB,ENTRANCES,zoneAt,
+  ceiling,ceilingFixtures,honorsHall,honorsBay,honorsEntry,honorsBayColumns:HP.columns.slice(0,2).map(p=>hall(...p)),honorsDirectory,
+  footprint,holes,bounds,mapPlan,ROOM_DB,ENTRANCES,zoneAt,
   NODES:[...waypoints,...Object.values(ROOM_DB).map(r=>r.dest)].map(point),
   banks:{gsb:point(gsb(463.5,481)),cba:point(cba(322.5,581))},gsbDoors,
   hallStart:-hz(633.6),hallLandings:[-hz(542.5),-hz(220.4)],

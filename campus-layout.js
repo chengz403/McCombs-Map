@@ -161,8 +161,8 @@ function worldRect(f,[west,north,east,south]) {
   return [...f.toWorld([west,north]),...f.toWorld([east,south])];
 }
 
-function clipCeiling(group, openings) {
-  // Cut each tiled roof from the outline of the ceiling, even at polygon joins.
+function clipHorizontalSurfaces(group, openings) {
+  // Clip the existing floor or ceiling triangles while keeping the texture coordinates.
   function split(poly,axis,limit,side) {
     const inside=[],outside=[];
     let a=poly.at(-1);
@@ -238,7 +238,7 @@ function addWall(f,a,b,height=2.9,mat=plaster) {
   f.walls.push({a,b,h:.07});f.cam.push(mesh);
   return mesh;
 }
-function addCbaLanding(f,reference) {
+function addCbaLanding(f,reference,bridgeMouth) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
   if(f.level===4)return;
@@ -263,7 +263,7 @@ function addCbaLanding(f,reference) {
     [[west,north],[west,hammerBack]],
     [[west,hammerBack],[hammerRight,hammerBack]],
     [[hammerRight,hammerBack],[hammerRight,south]],
-    [[hammerRight,south],[deskLeft,south]],
+    [[hammerRight,south],[bridgeMouth?.[0]??deskLeft,south]],
     [[deskLeft,south],[deskLeft,deskBack]],
     [[deskLeft,deskBack],[east,deskBack]],
     [[east,deskBack],[east,south]],
@@ -328,6 +328,110 @@ function addCbaLanding(f,reference) {
   const zoneAt=f.zoneAt;
   f.zoneAt=p=>insideRect(p,hall)?'GSB–CBA walkway':
     studyFloor.some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
+}
+
+function addHonorsUpperLevel(f,lower,bay,bridgeMouth,landingEnd){
+  const [west,north,east,south]=bay;
+  const [mouthWest,bridgeNorth,bridgeEast]=bridgeMouth;
+  const bridgeWest=bridgeEast-2.18,bridgeStep=landingEnd+.12;
+  const room=[west+3.15,south,bridgeEast,south+7.4];
+  const [roomWest,roomNorth,roomEast,roomSouth]=room;
+  const ceilingY=f.model.H-.045,lowerCeiling=-.25;
+  const paleStone=material(0xd1c6b4),beam=material(0x44413d);
+  const frosted=new THREE.MeshBasicMaterial({color:0xcde1e8,toneMapped:false});
+  const carpet=material(0x54646a),deskTop=material(0xb59470),seating=material(0x596a74);
+  const group=new THREE.Group();
+  group.name='Hall of Honors upper bay and skybridge';
+  f.root.add(group);
+  const slab=([w,n,e,s],bottom,top,mat)=>box3(group,e-w,top-bottom,s-n,(w+e)/2,(bottom+top)/2,(n+s)/2,mat);
+  const panel=(a,b,bottom,top,depth,mat)=>{
+    const width=meters(a,b);
+    const mesh=box3(group,width,top-bottom,depth,(a[0]+b[0])/2,(bottom+top)/2,(a[1]+b[1])/2,mat);
+    mesh.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+    return mesh;
+  };
+
+  // This strip is open above the Level 2 carpet. The low soffit continues under the classroom.
+  const roof=slab([west,north+.78,east,south],ceilingY-.12,ceilingY+.015,plaster);
+  roof.name='Hall of Honors raised ceiling';
+  slab([west,north,east,north+.78],ceilingY-.12,ceilingY+.015,frosted);
+  for(let x=west+.2;x<east;x+=1.56){
+    panel([x,north],[x,south],ceilingY-.28,ceilingY-.09,.072,paleStone);
+  }
+  for(const [a,b] of [[[west,north],[mouthWest,north]],[[bridgeEast,north],[east,north]],
+    [[west,north],[west,south]],[[east,north],[east,south]]])panel(a,b,lowerCeiling,ceilingY,.16,paleStone);
+  panel([west,south],[east,south],lowerCeiling,.24,.19,beam);
+  for(const [a,b] of [[[west,south],[roomWest,south]],[[roomEast,south],[east,south]]]){
+    panel(a,b,.24,ceilingY,.15,plaster);
+  }
+  for(const z of [north+.32,north+.68])panel([west,z],[east,z],ceilingY-.22,ceilingY-.11,.063,beam);
+  for(const p of lower.model.honorsBayColumns){
+    const [x,z]=lower.plan(p);
+    const column=new THREE.Mesh(new THREE.CylinderGeometry(.448,.448,ceilingY-lowerCeiling,28),paleStone);
+    column.position.set(x,(ceilingY+lowerCeiling)/2,z);
+    group.add(column);
+  }
+
+  const bridgeRects=[[mouthWest,bridgeNorth,bridgeEast,bridgeStep],[bridgeWest,bridgeStep,bridgeEast,roomNorth+.07]];
+  for(const deck of bridgeRects){
+    const slabMesh=slab(deck,-.24,.018,beam);
+    slabMesh.name='Hall of Honors skybridge deck';
+    slab(deck,.017,.032,paleStone);
+  }
+  const rail=(a,b)=>{
+    const railWidth=meters(a,b);
+    panel(a,b,.10,.97,.033,glass);
+    panel(a,b,.97,1.03,.075,beam);
+    panel(a,b,.02,.10,.064,beam);
+    for(let t=0;t<railWidth-.05;t+=1.29){
+      const x=a[0]+(b[0]-a[0])*t/railWidth,z=a[1]+(b[1]-a[1])*t/railWidth;
+      box3(group,.054,1.04,.054,x,.52,z,beam);
+    }
+    f.walls.push({a,b,h:.035});
+  };
+  rail([mouthWest,bridgeNorth],[mouthWest,bridgeStep]);
+  rail([mouthWest,bridgeStep],[bridgeWest,bridgeStep]);
+  rail([bridgeWest,bridgeStep],[bridgeWest,roomNorth]);
+  rail([bridgeEast,bridgeStep],[bridgeEast,roomNorth]);
+
+  slab(room,-.14,.038,carpet);
+  const roomWalls=[[[roomWest,roomNorth],[roomWest,roomSouth]],[[roomWest,roomSouth],[roomEast,roomSouth]],
+    [[roomEast,roomSouth],[roomEast,roomNorth]]];
+  for(const [a,b] of roomWalls)addWall(f,a,b,ceilingY);
+  const front=[roomWest,roomNorth],jamb=[bridgeWest,roomNorth];
+  addWall(f,front,jamb,.68);
+  panel(front,jamb,.68,ceilingY-.33,.05,glass);
+  panel(front,[roomEast,roomNorth],ceilingY-.33,ceilingY,.14,beam);
+  for(let x=roomWest;x<=bridgeWest+.04;x+= (bridgeWest-roomWest)/5){
+    box3(group,.08,ceilingY-.66,.13,x,(ceilingY+.66)/2,roomNorth,beam);
+  }
+  box3(group,.08,ceilingY,.14,roomEast,ceilingY/2,roomNorth,beam);
+  slab(room,ceilingY-.05,ceilingY,plaster);
+  const board=box3(group,4.45,1.04,.05,(roomWest+roomEast)/2,1.63,roomSouth-.10,material(0xecece4));
+  board.name='Upper Hall of Honors classroom whiteboard';
+  for(const x of [roomWest+1.9,roomWest+4.55,roomWest+7.2]){
+    for(let z=roomNorth+1.65;z<roomSouth-1;z+=1.63){
+      const desk=box3(group,1.72,.085,.69,x,.78,z,deskTop);
+      desk.name='Upper Hall of Honors classroom desk';
+      for(const dx of [-.72,.72])box3(group,.06,.74,.51,x+dx,.37,z,beam);
+      for(const dx of [-.45,.45]){
+        box3(group,.065,.41,.34,x+dx,.21,z-.66,beam);
+        box3(group,.39,.10,.40,x+dx,.46,z-.66,seating);
+        box3(group,.39,.42,.055,x+dx,.67,z-.88,seating);
+      }
+      f.boxes.push({minX:x-.86,maxX:x+.86,minZ:z-.94,maxZ:z+.35});
+    }
+    box3(group,1.58,.023,.49,x,ceilingY-.068,roomNorth+2.55,lightPanelMat);
+  }
+
+  const bridgeCenter=(mouthWest+bridgeEast)/2;
+  f.extensions.push(...bridgeRects,room);
+  f.nodes.push([bridgeCenter,bridgeNorth-.56],[bridgeCenter,bridgeNorth+.36],
+    [bridgeCenter,bridgeStep+.58],[bridgeCenter,roomNorth+.6],[bridgeCenter,roomSouth-.65]);
+  const zoneAt=f.zoneAt;
+  f.zoneAt=p=>insideRect(p,room)?'Hall of Honors · upper classroom':
+    bridgeRects.some(rect=>insideRect(p,rect))?'Hall of Honors · skybridge':zoneAt(p);
+  return [west,bridgeNorth,east,roomSouth];
 }
 
 function closeCbaTop(f,shaft,flights) {
