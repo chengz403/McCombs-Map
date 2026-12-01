@@ -1,5 +1,5 @@
 // Level 3 architecture and room directory. The campus runtime owns input and rendering.
-async function buildLevel3(ANISO,characterScale=1) {
+async function buildLevel3(ANISO,characterScale=1,sharedPlaza=false) {
 const scene=new THREE.Group();
 const S=0.05, H=3.3;
 const X=m=>(m-1000)*S, Z=m=>(m-1100)*S;
@@ -153,7 +153,8 @@ for(const hl of [PIT,VOID])addCollider(X(hl[0]),Z(hl[1]),X(hl[2]),Z(hl[3]));
  {const hp=new THREE.Path();rectPath(hp,...PIT);cs.holes.push(hp)}
  ceilingShape=cs;
  const cg=new THREE.ShapeGeometry(cs);cg.rotateX(-Math.PI/2);const cm=new THREE.Mesh(cg,std({map:ct,roughness:1,side:THREE.DoubleSide}));cm.position.y=H;ceiling=cm;scene.add(cm);}
-{const [a,b,c,d]=VOID;box(a,d-3,c,d,-4.6,0,M.pit,{collide:false,cam:false});box(c-3,b,c,d,-4.6,0,M.pit,{collide:false,cam:false});}
+{const [a,b,c,d]=VOID,fascia=sharedPlaza?-.20:-4.6;
+ box(a,d-3,c,d,fascia,0,M.pit,{collide:false,cam:false});box(c-3,b,c,d,fascia,0,M.pit,{collide:false,cam:false});}
 
 // ---------- GSB walls (official map px) ----------
 // classroom block 3.104 / 3.106 / 3.130 / 3.138 (octagon: chamfered bottom corners)
@@ -696,6 +697,7 @@ exitBox(781,845,0,2.95);
  const [c,x]=cvs(1024,512);x.clearRect(0,0,1024,512);x.fillStyle='rgba(200,215,220,.12)';x.fillRect(0,0,1024,512);
  x.strokeStyle='#3d4044';x.lineWidth=14;for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*102,0);x.lineTo(i*102,512);x.stroke()}x.lineWidth=10;for(let j=0;j<=5;j++){x.beginPath();x.moveTo(0,j*102);x.lineTo(1024,j*102);x.stroke()}
  {const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex(c),transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.1,metalness:.3}));scene.add(gm);camBlockers.push(gm)}
+ if(!sharedPlaza){
  // outside: orange-brick building and stone plaza (unlit so it reads as daylight)
  const [bc,bx]=cvs(1024,512);bx.fillStyle='#bfe0f2';bx.fillRect(0,0,1024,512);bx.fillStyle='#d88c4e';bx.fillRect(0,40,1024,330);
  for(let r=0;r<40;r++){bx.fillStyle='rgba(120,60,25,.25)';bx.fillRect(0,40+r*8,1024,1)}for(let k=0;k<9;k++){bx.fillStyle='#5a3a26';bx.fillRect(40+k*112,90,34,96);bx.fillRect(40+k*112,230,34,96);bx.fillStyle='#c9b48e';bx.fillRect(44+k*112,94,26,88);bx.fillRect(44+k*112,234,26,88)}
@@ -706,7 +708,7 @@ exitBox(781,845,0,2.95);
  // straight flight down to the 2nd floor
  const sx0=X(OX(790)),sx1=X(OX(828)),za=Z(OY(935)),zb=Z(OY(1052)),n=24,stepM=std({color:0x8b7f74,roughness:.7});
  for(let i=0;i<n;i++){const z=za+(zb-za)*(i+.5)/n,y=-(i+.5)*4.6/n,st=new THREE.Mesh(new THREE.BoxGeometry(sx1-sx0,4.6/n,(zb-za)/n+.02),stepM);st.position.set((sx0+sx1)/2,y,z);scene.add(st)}
- const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}
+ const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}}
 
 // travertine end walls closing the balcony under the sloped glass (north one carries the Hall of Fame lettering)
 {const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,512,512);for(let i=0;i<700;i++){x.fillStyle=`rgba(150,125,90,${rnd()*.16})`;x.fillRect(0,rnd()*512,512,1)}
@@ -1209,6 +1211,9 @@ return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
   NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,courtFurniture,
   animate(dt, time, position){updateLobby(dt);updateElevators(dt,position);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
+  banks:{gsb:W_(934.25,988),cba:W_(1055,1118)},
+  gsbDoors:[W_(913.5,988),W_(955,988)],
+  plazaVoid:[X(VOID[0]),Z(VOID[1]),X(VOID[2]),Z(VOID[3])],
   atrium:[AT.x0,AT.z0,AT.x1,AT.z1], gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
   cbaMouth:[W_(1276,988)[0],W_(1305,1062)[0]],cbaJunction:W_(1290,1162),cbaHallStart:W_(1290,970)};
 }

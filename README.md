@@ -1,6 +1,6 @@
 # McCombs Map
 
-Walk through GSB and CBA Levels 3, 4 and 5 in one 3D game. Both escalator banks connect the floors. The atrium extends up to Level 6. Use your movement controls to walk across the animated treads. The minimap follows you and switches floors on the slope.
+Walk through GSB and CBA Levels 2 through 5 in one 3D game. Both escalator banks connect the floors. The Level 3 balcony overlooks the Level 2 plaza lobby, and the CBA atrium extends up to Level 6. The minimap follows you and switches floors on the escalators.
 
 ## Play
 
@@ -15,13 +15,13 @@ Download and open [the raw game HTML](https://raw.githubusercontent.com/chengz40
 | Zoom | Scroll all the way in for first person | — |
 | Auto-walk | Auto-walk button or T | Auto-walk button |
 
-Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. Select **Auto-walk** in the directions to follow the route, including escalator trips. Use your movement controls or select **Stop walking** to take over. On Levels 3 through 5, the GSB east hallway leads directly to the CBA study area and escalators. Use **Jump to a spot** to teleport to the Level 3 north or west outdoor entrance.
+Use **Find a room** to get directions across floors. Search for a room number or an office name, then select **Auto-walk** to follow the route, including escalator trips. Use your movement controls or select **Stop walking** to take over. **Jump to a spot** lists the outdoor entrances on Levels 2 and 3.
 
 ## Model sources
 
-The campus uses the detailed Level 3 model from `third-floor`, the Level 4 model from `4th-floor`, and the Level 5 model from `feature/fifth-floor`. The Level 4 plan supplies the common world coordinates for the atrium and both escalator banks. The shared atrium keeps the Level 3 furniture. Its upper windows, glazing, and skylight follow the atrium photo and the upper-floor models.
+The campus uses the Level 2 model from `casey-second-floor-claude-copy`, Level 3 from `third-floor`, Level 4 from `4th-floor`, and Level 5 from `feature/fifth-floor`. Level 2 uses the Level 3 elevator banks as alignment points. The Level 4 plan supplies the common coordinates for the CBA atrium and both escalator banks.
 
-- `models/level3.js`, `models/level4.js`, and `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
+- `models/level2.js` through `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
 - `campus-layout.js` aligns the floors and builds the shared atrium and escalators.
 - `campus-map.js` draws the rooms, shared walls, and walkable corridors, with room numbers centered inside their outlines.
 - `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.

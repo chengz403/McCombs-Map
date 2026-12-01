@@ -21,6 +21,40 @@ function floorPlan(point,halls,rooms,cores=[]){
   };
 }
 
+function level2Plan(point,halls,holes,wings,locker,pointInside){
+  const rooms=[];
+  for(const {rings,transform,doors,flip} of wings){
+    const footprints=rings.map(ring=>ring.map(p=>transform(...p))).filter(ring=>{
+      const twiceArea=ring.reduce((sum,[x,z],i)=>{
+        const [nextX,nextZ]=ring[(i+1)%ring.length];
+        return sum+x*nextZ-z*nextX;
+      },0);
+      return Math.abs(twiceArea)>2.4;
+    });
+    const labels=new Map(),used=new Set();
+    for(const door of doors){
+      if(!door.num||door.t==='exit'||door.t==='glass'||used.has(door.num))continue;
+      const [x,z]=transform(door.x,door.y),nx=flip*door.ny,nz=-flip*door.nx;
+      for(const depth of [.45,.9,1.5,2.3]){
+        const p=[x-nx*depth,z-nz*depth];
+        const room=footprints.find(shape=>pointInside(p,shape));
+        if(!room)continue;
+        if(!labels.has(room)){
+          labels.set(room,[door.num,door.t==='class'?'classroom':door.t==='wc'?'restroom':'office']);
+          used.add(door.num);
+        }
+        break;
+      }
+    }
+    for(const shape of footprints){
+      const [label,type]=labels.get(shape)||['','office'];
+      rooms.push([label,shape,type]);
+    }
+  }
+  rooms.push(['2.116',locker.career],['2.116A',locker.storage]);
+  return floorPlan(point,halls,rooms,[...holes,[locker.wallX-.49,locker.lockerNorth,locker.wallX,locker.lockerSouth]]);
+}
+
 function level3Plan(point){
   return floorPlan(point,[
     [762,550,800,846],[873,440,950,593],[762,545,1108,585],[1108,579,1145,895],
@@ -309,7 +343,7 @@ function campusMap(f,reference){
   for(const ext of f.extensions)halls.push(rectangle(ext));
   const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
   const court=reference.atrium;
-  if(f.level!==3)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
+  if(f.level>=4)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
   const shafts=[reference.gsb,reference.cba];
   const study=reference.cbaStudy;
   const [west,top,east,south]=study.bounds;
@@ -319,7 +353,7 @@ function campusMap(f,reference){
       [west,south,study.hammerRight,study.hammerBack],[study.deskLeft,south,east,study.deskBack]])halls.push(rectangle(rect));
   }
   // Locker banks sit across the study area, with space to walk around both ends.
-  cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
+  if(f.level>=3)cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
   for(const r of rooms){
     r.label=labelInterior(r);
     if(!/^\d/.test(r.number))continue;

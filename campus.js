@@ -17,19 +17,31 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,105);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);
 const middle=await buildLevel4(ANISO);
-const models=await Promise.all([buildLevel3(ANISO,CHARACTER_SCALE),buildLevel5(ANISO)]);
-const levels=new Map([[3,registerLevel(models[0],3,middle)],[4,registerLevel(middle,4,middle)],[5,registerLevel(models[1],5,middle)]]);
+const [second,third,fifth]=await Promise.all([
+  buildLevel2(ANISO,middle.floor.material),buildLevel3(ANISO,CHARACTER_SCALE,true),buildLevel5(ANISO),
+]);
+const thirdFloor=registerLevel(third,3,middle);
+const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
+const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
 for(const f of levels.values())scene.add(f.root);
+const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
+const lowerCeilingOpenings=[plazaVoid,middle.gsb,middle.cba];
+clipCeiling(second.ceiling,lowerCeilingOpenings);
+for(const {pos,housing,panel} of second.ceilingFixtures){
+  if(lowerCeilingOpenings.some(rect=>insideRect(secondFloor.plan(pos),rect,.4))){
+    housing.parent.remove(housing);panel.parent.remove(panel);
+  }
+}
 for(const id of [3,4,5])addCbaLanding(levels.get(id),middle);
 const court=new THREE.Group();
 court.name='Shared CBA atrium';
 scene.add(court);
 atriumArchitecture(court,middle.atrium,levels);
-court.attach(models[0].courtFurniture);
+court.attach(third.courtFurniture);
 
 const shaftModels=new THREE.Group();
 scene.add(shaftModels);
-const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,top:5},{name:'CBA',rect:middle.cba,top:5}],levels);
+const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,bottom:2,top:5},{name:'CBA',rect:middle.cba,bottom:2,top:5}],levels);
 closeCbaTop(levels.get(5),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
@@ -81,7 +93,7 @@ function indexCollisions(f){
   }
   const bounds=[...f.bounds[0],...f.bounds[1]];
   f.walkable=p=>(!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
-    (f.footprint?f.footprint.some(poly=>polygonContains(p,poly)):insideRect(p,bounds)))||
+    (f.footprint?f.footprint.some(poly=>polygonContains(p,poly))&&!f.holes?.some(poly=>polygonContains(p,poly)):insideRect(p,bounds)))||
     f.extensions.some(rect=>insideRect(p,rect));
   f.blocked=(p,r=RADIUS)=>{
     if(!f.walkable(p))return true;
@@ -141,7 +153,7 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
   yaw-=(e.clientX-drag.x)*.006;
-  pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.004,-.50,1.12);
+  pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.004,firstPerson?-1.12:-.50,1.12);
   drag.x=e.clientX;drag.y=e.clientY;
 });
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
@@ -153,6 +165,7 @@ canvas.addEventListener('wheel',e=>{
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
   const zoom=distance*Math.exp(delta*.0018);
   firstPerson=zoom<minOrbitDistance;
+  if(!firstPerson)pitch=Math.max(-.50,pitch);
   distance=THREE.MathUtils.clamp(zoom,minOrbitDistance,8);
 },{passive:false});
 const joy={x:0,y:0,id:null};
@@ -287,7 +300,9 @@ function pathBetween(startLevel,start,goalLevel,goal,sameFloorOnly=false){
     const key=Math.min(from.i,to.i)*nodes.length+Math.max(from.i,to.i);
     const cached=from.i<a.i&&to.i<a.i;
     if(cached&&edges.has(key))return edges.get(key);
-    const length=levels.get(from.level).los(from.p,to.p,.26)?meters(from.p,to.p):Infinity;
+    const distance=meters(from.p,to.p);
+    if(cached&&from.level===2&&distance>26)return Infinity;
+    const length=levels.get(from.level).los(from.p,to.p,.26)?distance:Infinity;
     if(cached)edges.set(key,length);
     return length;
   }
@@ -321,7 +336,7 @@ const numberRooms=new Map();
 for(const r of rooms){
   if(/^\d\d{3}[a-z]{0,2}$/.test(r.key||'')&&!numberRooms.has(r.key))numberRooms.set(r.key,r);
 }
-const selectedNames=new Set(['3124','3126','3118','3302','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a']);
+const selectedNames=new Set(['2116','2120','3124','3126','3118','3302','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a']);
 const roomOptions=Array.from(numberRooms.entries()).filter(([id,r])=>
   !/restroom|bathroom|\bmen\b|\bwomen\b/i.test(r.name) && r.tag!=='MEN' && r.tag!=='WOMEN'
 ).map(([id,r])=>{
@@ -546,10 +561,11 @@ function tick(){
   step(dt);updateLights(time);
   for(const flight of flights)flight.animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
-  const lookingDown=insideRect(p,middle.atrium,3.8);
+  const lookingDown=f.level>=3&&insideRect(p,middle.atrium,3.8);
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);
   for(const level of levels.values()){
-    level.root.visible=level===f || (lookingDown&&level.level===3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
+    const byPlaza=f.level<=3&&level.level<=3&&insideRect(p,plazaVoid,5);
+    level.root.visible=level===f || byPlaza || (lookingDown&&level.level===3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
   }
   f.model?.animate?.(dt,time,f.toLocal(p));
   camY=THREE.MathUtils.lerp(camY,player.y+player.jump+orbitHeight,Math.min(1,dt*11));

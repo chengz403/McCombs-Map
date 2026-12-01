@@ -34,12 +34,14 @@ function cutOpening(mesh, shape, [west,north,east,south]) {
   mesh.geometry.rotateX(-Math.PI/2);
 }
 
-function registerLevel(model, level, reference) {
+function registerLevel(model, level, reference, alignment) {
   const {atrium,gsb}=reference;
   const identity={world:x=>x,local:x=>x};
   let x=identity,z=identity;
   let gallery=null;
-  if(level!==4) {
+  if(alignment){
+    ({x,z}=alignment);
+  }else if(level!==4) {
     const a=model.atrium,s=model.gsb;
     const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
@@ -132,10 +134,87 @@ function registerLevel(model, level, reference) {
   }
   return {level,y,model,boxes,walls,rooms,lightSpots,toLocal,toWorld,plan,root:model.scene,cam:model.camBlockers,
     bounds:model.bounds.map(toWorld),footprint:model.footprint?.map(poly=>poly.map(toWorld)),
+    holes:model.holes?.map(poly=>poly.map(toWorld)),
     nodes:model.NODES.map(toWorld),
     entrances:model.ENTRANCES.map(o=>({...o,pos:plan(o.pos),look:plan(o.look)})),
     zoneAt:p=>model.zoneAt(toLocal(p)), extensions:[],
   };
+}
+
+function secondFloorAlignment(model, upper, reference) {
+  const [gsbX,gsbZ]=upper.toWorld(upper.model.banks.gsb);
+  const [cbaX,cbaZ]=upper.toWorld(upper.model.banks.cba);
+  const [gsbWest,,gsbEast]=reference.gsb,[cbaWest,,cbaEast,cbaSouth]=reference.cba;
+  const balconyEast=upper.toWorld([upper.model.plazaVoid[2],0])[0];
+  const gsbDoors=model.gsbDoors.map((x,i)=>[x,upper.toWorld(upper.model.gsbDoors[i])[0]]);
+  return {
+    x:axisAlignment([
+      [-60.16,balconyEast-1.2],[model.banks.gsb[0],gsbX],...gsbDoors,[-44.3,gsbWest],
+      [model.banks.cba[0],cbaX],[-37.1,gsbEast],[model.hallStart,cbaWest-4.3],
+      [model.hallLandings[0],cbaWest],[model.hallLandings[1],cbaEast],
+    ]),
+    z:axisAlignment([[model.banks.gsb[1],gsbZ],[model.banks.cba[1],cbaZ],[model.hallWall,cbaSouth+.10]]),
+  };
+}
+
+function worldRect(f,[west,north,east,south]) {
+  return [...f.toWorld([west,north]),...f.toWorld([east,south])];
+}
+
+function clipCeiling(group, openings) {
+  // Cut each tiled roof from the outline of the ceiling, even at polygon joins.
+  function split(poly,axis,limit,side) {
+    const inside=[],outside=[];
+    let a=poly.at(-1);
+    for(const b of poly){
+      const aIn=(a[axis]-limit)*side<=0,bIn=(b[axis]-limit)*side<=0;
+      if(aIn!==bIn){
+        const t=(limit-a[axis])/(b[axis]-a[axis]);
+        const point=a.map((value,i)=>value+(b[i]-value)*t);
+        inside.push(point);outside.push(point);
+      }
+      (bIn?inside:outside).push(b);
+      a=b;
+    }
+    return [inside,outside];
+  }
+  group.updateWorldMatrix(true,true);
+  group.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const {position,uv}=mesh.geometry.attributes,index=mesh.geometry.index;
+    const vertices=[],texCoords=[];
+    const vector=new THREE.Vector3(),inverse=mesh.matrixWorld.clone().invert();
+    for(let i=0;i<(index?.count??position.count);i+=3){
+      let pieces=[[0,1,2].map(offset=>{
+        const k=index?index.getX(i+offset):i+offset;
+        vector.fromBufferAttribute(position,k).applyMatrix4(mesh.matrixWorld);
+        return [vector.x,vector.z,vector.y,uv.getX(k),uv.getY(k)];
+      })];
+      for(const [w,n,e,s] of openings){
+        const kept=[];
+        for(let piece of pieces){
+          for(const [axis,limit,side] of [[0,w,-1],[0,e,1],[1,n,-1],[1,s,1]]){
+            if(piece.length<3)break;
+            const [inside,outside]=split(piece,axis,limit,side);
+            if(outside.length>=3)kept.push(outside);
+            piece=inside;
+          }
+        }
+        pieces=kept;
+      }
+      for(const p of pieces)for(let j=1;j<p.length-1;j++){
+        for(const [x,z,y,u,v] of [p[0],p[j],p[j+1]]){
+          vector.set(x,y,z).applyMatrix4(inverse);
+          vertices.push(vector.x,vector.y,vector.z);texCoords.push(u,v);
+        }
+      }
+    }
+    mesh.geometry.dispose();
+    mesh.geometry=new THREE.BufferGeometry();
+    mesh.geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    mesh.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(texCoords,2));
+    mesh.geometry.computeVertexNormals();
+  });
 }
 
 const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.83,...extra});
@@ -434,7 +513,7 @@ function buildFlights(scene,shafts,levels){
   const flights=[];
   for(const shaft of shafts){
     const [w,n,e,s]=shaft.rect;
-    for(let bottom=3;bottom<shaft.top;bottom++){
+    for(let bottom=shaft.bottom;bottom<shaft.top;bottom++){
       const top=bottom+1;
       for(const lane of [0,1]){
         const z=n+(s-n)*(lane===0?.27:.74);
@@ -456,7 +535,7 @@ function buildFlights(scene,shafts,levels){
         fitEscalator(group,flight,y0,y1,upLane?ascending:-ascending);
       }
     }
-    for(let level=3;level<=shaft.top;level++){
+    for(let level=shaft.bottom;level<=shaft.top;level++){
       const f=levels.get(level);
       f.boxes.push({minX:w,minZ:n,maxX:e,maxZ:s,shaft:true});
       for(const side of [n,s]){
