@@ -13,7 +13,8 @@ encoded = {
     key: "data:image/jpeg;base64," + base64.b64encode((root / "assets" / file).read_bytes()).decode("ascii")
     for key, file in assets.items()
 }
-scripts = ["wayfinding.js", "models/level3.js", "models/level4.js", "models/level5.js", "campus-layout.js", "campus.js"]
+scripts = ["wayfinding.js", "campus-map.js", "models/level3.js", "models/level4.js", "models/level5.js",
+           "campus-layout.js", "campus.js"]
 header = (root / "models/shell.html").read_text()
 s = ["const CAMPUS_ASSETS=" + json.dumps(encoded, separators=(",", ":")) + ";"]
 s.extend((root / script).read_text() for script in scripts)

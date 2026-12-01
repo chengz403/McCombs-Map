@@ -1734,6 +1734,7 @@ hanging(1142,1300,Math.PI,hangTex(['MPA Lounge'],{w:640,h:200,size:64}),null,1.1
 hanging(1142,GREEN_ROOM_DOOR_Z,Math.PI,hangTex(['Green Room'],{w:640,h:160,size:56}),null,.95,.24,2.6);
 
 // ---------- CBA study area ----------
+const studyStart={objects:scene.children.length,boxes:colliders.length,walls:segs.length,camera:camBlockers.length};
 const WSA=wall([1342,1268],[1547,1268],[1440,1300]);
 const orange=std({color:0xa53720,roughness:.8});
 const studyWood=std({map:oakTex,color:0x506678,roughness:.68});
@@ -1927,6 +1928,18 @@ for(const mx of [1363,1409,1455,1501]){
  addCollider(X(deskX)-width/2,Z(deskBack)-.57,X(deskX)+width/2,Z(deskBack));
  for(const dx of [-6,6])studyChair(deskX+dx,deskBack-9,0,.45);
 }
+const studyFinish=grp();
+studyFinish.name='CBA study area furnishings';
+studyFinish.add(...scene.children.slice(studyStart.objects));
+scene.add(studyFinish);
+const cbaStudy={
+  objects:studyFinish,boxes:colliders.slice(studyStart.boxes),walls:segs.slice(studyStart.walls),
+  camera:camBlockers.slice(studyStart.camera),ceiling:M.ceil,
+  bounds:[X(1280),Z(1268),X(1547),Z(1396)],
+  hammerRight:X(HAMMER_ALCOVE.right),hammerBack:Z(HAMMER_ALCOVE.back),
+  deskLeft:X(DESK_ALCOVE.left),deskBack:Z(DESK_ALCOVE.back),
+  westStudyEntry:X((1363+1409)/2),
+};
 
 // ---------- GSB/CBA connector: from the GSB elevator lobby south into the CBA ----------
 {const [,officeStart,officeEnd,southReturn]=CONNECTOR_WEST,[start,corner,end]=CONNECTOR_EAST;
@@ -3156,7 +3169,7 @@ const ZONES=[
   [[1280,1130,1342,1268],'CBA passage · toward the CBA escalators'],
   [[1342,1268,1547,1336],'CBA study area · lockers'],
   [[1512,1347,1547,DESK_ALCOVE.back],'CBA escalators · east landing'],
-  [[1280,1268,1547,1400],'CBA escalators · Levels 3 and 5'],
+  [[1280,1268,1547,1400],'CBA study area · escalator landings'],
   [[1122,1230,1170,1505],'MPA Lounge hallway · classrooms 4.304–4.350'],
   [[928,1150,970,1193],'Vending 4.308'],
   [[832,1047,885,1193],'GSB/CBA connector'],
@@ -3288,7 +3301,7 @@ const NODES=[[1190,962],[1260,966],[1330,966],[1400,964],[1460,966],[1515,968],[
     [...FORD_AISLE_NODES,...NRG_AISLE_NODES,...NRG_STUDY_ENTRIES.map(room=>V(room.approach))]);
 const ENTRANCES=[
   {id:'mpa',name:'MPA Program Office · toward the escalators',pos:[1340,966],look:[1100,985]},
-  {id:'esc',name:'Escalator down to the 3rd floor',pos:[ESC_WEST_BOARDING[0]-9,LANE_AIM],look:[1250,LANE_AIM]},
+  {id:'esc',name:'GSB escalators · west landing',pos:[ESC_WEST_BOARDING[0]-9,LANE_AIM],look:[1250,LANE_AIM]},
   {id:'escE',name:'Escalators · east end',pos:[1236,1026],look:[1060,1026]},
   {id:'balcony',name:'Balcony doors',pos:[1466,952],look:[1512,906]},
   {id:'hall100',name:'4.100 rooms · by the lactation room',pos:[1494,966],look:[1300,966]},
@@ -3309,7 +3322,7 @@ const ENTRANCES=[
   {id:'lockere',name:'Locker E · west end',pos:[760,1212],look:[530,1212]},
   {id:'west',name:'CBA west corridor · looking south',pos:[551,1225],look:[551,1575]},
   {id:'south',name:'CBA south corridor · looking east',pos:[600,1551],look:[1122,1551]},
-  {id:'up5',name:'Escalator up to the 5th floor',pos:[1234,1016],look:[1060,1016]},
+  {id:'up5',name:'GSB escalators · east landing',pos:[1234,1016],look:[1060,1016]},
   {id:'stair1',name:'Stair 1 · hall beside the elevators',pos:[GSB_STAIR1.stairX,GSB_STAIR1.mensZ],look:[GSB_STAIR1.stairX,GSB_STAIR1.face]},
 ];
 function faceTex(skin){const [c,x]=cvs(64,64);x.fillStyle=skin;x.fillRect(0,0,64,64);x.fillStyle='#1b1410';x.fillRect(18,24,7,10);x.fillRect(39,24,7,10);
@@ -3332,7 +3345,16 @@ function avatar(c){
   scene.add(g);scene.add(sh);
   return Object.assign(parts,{g,sh});
 }
-return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,
+const mapPlan=level4Plan(V,{
+  outline:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW],nrg:NRG_ROOM,ford:FORDPOLY,
+  fordCore:[...westWingPlan([FORD_CORE_LEFT,FORD_HALL_END]),...westWingPlan([FORD_CORE_RIGHT,FORD_BACK_Z])],
+  fordInterview:FORD_ROOMS,nrgStudy:NRG_STUDY_ENTRIES,
+  eastReading:[FORD_AIM_CORNER,AIM_WALL_START,AIM_WALL_END,fordEastPlan([1172,945]),[1243,945],[1243,906],[1264,881],[1170,814],[1140,850]],
+  custody:[GSB_STAIR1.custodialX-14,GSB_STAIR1.face,GSB_STAIR1.end,1103],
+  bridgeOffices:[['4.110',[780,994,838,1022]],['4.108',[780,1022,838,1056]],
+    ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
+});
+return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],

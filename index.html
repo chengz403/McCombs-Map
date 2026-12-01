@@ -255,6 +255,268 @@ function routeHeading(angle, previous) {
   return Math.sign(angle);
 }
 
+const PLAN_COLORS={
+  background:'#27232b',hall:'#cab3ba',office:'#d48e79',classroom:'#78a5bd',
+  study:'#8fb0bd',restroom:'#75a697',service:'#ba9e96',atrium:'#d5bbc3',
+  opening:'#b4a0ac',line:'#fff3e6',type:'#261c27',
+};
+
+function rectangle([left,top,right,bottom]){
+  return [[left,top],[right,top],[right,bottom],[left,bottom]];
+}
+
+function floorPlan(point,outline,rooms){
+  const points=shape=>(typeof shape[0]==='number'?rectangle(shape):shape).map(point);
+  return {
+    outline:outline.map(points),
+    rooms:rooms.map(([number,shape,type='office',anchor])=>
+      ({number,points:points(shape),type,anchor:anchor&&point(anchor)})),
+  };
+}
+
+function level3Plan(point){
+  return floorPlan(point,[
+    [[560,515],[560,300],[1100,300],[1262,604],[1405,604],[1462,812],[1470,870],[1470,1062],[1305,1062],[1305,1182],[520,1182],[520,1085],[600,1085],[600,550]],
+    [[380,1141],[1305,1141],[1305,1208],[1245,1208],[1245,1500],[1000,1500],[1000,1548],[380,1548]],
+  ],[
+    ['3.104',[[800,830],[880,912],[973,912],[973,770],[800,770]],'classroom'],
+    ['3.106',[[973,770],[1108,770],[1108,870],[1065,912],[973,912]],'classroom'],
+    ['3.130',[980,637,1108,770],'classroom'],['3.138',[800,637,980,770],'classroom'],
+    ['3.128',[1145,600,1245,883],'classroom'],['3.126',[[1245,600],[1405,600],[1405,812],[1312,893],[1245,893]]],
+    ['3.124',[[1304,1030],[1310,1000],[1322,972],[1340,950],[1362,932],[1390,921],[1418,919],[1440,914],[1456,902],[1463,887],[1470,870],[1470,1062],[1305,1062]],'study',[1390,1006]],
+    ['3.120',[1305,1062,1470,1148],'study'],['3.142',[600,550,762,860],'study'],
+    ['3.140',[560,300,873,550]],['3.136',[950,440,1075,545]],['3.134',[1075,440,1095,545]],
+    ['3.132',[[1104,552],[1100,440],[1262,604],[1168,622]],'office'],
+    ['3.102',[835,1012,852,1061],'service'],['3.108',[975,1013,1043,1063],'restroom'],
+    ['', [1043,988,1178,1063],'restroom'],['3.114',[1178,988,1276,1029]],['3.116',[1178,1029,1276,1063]],
+    ['3.304',[1000,1182,1130,1264],'classroom'],['3.302',[1130,1182,1245,1264]],
+    ['3.400',[716,1182,997,1495],'atrium',[854,1342]],
+    ['3.328',[568,1190,714,1420],'study'],['3.318',[568,1420,714,1545],'study'],
+    ['3.332',[380,1285,520,1415]],['3.328A',[380,1415,520,1548]],
+    ['3.330',[518,1085,715,1141]],['3.324',[715,1085,780,1141],'restroom'],
+    ['3.312',[884,1063,915,1141],'service'],['3.310',[915,1063,940,1141],'service'],
+    ['3.308',[940,1063,985,1141],'service'],['3.306',[985,1063,1030,1141],'service'],
+    ['', [1030,1063,1080,1141],'service'],
+  ]);
+}
+
+function level4Plan(point,{outline,nrg,ford,fordCore,fordInterview,nrgStudy,eastReading,custody,bridgeOffices}){
+  const rooms=[
+    ['4.112A',nrg,'study',[710,760]],['4.114',ford,'atrium',[1018,909]],['',fordCore,'service'],
+    ['4.112B',eastReading,'study',[1198,920]],
+    ['4.112CA',[[1290,911],[1339,911],[1361,934],[1342,955],[1290,955]]],
+    ['4.112CB',[1234,913,1290,955]],
+    ['4.112CF',[[1401,894],[1436,869],[1470,897],[1447,921],[1426,945]]],
+    ['4.116',custody,'service'],['4.118',[1053,1047,1191,1120],'restroom'],
+    ['4.120',[1191,1047,1289.4,1098],'restroom'],['4.122',[1191,1098,1292,1113],'service'],
+    ['4.124',[[1191,1113],[1287,1113],[1268,1129],[1268,1150],[1191,1150]],'service'],
+    ['4.132',[[1530,950],[1565,985],[1530,985]],'office'],['4.130',[1530,985,1565,1010]],
+    ['4.104',[[880,1081],[911,1081],[911,1135],[880,1135]],'service'],
+    ['4.302',[1161,1150,1258,1193]],['4.304',[980,1230,1122,1347],'classroom'],['4.304A',[980,1347,1122,1400]],
+    ['4.344',[980,1400,1122,1530],'classroom'],
+    ['4.352',[1170,1230,1280,1345]],['',[1170,1345,1280,1401],'study'],
+    ['4.350',[1170,1401,1280,1508],'classroom'],['4.348',[1170,1508,1280,1610],'classroom'],
+    ['4.320',[628,1140,682,1193],'service'],['',[682,1140,723,1193],'restroom'],
+    ['4.316',[723,1140,784,1193],'restroom'],['',[784,1140,832,1193],'restroom'],
+    ['4.312',[881,1151,903,1193],'service'],['4.310',[903,1151,925,1193],'service'],
+    ['4.308',[925,1151,970,1193],'service'],['4.306',[970,1151,1005,1193],'service'],
+    ['4.322',[572,1230,712,1311],'classroom'],['4.328',[572,1311,712,1465],'classroom'],['4.334',[572,1465,712,1530]],
+    ...bridgeOffices,
+  ];
+  const divide=(ids,bounds,axis,type)=>{
+    const count=ids.length;
+    const step=(bounds[axis+2]-bounds[axis])/count;
+    ids.forEach((id,i)=>{
+      const r=[...bounds];r[axis]=bounds[axis]+i*step;r[axis+2]=r[axis]+step;
+      rooms.push([id,r,type]);
+    });
+  };
+  divide([...'ABCDEFGH'].map(l=>'4.100'+l),[1342,987,1500,1013],0,'office');
+  divide([...'ACEG'].map(l=>'4.128'+l),[1342,1013,1500,1053],0,'office');
+  divide([...'BDFH'].map(l=>'4.128'+l),[1342,1081,1507,1127],0,'office');
+  rooms.push(['4.128J',[1507,1065,1560,1127]]);
+  divide([...'BDFH'].map(l=>'4.126'+l),[1342,1127,1507,1180],0,'office');
+  rooms.push(['4.126K',[1507,1127,1560,1180]]);
+  divide([...'ACEGJ'].map(l=>'4.126'+l),[1342,1206,1560,1268],0,'office');
+  const westCuts=[1193,1270,1366,1493,1610];
+  ['4.324','4.326','4.330','4.332'].forEach((id,i)=>rooms.push([id,[420,westCuts[i],530,westCuts[i+1]],'classroom']));
+  const southCuts=[594,680,750,860,974,1122];
+  ['4.336','4.338','4.340','4.342','4.346'].forEach((id,i)=>rooms.push([id,[southCuts[i],1572,southCuts[i+1],1610],'classroom']));
+  return floorPlan(point,outline,[...rooms,...fordInterview.map(o=>[o.number,o.pts]),
+    ...nrgStudy.map(o=>[o.number,o.footprint,'study'])]);
+}
+
+function level5Plan(point,{c142,peggy,finance,alcoveP,gallery,office176,office176Point,westRooms,westWall}){
+  const a=(l,t,r,b)=>rectangle([l,t,r,b]).map(([u,v])=>alcoveP(u,v));
+  const rooms=[
+    ['5.142',[c142.west,c142.partition,c142.east,c142.front],'classroom'],
+    ['5.142A',[c142.west+c142.insideWidth,520,c142.roomEast,648],'classroom'],
+    ['5.130',[1330,peggy.north,1540,peggy.south],'study'],
+    ['5.133',[1027,583,1112,606]],['5.134',[1027,570,1112,583],'service'],['5.135',[1027,553,1112,570]],
+    ['5.136',[1085,387,1133,460]],['5.142B',[finance.alcoveBack,400,870,468],'classroom'],
+    ['5.148',[finance.east,630,c142.west,700]],['5.146',[finance.east,562,c142.west,630]],
+    ['5.144',[finance.east,474,c142.west,562]],['5.175',[644,364,finance.west,690]],
+    ['5.170J',[654,257,699,293]],['5.153',[[944,245],[979,207],[1039,266],[1002,304]],'classroom'],
+    ['5.154',a(-101,0,0,97),'classroom'],['5.155',a(2,23,47,61)],['5.156',a(47,57,68,100)],['5.157',a(68,0,111,67)],
+    ['5.118',[1187,822,1267,849],'restroom'],['5.120',[1187,849,1267,888],'service'],
+    ['5.122',[[1187,888],[1267,888],[1267,910],[1220,945],[1187,945]],'service'],
+    ['5.126',[1330,831,1540,859],'study'],['5.124',[1330,1005,1540,1033],'study'],
+    ['5.312',[753,945,790,994],'service'],['5.310',[790,945,820,994],'service'],
+    ['5.308',[820,945,864,994],'service'],['5.306',[864,945,935,994],'service'],
+    ['5.304',[1000,1045,1063,1428],'classroom'],
+    ['5.336A',[1117,1045,1242,1172],'study'],['5.334',[1117,1428,1267,1540]],
+    ['5.320',[447,940,506,994],'service'],['5.318',[506,940,585,994],'restroom'],['5.314',[585,940,678,994],'restroom'],
+    ['5.322',[160,998,310,1178],'study'],['5.328',[160,1178,310,1337],'classroom'],
+    ['5.330',[354,1208,546,1368],'classroom'],['5.338',[354,1368,411,1428],'classroom'],
+    ['5.327',[354,1045,449,1208],'study'],['5.326',[449,1045,546,1208],'study'],
+    ['5.332',[411,1368,475,1428],'classroom'],['5.336',[475,1368,546,1428],'classroom'],
+  ];
+  const cuts=[354,447,552,708,860,1000];
+  for(const [i,l] of [...'ABCDE'].entries())rooms.push(['5.324'+l,[cuts[i],1478,cuts[i+1],1540]]);
+  const limits=[700,779.5,818,856.5,894.5,945];
+  for(const [i,[id]] of westRooms.entries())rooms.push([id,[640,limits[i],westWall,limits[i+1]]]);
+  for(const {depth,rooms:row} of gallery){
+    const outer=depth>-20?65:-88;
+    for(const [i,[id,left,door]] of row.entries()){
+      const right=row[i+1]?.[1]??Math.min(365,door+15);
+      rooms.push([id,a(left,depth,right,outer)]);
+    }
+  }
+  const widthAlong={AA:19,A:28,B:19,C:32,D:22,E:40,F:23,G:30,H:15,J:13,K:22,L:19,M:28,N:24};
+  for(const door of office176){
+    if(door.secondary)continue;
+    const [x,z]=door.center,[xx,zz]=office176Point(door,1),nx=xx-x,nz=zz-z,h=widthAlong[door.room]/2;
+    rooms.push(['5.176'+door.room,[
+      [x+nz*h,z-nx*h],[x-nz*h,z+nx*h],[x-nz*h-nx*25,z+nx*h-nz*25],[x+nz*h-nx*25,z-nx*h-nz*25],
+    ]]);
+  }
+  return floorPlan(point,[
+    [[224,154],[570,154],[611,240],[934,240],[979,197],[1055,251],[1148,309],[1342,512],[1560,622],[1560,1033],[1330,1033],[1266,1045],[678,1045],[640,945],[640,409],[224,331]],
+    [[160,940],[678,940],[700,995],[1330,995],[1267,1172],[1267,1540],[160,1540]],
+  ],rooms);
+}
+
+// A horizontal label is fitted to the interior of each room, including irregular
+// interview rooms. Keeping its text within that run leaves doorways and halls clear.
+function labelInterior(room){
+  const {points}=room;
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...zs),right=Math.max(...xs),bottom=Math.max(...zs);
+  const mid=(bottom+top)/2;
+  const runs=z=>{
+    const x=[];
+    for(let i=0;i<points.length;i++){
+      const [a,b]=points[i],[c,d]=points[(i+1)%points.length];
+      if((b>z)!==(d>z))x.push(a+(c-a)*(z-b)/(d-b));
+    }
+    x.sort((a,b)=>a-b);
+    return x.flatMap((start,i)=>i%2?[]:[[start,x[i+1]]]);
+  };
+  if(room.anchor){
+    const [x,z]=room.anchor,run=runs(z).find(([a,b])=>x>a&&x<b);
+    if(run)return {x,z,width:2*Math.min(x-run[0],run[1]-x),height:bottom-top,bounds:[left,top,right,bottom]};
+  }
+  let best=null;
+  for(const portion of [.5,.42,.58,.32,.68]){
+    const z=top+(bottom-top)*portion;
+    for(const [a,b] of runs(z)){
+      const width=b-a,score=width-Math.abs(mid-z)*.65;
+      if(!best||score>best.score)best={x:(a+b)/2,z,width,score};
+    }
+  }
+  return {...best,height:bottom-top,bounds:[left,top,right,bottom]};
+}
+
+function mapDoor(room,beacon){
+  if(!beacon)return null;
+  let best=null;
+  for(let i=0;i<room.points.length;i++){
+    const a=room.points[i],b=room.points[(i+1)%room.points.length];
+    const length=meters(a,b);
+    if(length<.77)continue;
+    const dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
+    const distance=THREE.MathUtils.clamp((beacon[0]-a[0])*dx+(beacon[1]-a[1])*dz,.34,length-.34);
+    const x=a[0]+dx*distance,z=a[1]+dz*distance,gap=meters([x,z],beacon);
+    if(gap>1.55||(best&&gap>=best.gap))continue;
+    const angle=Math.atan2(dz,dx);
+    const flip=dx*(room.label.z-z)-dz*(room.label.x-x)<0?-1:1;
+    best={x,z,angle,flip,gap};
+  }
+  return best;
+}
+
+function campusMap(f,reference){
+  const convert=poly=>poly.map(f.toWorld);
+  const plan=f.model?.mapPlan;
+  const outlines=plan?.outline.map(convert)||[];
+  for(const ext of f.extensions)outlines.push(rectangle(ext));
+  const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
+  const court=reference.atrium;
+  if(f.level!==3)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
+  const shafts=f.level===6?[reference.cba]:[reference.gsb,reference.cba];
+  for(const r of rooms){
+    r.label=labelInterior(r);
+    if(!/^\d/.test(r.number))continue;
+    const id=r.number.replace('.','').toLowerCase();
+    r.door=mapDoor(r,f.rooms.get(id)?.beacon);
+  }
+  return {outlines,rooms,shafts};
+}
+
+function paintPlan(ctx,plan,screen){
+  const {width,height,scale,x,z}=screen;
+  const frame=[-x/scale,-z/scale,(width-x)/scale,(height-z)/scale];
+  const intersects=b=>b[2]>=frame[0]&&b[0]<=frame[2]&&b[3]>=frame[1]&&b[1]<=frame[3];
+  const poly=pts=>{
+    ctx.beginPath();ctx.moveTo(...pts[0]);
+    for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);
+    ctx.closePath();
+  };
+  ctx.fillStyle=PLAN_COLORS.background;ctx.fillRect(0,0,width,height);
+  ctx.save();ctx.translate(x,z);ctx.scale(scale,scale);
+  ctx.lineJoin='round';ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.12;
+  ctx.fillStyle=PLAN_COLORS.hall;
+  for(const shape of plan.outlines){poly(shape);ctx.fill();ctx.stroke();}
+  for(const room of plan.rooms){
+    if(!intersects(room.label.bounds))continue;
+    poly(room.points);ctx.fillStyle=PLAN_COLORS[room.type];ctx.fill();ctx.stroke();
+  }
+  for(const r of plan.rooms){
+    if(!r.door||!intersects(r.label.bounds))continue;
+    const {x,z,angle,flip}=r.door;
+    ctx.save();ctx.translate(x,z);ctx.rotate(angle);ctx.scale(1,flip);
+    ctx.strokeStyle=PLAN_COLORS.hall;ctx.lineWidth=.16;
+    ctx.beginPath();ctx.moveTo(-.31,0);ctx.lineTo(.31,0);ctx.stroke();
+    ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.067;
+    ctx.beginPath();ctx.moveTo(-.30,0);ctx.lineTo(-.30,.60);ctx.arc(-.30,0,.60,Math.PI/2,0,true);ctx.stroke();
+    ctx.restore();
+  }
+  for(const [a,b,c,d] of plan.shafts){
+    ctx.fillStyle=PLAN_COLORS.opening;ctx.fillRect(a,b,c-a,d-b);
+    ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.10;ctx.strokeRect(a,b,c-a,d-b);
+    ctx.beginPath();ctx.moveTo(a,(b+d)/2);ctx.lineTo(c,(b+d)/2);ctx.stroke();
+    ctx.lineWidth=.055;
+    for(let x=a+.31;x<c-.2;x+=.26){ctx.beginPath();ctx.moveTo(x,b+.20);ctx.lineTo(x,d-.20);ctx.stroke();}
+  }
+  ctx.restore();
+
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=PLAN_COLORS.type;
+  for(const {number,label} of plan.rooms){
+    if(!number||!intersects(label.bounds))continue;
+    const cx=x+label.x*scale,cy=z+label.z*scale;
+    const available=(label.width-.24)*scale,vertical=(label.height-.20)*scale;
+    if(available<8||vertical<4)continue;
+    const size=Math.min(/^\d/.test(number)?14:15,vertical*.63,Math.max(8,available*.41));
+    ctx.font=`700 ${size}px "Barlow Condensed",sans-serif`;
+    const suffix=number.match(/^(\d\.\d{3})([A-Z]{1,2})$/);
+    if(suffix&&ctx.measureText(number).width>available&&vertical>size*1.9){
+      ctx.fillText(suffix[1],cx,cy-size*.44,available);
+      ctx.fillText(suffix[2],cx,cy+size*.47,available);
+    }else ctx.fillText(number,cx,cy,available);
+  }
+}
+
 // Level 3 architecture and room directory. The campus runtime owns input and rendering.
 async function buildLevel3(ANISO) {
 const scene=new THREE.Group();
@@ -1459,6 +1721,7 @@ const ENTRANCES=[
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
 ];
 return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
+  mapPlan:level3Plan(p=>W_(...p)),
   NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,courtFurniture,
   animate(dt, time, position){updateLobby(dt);updateElevators(dt,position);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
@@ -3202,6 +3465,7 @@ hanging(1142,1300,Math.PI,hangTex(['MPA Lounge'],{w:640,h:200,size:64}),null,1.1
 hanging(1142,GREEN_ROOM_DOOR_Z,Math.PI,hangTex(['Green Room'],{w:640,h:160,size:56}),null,.95,.24,2.6);
 
 // ---------- CBA study area ----------
+const studyStart={objects:scene.children.length,boxes:colliders.length,walls:segs.length,camera:camBlockers.length};
 const WSA=wall([1342,1268],[1547,1268],[1440,1300]);
 const orange=std({color:0xa53720,roughness:.8});
 const studyWood=std({map:oakTex,color:0x506678,roughness:.68});
@@ -3395,6 +3659,18 @@ for(const mx of [1363,1409,1455,1501]){
  addCollider(X(deskX)-width/2,Z(deskBack)-.57,X(deskX)+width/2,Z(deskBack));
  for(const dx of [-6,6])studyChair(deskX+dx,deskBack-9,0,.45);
 }
+const studyFinish=grp();
+studyFinish.name='CBA study area furnishings';
+studyFinish.add(...scene.children.slice(studyStart.objects));
+scene.add(studyFinish);
+const cbaStudy={
+  objects:studyFinish,boxes:colliders.slice(studyStart.boxes),walls:segs.slice(studyStart.walls),
+  camera:camBlockers.slice(studyStart.camera),ceiling:M.ceil,
+  bounds:[X(1280),Z(1268),X(1547),Z(1396)],
+  hammerRight:X(HAMMER_ALCOVE.right),hammerBack:Z(HAMMER_ALCOVE.back),
+  deskLeft:X(DESK_ALCOVE.left),deskBack:Z(DESK_ALCOVE.back),
+  westStudyEntry:X((1363+1409)/2),
+};
 
 // ---------- GSB/CBA connector: from the GSB elevator lobby south into the CBA ----------
 {const [,officeStart,officeEnd,southReturn]=CONNECTOR_WEST,[start,corner,end]=CONNECTOR_EAST;
@@ -4624,7 +4900,7 @@ const ZONES=[
   [[1280,1130,1342,1268],'CBA passage · toward the CBA escalators'],
   [[1342,1268,1547,1336],'CBA study area · lockers'],
   [[1512,1347,1547,DESK_ALCOVE.back],'CBA escalators · east landing'],
-  [[1280,1268,1547,1400],'CBA escalators · Levels 3 and 5'],
+  [[1280,1268,1547,1400],'CBA study area · escalator landings'],
   [[1122,1230,1170,1505],'MPA Lounge hallway · classrooms 4.304–4.350'],
   [[928,1150,970,1193],'Vending 4.308'],
   [[832,1047,885,1193],'GSB/CBA connector'],
@@ -4756,7 +5032,7 @@ const NODES=[[1190,962],[1260,966],[1330,966],[1400,964],[1460,966],[1515,968],[
     [...FORD_AISLE_NODES,...NRG_AISLE_NODES,...NRG_STUDY_ENTRIES.map(room=>V(room.approach))]);
 const ENTRANCES=[
   {id:'mpa',name:'MPA Program Office · toward the escalators',pos:[1340,966],look:[1100,985]},
-  {id:'esc',name:'Escalator down to the 3rd floor',pos:[ESC_WEST_BOARDING[0]-9,LANE_AIM],look:[1250,LANE_AIM]},
+  {id:'esc',name:'GSB escalators · west landing',pos:[ESC_WEST_BOARDING[0]-9,LANE_AIM],look:[1250,LANE_AIM]},
   {id:'escE',name:'Escalators · east end',pos:[1236,1026],look:[1060,1026]},
   {id:'balcony',name:'Balcony doors',pos:[1466,952],look:[1512,906]},
   {id:'hall100',name:'4.100 rooms · by the lactation room',pos:[1494,966],look:[1300,966]},
@@ -4777,7 +5053,7 @@ const ENTRANCES=[
   {id:'lockere',name:'Locker E · west end',pos:[760,1212],look:[530,1212]},
   {id:'west',name:'CBA west corridor · looking south',pos:[551,1225],look:[551,1575]},
   {id:'south',name:'CBA south corridor · looking east',pos:[600,1551],look:[1122,1551]},
-  {id:'up5',name:'Escalator up to the 5th floor',pos:[1234,1016],look:[1060,1016]},
+  {id:'up5',name:'GSB escalators · east landing',pos:[1234,1016],look:[1060,1016]},
   {id:'stair1',name:'Stair 1 · hall beside the elevators',pos:[GSB_STAIR1.stairX,GSB_STAIR1.mensZ],look:[GSB_STAIR1.stairX,GSB_STAIR1.face]},
 ];
 function faceTex(skin){const [c,x]=cvs(64,64);x.fillStyle=skin;x.fillRect(0,0,64,64);x.fillStyle='#1b1410';x.fillRect(18,24,7,10);x.fillRect(39,24,7,10);
@@ -4800,7 +5076,16 @@ function avatar(c){
   scene.add(g);scene.add(sh);
   return Object.assign(parts,{g,sh});
 }
-return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,
+const mapPlan=level4Plan(V,{
+  outline:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW],nrg:NRG_ROOM,ford:FORDPOLY,
+  fordCore:[...westWingPlan([FORD_CORE_LEFT,FORD_HALL_END]),...westWingPlan([FORD_CORE_RIGHT,FORD_BACK_Z])],
+  fordInterview:FORD_ROOMS,nrgStudy:NRG_STUDY_ENTRIES,
+  eastReading:[FORD_AIM_CORNER,AIM_WALL_START,AIM_WALL_END,fordEastPlan([1172,945]),[1243,945],[1243,906],[1264,881],[1170,814],[1140,850]],
+  custody:[GSB_STAIR1.custodialX-14,GSB_STAIR1.face,GSB_STAIR1.end,1103],
+  bridgeOffices:[['4.110',[780,994,838,1022]],['4.108',[780,1022,838,1056]],
+    ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
+});
+return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],
@@ -4992,11 +5277,14 @@ const M={
 
 // ---------- floor (escalator opening cut out), carpet, ceiling ----------
 function rectPath(p,a,b,c,d){p.moveTo(X(a),-Z(b));p.lineTo(X(c),-Z(b));p.lineTo(X(c),-Z(d));p.lineTo(X(a),-Z(d));p.lineTo(X(a),-Z(b))}
-const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
-{const p=new THREE.Path();rectPath(p,...PIT);shape.holes.push(p)}
-{const p=new THREE.Path();rectPath(p,546,1045,893,1428);shape.holes.push(p)}
-const ceilingShape=new THREE.Shape();rectPath(ceilingShape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
-{const p=new THREE.Path();rectPath(p,546,1045,893,1428);ceilingShape.holes.push(p)}
+function levelShell(holes){
+ const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
+ for(const bounds of holes){const path=new THREE.Path();rectPath(path,...bounds);shape.holes.push(path)}
+ return shape;
+}
+const atriumOpening=[546,1045,893,1428];
+const shape=levelShell([PIT,atriumOpening]);
+const ceilingShape=levelShell([atriumOpening]);
 let ceiling;
 const fg=new THREE.ShapeGeometry(shape);fg.rotateX(-Math.PI/2);
 const floor=new THREE.Mesh(fg,M.floor);scene.add(floor);
@@ -5026,7 +5314,8 @@ box(C142.west+C142.insideWidth,648,C142.roomEast,C142.partition,0,H,M.wall);   /
 box(1161,CLASSROOM_BEND.southHall[1],1163,513,0,H,M.wall);
 // East of the GSB east corridor: the faculty-office wings. Two blue-carpeted corridors (5.126 at y 831-859, 5.124 at y 925-953) run east from glass doors; the rest is solid for now.
 // (the 5.124 corridor sits at y 1005-1033, level with the CBA corridor, as on the plan; its glass door is at the east end of that corridor)
-box(1330,736.1,1560,831,0,H,M.wall);box(1542,620,1560,736.1,0,H,M.wall);box(1330,859,1560,1005,0,H,M.wall);box(1330,1033,1560,1150,0,H,M.wall);box(1540,831,1560,859,0,H,M.wall);
+box(1330,736.1,1560,831,0,H,M.wall);box(1542,620,1560,736.1,0,H,M.wall);box(1330,859,1560,1005,0,H,M.wall);box(1330,1033,1560,1091,0,H,M.wall);
+box(1540,831,1560,859,0,H,M.wall);box(1540,1005,1560,1033,0,H,M.wall);
 box(640,C142.front,WEST_CORRIDOR_WALL,WEST_CONNECTOR.start,0,H,M.wall).name='west-corridor-offices'; // rooms 5.102–5.112
 // ---- the GSB west corridor now continues south through a connector into the CBA corridor ----
 // (CBA sheet is rotated 180 degrees against the GSB sheet and drawn at ~0.045 m per CBA px; positions below are converted into this model's plan px)
@@ -5043,8 +5332,8 @@ box(SOUTH_LANDING.glass,1045,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,H,M.wall);
 // The stair doors and the south gallery share one back wall across the turn.
 box(SOUTH_LANDING.glass,SOUTH_LANDING.south,SOUTH_LANDING.office,1540,0,H,M.wall).name='south-landing-back-wall';
 // T junction at the west end: the corridor we walk keeps going straight (west, capped for now), and the north hallway (x 1063-1117) branches off.
-box(PHD_LOUNGE.front,PHD_LOUNGE.end,1298,1540,0,H,M.wall);
-box(PHD_LOUNGE.back,PHD_LOUNGE.start,1298,PHD_LOUNGE.end,0,H,M.wall);
+box(PHD_LOUNGE.front,PHD_LOUNGE.end,1267,1540,0,H,M.wall);
+box(PHD_LOUNGE.back,PHD_LOUNGE.start,1267,PHD_LOUNGE.end,0,H,M.wall);
 box(PHD_LOUNGE.front,PHD_LOUNGE.start,PHD_LOUNGE.back,PHD_LOUNGE.start+2,0,H,M.wall);
 // the straight corridor continues to x 1262-1330, turns north there and becomes the GSB east corridor (the second CBA arrow on the GSB sheet)
 box(WEST_CONNECTOR.east,ELEVATOR_BANK_START,875,WEST_CONNECTOR.start,0,H,M.bronze); // elevator bank and stairwell
@@ -5938,7 +6227,7 @@ function upholsteryMesh(w,h,d,r,mat){
   cl.fillStyle='#e0d6c2';cl.strokeStyle='#938675';cl.lineWidth=1.1;
   cl.beginPath();cl.ellipse(sx+5,sy+6,4.4,5.0,-.22,0,Math.PI*2);cl.fill();cl.stroke();
  }
- const jacquard=std({map:tex(cl,true),color:0xdfcfbb,roughness:1}),soft=std({color:0xd1c9b5,roughness:.9});
+ const jacquard=std({map:tex(cl.canvas,true),color:0xdfcfbb,roughness:1}),soft=std({color:0xd1c9b5,roughness:.9});
  function armchair(mx,my,angle,w,patterned=false){
   const g=new THREE.Group();g.name=w>1?'phd-loveseat':'phd-lounge-armchair';
   g.position.set(X(mx),0,Z(my));g.rotation.y=angle;
@@ -8681,10 +8970,13 @@ const ENTRANCES=[
  {id:'west',name:'West corridor · rooms 5.102–5.112',pos:[WEST_CORRIDOR_CENTER,900],look:[WEST_CORRIDOR_CENTER,770]},
   {id:'east',name:'East corridor · doors to CBA',pos:[1296,935-14],look:[1296,800]},
 ];
-return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,ROOM_DB,NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,
+return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,ROOM_DB,NODES,ENTRANCES,
+  mapPlan:level5Plan(p=>[X(p[0]),Z(p[1])],{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
+    gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Point,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),
+  floor,floorShape:levelShell([PIT,atriumOpening]),ceiling,ceilingShape:levelShell([atriumOpening]),
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
   atrium:[X(546),Z(1045),X(893),Z(1428)],gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
-  cbaDoor:[X(1540),Z(1019)]};
+  eastAnchor:X(1540),cbaDoor:[X(1316),Z(1019)]};
 }
 
 // All levels share the Level 4 plan's orientation, shafts and atrium footprint.
@@ -8728,7 +9020,7 @@ function registerLevel(model, level, reference) {
   let x=identity,z=identity;
   if(level!==4) {
     const a=model.atrium,s=model.gsb;
-    const eastAnchor=level===5?[model.cbaDoor[0],reference.cba[2]+4.4]:null;
+    const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
     x=axisAlignment([[a[0],atrium[0]],[a[2],atrium[2]],[s[0],gsb[0]],[s[2],gsb[2]],...(eastAnchor?[eastAnchor]:[])]);
     z=axisAlignment([[s[1],gsb[1]],[s[3],gsb[3]],[a[1],atrium[1]],[a[3],atrium[3]]]);
@@ -8830,55 +9122,83 @@ function addSign(group,text,x,y,z,angle=0) {
   sign.position.set(x,y,z);sign.rotation.y=angle;group.add(sign);
 }
 
-function addCbaLanding(f,shaft) {
-  const [w,n,e,s]=shaft;
-  if(f.level===4){
-    f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-0.42]);
-    return;
-  }
+function addCbaLanding(f,reference) {
+  const [w,n,e,s]=reference.cba;
+  f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
+  if(f.level===4)return;
+  const {bounds,hammerRight,hammerBack,deskLeft,deskBack,westStudyEntry,objects,boxes,walls,camera,ceiling}=reference.cbaStudy;
+  const [west,north,east,south]=bounds;
   const [doorX,doorZ]=f.toWorld(f.model.cbaDoor);
-  // Bring the shaft into the modeled CBA corridors without replacing adjoining rooms.
-  const east=f.level===5;
-  const sideX=east?f.bounds[1][0]+1.13:doorX+1.37;
-  const landingZ=n-1.4;
-  const entrance=[doorX-.57,doorZ];
-  const turn=[sideX,landingZ],hall=[sideX,doorZ];
-  const bridgeLeft=w-2.9,bridgeRight=Math.max(e+2.8,sideX+1.05);
+  const third=f.level===3;
+  const entryX=third?westStudyEntry:doorX,passageHalf=.70;
+  const entry=[entryX,north+.40],door=[doorX,doorZ];
+  const extendsFrom=third?doorZ-.67:doorZ+.43;
+  const passage=[entryX-passageHalf,extendsFrom,entryX+passageHalf,north+.045];
   const pieces=[
-    [entrance[0],doorZ-1.02,sideX+1.05,doorZ+1.02],
-    [sideX-1.03,doorZ-.18,sideX+1.05,landingZ+1.10],
-    [bridgeLeft,n-2.65,bridgeRight,n],
-    [bridgeLeft,n,w,s+1.2],
-    [e,n,e+2.8,s+1.2]
+    [west,north,east,n],
+    [west,n,w,south],
+    [e,n,east,south],
+    [west,south,hammerRight,hammerBack],
+    [deskLeft,south,east,deskBack],
+    passage,
   ];
-  for(const rect of pieces)floorRect(f,rect);
-  addWall(f,[entrance[0],doorZ-1.02],[sideX+1.05,doorZ-1.02]);
-  addWall(f,[entrance[0],doorZ+1.02],[sideX-1.03,doorZ+1.02]);
-  addWall(f,[sideX+1.05,doorZ-1.02],[sideX+1.05,n]);
-  addWall(f,[sideX-1.03,doorZ+1.02],[sideX-1.03,n-2.65]);
-  addWall(f,[bridgeLeft,n-2.65],[sideX-1.03,n-2.65]);
-  if(sideX+1.05<bridgeRight-.03)addWall(f,[sideX+1.05,n-2.65],[bridgeRight,n-2.65]);
-  for(const [a,b] of [
-    [[bridgeLeft,n-2.65],[bridgeLeft,s+1.2]],
-    [[e+2.8,n],[e+2.8,s+1.2]],
-    [[bridgeLeft,s+1.2],[e+2.8,s+1.2]],
-  ])addWall(f,a,b);
-  f.nodes.push(entrance,hall,turn,[w-1.72,landingZ],[e+1.65,landingZ]);
-  if(east){
-    // The fixed glass panel at the faculty corridor leaves the north half of the bay open.
-    f.nodes.push([.55,13.5],[2.75,15.75],[7.5,16.25],[10,16.5],[doorX+1.1,doorZ+.27]);
-  }else{
-    f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
+  // The third-floor CBA corridor joins from the west. On Level 5 the opening
+  // is directly off the CBA east connector beside the faculty office wing.
+  if(third){
+    pieces.push([doorX-.57,doorZ-.67,entryX+passageHalf,doorZ+.67]);
+    addWall(f,[doorX-.57,doorZ-.67],[entryX+passageHalf,doorZ-.67],f.model.H);
+    addWall(f,[doorX-.57,doorZ+.67],[entryX-passageHalf,doorZ+.67],f.model.H);
   }
-  f.entrances.push({id:'cba-shaft',name:'CBA escalators',pos:turn,look:[(w+e)/2,n+1]});
+  const wallsToBuild=[
+    [[west,north],[entryX-passageHalf,north]],
+    [[entryX+passageHalf,north],[east,north]],
+    [[west,north],[west,hammerBack]],
+    [[west,hammerBack],[hammerRight,hammerBack]],
+    [[hammerRight,hammerBack],[hammerRight,south]],
+    [[hammerRight,south],[deskLeft,south]],
+    [[deskLeft,south],[deskLeft,deskBack]],
+    [[deskLeft,deskBack],[east,deskBack]],
+    [[east,deskBack],[east,south]],
+    [[entryX-passageHalf,third?doorZ+.67:extendsFrom],[entryX-passageHalf,north]],
+    [[entryX+passageHalf,extendsFrom],[entryX+passageHalf,north]],
+  ];
+  for(const [a,b] of wallsToBuild)addWall(f,a,b,f.model.H);
+  f.cbaPartition=[west-.18,doorZ+.90,Infinity,Infinity];
+
+  const shared=objects.clone();
+  const originals=[],copies=[];
+  objects.traverse(o=>originals.push(o));shared.traverse(o=>copies.push(o));
+  f.root.add(shared);
+  const cameraSet=new Set(camera);
+  originals.forEach((o,i)=>{if(cameraSet.has(o))f.cam.push(copies[i]);});
+  shared.getObjectByName('CBA 4.200A plaque')?.parent.remove(shared.getObjectByName('CBA 4.200A plaque'));
+  const directory=shared.getObjectByName('CBA floor directory');
+  if(directory)f.directoryPanel=directory.children[1];
+  f.boxes.push(...boxes);f.walls.push(...walls.map(({ax,az,bx,bz,h})=>({a:[ax,az],b:[bx,bz],h})));
+  const h=f.model.H;
   for(const [a,b,c,d] of pieces){
-    box3(f.root,c-a,.11,d-b,(a+c)/2,2.90,(b+d)/2,plaster);
-    box3(f.root,1.22,.035,.50,(a+c)/2,2.82,(b+d)/2,lightPanelMat);
-    f.lightSpots.push({pos:[(a+c)/2,f.y+2.63,(b+d)/2],color:new THREE.Color(0xffebd5),intensity:.64,range:9});
+    const shape=new THREE.PlaneGeometry(c-a,d-b);
+    const floor=new THREE.Mesh(shape,reference.floor.material);
+    // Both floors share the same terrazzo repeat as the adjoining corridor.
+    const uv=shape.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(c-a)+a,uv.getY(i)*(d-b)-d);
+    floor.position.set((a+c)/2,.008,(b+d)/2);floor.rotation.x=-Math.PI/2;f.root.add(floor);
+    f.extensions.push([a,b,c,d]);
+    const roof=new THREE.Mesh(shape,ceiling);
+    roof.position.set((a+c)/2,h-.027,(b+d)/2);roof.rotation.x=Math.PI/2;f.root.add(roof);
   }
-  addSign(f.root,'CBA ESCALATORS',sideX,2.39,landingZ-.88);
-  f.zoneAtOriginal=f.zoneAt;
-  f.zoneAt=p=>insideRect(p,[w-3.1,n-2.8,e+3,s+1.3])?'CBA escalators':f.zoneAtOriginal(p);
+  const studs=[...Array.from({length:5},(_,i)=>[w-.7+(e-w+1.4)*i/4,north+1.1]),[entryX,north-.75],[w-1.3,n+1.2],[e+1.5,n+1.2]];
+  for(const [x,z] of studs){
+    box3(f.root,1.22,.026,.57,x,h-.054,z,lightPanelMat);
+    f.lightSpots.push({pos:[x,f.y+h-.29,z],color:new THREE.Color(0xffebd5),intensity:.70,range:9});
+  }
+  f.nodes.push(door,[entryX,doorZ],entry,[entryX,north+3.2],[entryX,n-3.4],[w-.95,n-3.4],[e+.86,n-3.4]);
+  if(third)f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
+  const landing=[w-1.07,n-1.56];
+  f.entrances.push({id:'cba-shaft',name:'CBA study area and escalators',pos:landing,look:[(w+e)/2,n+1]});
+  f.rooms.set('cbaesc',{level:f.level,name:'CBA escalators',full:'CBA study area',dest:landing,beacon:landing,say:'The CBA escalators are'});
+  const zoneAt=f.zoneAt;
+  f.zoneAt=p=>pieces.slice(0,5).some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
 }
 
 function buildOverlook(atrium,cba) {
@@ -9021,39 +9341,15 @@ function buildFlights(scene,shafts,levels){
           {level:upperWest?bottom:top,x:e,side:1},
         ];
         const upLane=lane!==(top%2===0?0:1);
-        const flight={name:shaft.name,z,w,e,endpoints,upLane};
+        const flight={name:shaft.name,z,w,e,endpoints};
         for(const end of endpoints)end.approach=[end.x+end.side*1.33,z];
         flights.push(flight);
         const group=new THREE.Group();
         group.name=shaft.name+' '+bottom+'–'+top+' '+(upLane?'up':'down');
         scene.add(group);
-        for(const end of endpoints){
-          const other=endpoints.find(candidate=>candidate!==end);
-          const goesUp=other.level>end.level;
-          if(goesUp!==upLane)continue;
-          addSign(group,`${shaft.name}  ·  ${goesUp?'UP':'DOWN'} TO LEVEL ${other.level}`,
-            end.x+end.side*.57,elevation(end.level)+2.57,z,end.side*Math.PI/2);
-        }
         const y0=elevation(endpoints[0].level),y1=elevation(endpoints[1].level);
-        const steps=Math.round((e-w)/.34),span=(e-w)/steps,height=STORY/steps;
-        for(let i=0;i<steps;i++){
-          const x=w+span*(i+.5),y=y0+(y1-y0)*(i+.5)/steps;
-          box3(group,span+.005,height+.05,1.03,x,y-(height+.05)/2,z,darkSteel);
-          box3(group,.025,.012,.97,x+span*.41,y+.007,z,yellow);
-        }
-        const slope=Math.atan2(y1-y0,e-w),len=Math.hypot(e-w,y1-y0);
-        const center=(y0+y1)/2;
-        const body=box3(group,len,.52,1.18,(w+e)/2,center-.32,z,metal);body.rotation.z=slope;
-        for(const side of [-1,1]){
-          const guard=box3(group,len,.84,.036,(w+e)/2,center+.49,z+side*.57,glass);guard.rotation.z=slope;
-          const rail=box3(group,len,.073,.082,(w+e)/2,center+.96,z+side*.59,trim);rail.rotation.z=slope;
-          for(const end of endpoints){
-            const y=elevation(end.level);
-            box3(group,1.1,.055,1.07,end.x+end.side*.55,y+.014,z,metal);
-            box3(group,1.1,.84,.045,end.x+end.side*.55,y+.46,z+side*.59,glass);
-            box3(group,1.1,.065,.085,end.x+end.side*.55,y+.9,z+side*.59,trim);
-          }
-        }
+        const ascending=Math.sign(y1-y0);
+        fitEscalator(group,flight,y0,y1,upLane?ascending:-ascending);
       }
     }
     for(let level=3;level<=shaft.top;level++){
@@ -9074,6 +9370,89 @@ function buildFlights(scene,shafts,levels){
   return flights;
 }
 
+// Ease the treads into level comb plates at each end. The belt animates separately
+// from the walking surface so stopping on a flight leaves the player in place.
+function fitEscalator(group,flight,y0,y1,beltDirection){
+  const {w,e,z,endpoints}=flight,run=e-w,transition=.92;
+  const pitch=run/Math.round(run/.34);
+  flight.heightAt=x=>{
+    const d=THREE.MathUtils.clamp(x-w,0,run);
+    let distance=d-transition/2;
+    if(d<transition)distance=d*d/(2*transition);
+    else if(d>run-transition)distance=run-transition-(run-d)**2/(2*transition);
+    return y0+(y1-y0)*distance/(run-transition);
+  };
+  const grooves=document.createElement('canvas');grooves.width=128;grooves.height=128;
+  const ink=grooves.getContext('2d');
+  ink.fillStyle='#323536';ink.fillRect(0,0,128,128);
+  for(let x=0;x<128;x+=4){
+    ink.fillStyle='#171a1b';ink.fillRect(x,0,2,128);
+    ink.fillStyle='#636869';ink.fillRect(x+2,0,1,128);
+  }
+  const ribbed=new THREE.CanvasTexture(grooves);ribbed.encoding=THREE.sRGBEncoding;
+  const tread=material(0x878e8f,{map:ribbed,metalness:.31,roughness:.58});
+  const stepGeometry=new THREE.BoxGeometry(1,1,1.01);
+  stepGeometry.rotateY(Math.PI/2);
+  // Orient the grooves along the flight while retaining a one-meter mesh for instancing.
+  stepGeometry.scale(1/1.01,1,1.01);
+  const treadCount=Math.round(run/pitch)+1;
+  const belt=new THREE.InstancedMesh(stepGeometry,tread,treadCount);
+  belt.name='Moving escalator treads';belt.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const edges=new THREE.InstancedMesh(new THREE.BoxGeometry(.024,.009,.99),yellow,treadCount);
+  edges.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  belt.frustumCulled=edges.frustumCulled=false;
+  group.add(belt,edges);
+  const pose=new THREE.Object3D();
+  flight.animate=time=>{
+    const phase=((beltDirection*time*.88%pitch)+pitch)%pitch;
+    for(let i=0;i<treadCount;i++){
+      const start=w+(i-1)*pitch+phase;
+      const a=Math.max(w,start),b=Math.min(e,start+pitch),width=Math.max(.001,b-a);
+      const center=(a+b)/2,top=flight.heightAt(center);
+      const height=Math.abs(flight.heightAt(b)-flight.heightAt(a))+.046;
+      pose.position.set(center,top-height/2,z);pose.scale.set(width,height,1);pose.updateMatrix();
+      belt.setMatrixAt(i,pose.matrix);
+      pose.position.set(Math.sign(y1-y0)>0?b-.013:a+.013,top+.003,z);
+      pose.scale.set(Math.min(1,width/.03),1,1);pose.updateMatrix();edges.setMatrixAt(i,pose.matrix);
+    }
+    belt.instanceMatrix.needsUpdate=edges.instanceMatrix.needsUpdate=true;
+  };
+  flight.animate(0);
+  const rubber=material(0x181a1a,{roughness:.54});
+  const cba=flight.name==='CBA';
+  const skirt=cba?darkSteel:glass;
+  const xs=[w-1.02,w-.93,w-.74,w-.40,w,...Array.from({length:27},(_,i)=>w+run*(i+1)/28),e,e+.4,e+.74,e+.93,e+1.02];
+  const railHeight=x=>.88-.57*THREE.MathUtils.smoothstep(Math.max(w-x,x-e,0),.54,1.03);
+  const pane=(side,offset,lower,upper,mat)=>{
+    const vertices=[];
+    const pt=(x,edge)=>[x,flight.heightAt(x)+edge(x),z+side*offset];
+    for(let i=1;i<xs.length;i++){
+      const a=xs[i-1],b=xs[i];
+      vertices.push(...pt(a,lower),...pt(b,lower),...pt(b,upper),...pt(a,lower),...pt(b,upper),...pt(a,upper));
+    }
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geometry.computeVertexNormals();group.add(new THREE.Mesh(geometry,mat));
+  };
+  const doubleSided=mat=>{const copy=mat.clone();copy.side=THREE.DoubleSide;return copy;};
+  const sideTrim=doubleSided(metal),sideSkirt=doubleSided(skirt),underbody=doubleSided(darkSteel);
+  for(const side of [-1,1]){
+    pane(side,.560,x=>x<w||x>e?-.035:-.44,()=>.075,underbody);
+    pane(side,.575,()=>.052,x=>railHeight(x)-.032,sideSkirt);
+    pane(side,.590,x=>railHeight(x)-.087,x=>railHeight(x),sideTrim);
+    pane(side,.521,()=>.02,()=>.095,sideTrim);
+    const curve=new THREE.CatmullRomCurve3(xs.map(x=>new THREE.Vector3(x,flight.heightAt(x)+railHeight(x),z+side*.583)),false,'centripetal');
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.045,8,false),rubber));
+  }
+  const center=(y0+y1)/2;
+  const chassis=box3(group,Math.hypot(run,STORY)-.85,.22,1.07,(w+e)/2,center-.45,z,darkSteel);
+  chassis.rotation.z=Math.atan2(y1-y0,run);
+  for(const end of endpoints){
+    const y=elevation(end.level);
+    box3(group,1.1,.045,1.13,end.x+end.side*.55,y+.001,z,metal);
+    box3(group,.045,.014,1.01,end.x+end.side*.035,y+.022,z,yellow);
+  }
+}
+
 // Consolidate repeated opaque detail into material batches inside local tiles.
 // Animated meshes, camera blockers and transparent glazing retain their original mesh.
 function batchArchitecture(root, blockers=[]) {
@@ -9081,7 +9460,7 @@ function batchArchitecture(root, blockers=[]) {
   const keep=new Set(blockers), batches=new Map(),worldToLocal=root.matrixWorld.clone().invert();
   const position=new THREE.Vector3();
   root.traverse(mesh=>{
-    if(!mesh.isMesh||keep.has(mesh)||!mesh.geometry.attributes.uv||mesh.geometry.attributes.color)return;
+    if(!mesh.isMesh||mesh.isInstancedMesh||keep.has(mesh)||!mesh.geometry.attributes.uv||mesh.geometry.attributes.color)return;
     let mat=mesh.material;
     if(Array.isArray(mat)){
       if(!mat.every(m=>m===mat[0]))return;
@@ -9145,7 +9524,7 @@ const models=await Promise.all([buildLevel3(ANISO),buildLevel5(ANISO)]);
 const levels=new Map([[3,registerLevel(models[0],3,middle)],[4,registerLevel(middle,4,middle)],[5,registerLevel(models[1],5,middle)]]);
 levels.set(6,buildOverlook(middle.atrium,middle.cba));
 for(const f of levels.values())scene.add(f.root);
-for(const id of [3,4,5])addCbaLanding(levels.get(id),middle.cba);
+for(const id of [3,4,5])addCbaLanding(levels.get(id),middle);
 const court=new THREE.Group();
 court.name='Shared CBA atrium';
 scene.add(court);
@@ -9204,7 +9583,8 @@ function indexCollisions(f){
     add(wall,[Math.min(x,x1),Math.min(z,z1),Math.max(x,x1),Math.max(z,z1)]);
   }
   const bounds=[...f.bounds[0],...f.bounds[1]];
-  f.walkable=p=>(f.footprint?f.footprint.some(poly=>polygonContains(p,poly)):insideRect(p,bounds))||
+  f.walkable=p=>(!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
+    (f.footprint?f.footprint.some(poly=>polygonContains(p,poly)):insideRect(p,bounds)))||
     f.extensions.some(rect=>insideRect(p,rect));
   f.blocked=(p,r=RADIUS)=>{
     if(!f.walkable(p))return true;
@@ -9281,12 +9661,12 @@ function changeLevel(level){
 
 function move(vx,vz,dt){
   if(player.ride){
-    const {flight,to}=player.ride;
-    const next=player.x+(vx+to.side*.95)*dt;
+    const {flight}=player.ride;
+    const next=player.x+vx*dt;
     player.x=THREE.MathUtils.clamp(next,flight.w-RADIUS-.045,flight.e+RADIUS+.045);
     player.z=THREE.MathUtils.clamp(player.z+vz*dt,flight.z-.20,flight.z+.20);
     const t=THREE.MathUtils.clamp((player.x-flight.w)/(flight.e-flight.w),0,1);
-    player.y=THREE.MathUtils.lerp(elevation(flight.endpoints[0].level),elevation(flight.endpoints[1].level),t);
+    player.y=flight.heightAt(player.x);
     changeLevel(t<.5?flight.endpoints[0].level:flight.endpoints[1].level);
     const exit=next<flight.w-RADIUS-.045?flight.endpoints[0]:next>flight.e+RADIUS+.045?flight.endpoints[1]:null;
     if(exit){
@@ -9549,46 +9929,24 @@ $('spawn').addEventListener('submit',e=>{
   canvas.focus();
 });
 
+for(const f of levels.values()){
+  f.mapPlan=campusMap(f,middle);
+  if(f.directoryPanel){
+    const inset=document.createElement('canvas');
+    inset.width=650;inset.height=520;
+    const scale=6.5;
+    paintPlan(inset.getContext('2d'),f.mapPlan,{width:650,height:520,scale,x:475,z:175});
+    const texture=new THREE.CanvasTexture(inset);texture.encoding=THREE.sRGBEncoding;
+    f.directoryPanel.material=new THREE.MeshBasicMaterial({map:texture});
+  }
+}
+
 const mini=$('mini'),ctx=mini.getContext('2d'),MW=440,MH=310;
 mini.width=MW;mini.height=MH;
-const mapScale=12.8;
+const mapScale=15;
 function drawMap(){
   const f=levels.get(player.level),x=p=>MW/2+(p-player.x)*mapScale,z=p=>MH/2+(p-player.z)*mapScale;
-  ctx.fillStyle='#211c18';ctx.fillRect(0,0,MW,MH);
-  ctx.save();ctx.translate(MW/2-player.x*mapScale,MH/2-player.z*mapScale);ctx.scale(mapScale,mapScale);
-  const rect=([a,b,c,d])=>ctx.fillRect(a,b,c-a,d-b);
-  const poly=pts=>{ctx.beginPath();for(const [i,p] of pts.entries()){if(i===0)ctx.moveTo(...p);else ctx.lineTo(...p);}ctx.closePath();ctx.fill();};
-  ctx.fillStyle='#dfd2bd';
-  if(f.footprint){for(const boundary of f.footprint)poly(boundary);}
-  else rect([...f.bounds[0],...f.bounds[1]]);
-  for(const ext of f.extensions)rect(ext);
-  ctx.fillStyle='#897f72';
-  for(const b of f.boxes)if(!b.shaft&&b.maxX-b.minX>.78&&b.maxZ-b.minZ>.78)rect([b.minX,b.minZ,b.maxX,b.maxZ]);
-  ctx.strokeStyle='#6b6256';ctx.lineWidth=.15;
-  for(const w of f.walls){ctx.beginPath();ctx.moveTo(...w.a);ctx.lineTo(...w.b);ctx.stroke();}
-  ctx.fillStyle=player.level===3?'#a1a494':'#433d35';rect(middle.atrium);
-  ctx.fillStyle='#615c56';
-  for(const shaft of player.level===6?[middle.cba]:[middle.gsb,middle.cba]){
-    rect(shaft);ctx.strokeStyle='#857b6a';ctx.lineWidth=.052;
-    for(let p=shaft[0]+.2;p<shaft[2];p+=.30){ctx.beginPath();ctx.moveTo(p,shaft[1]+.12);ctx.lineTo(p,shaft[3]-.12);ctx.stroke();}
-  }
-  ctx.restore();
-  ctx.font='600 11px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.lineWidth=3;
-  const labels=[];
-  const label=(tag,p,dark=false)=>{
-    const sx=x(p[0]),sz=z(p[1]),width=ctx.measureText(tag).width;
-    if(sx<0||sx>MW||sz<0||sz>MH||labels.some(([a,b,w])=>Math.abs(a-sx)<(w+width)/2+6&&Math.abs(b-sz)<13))return;
-    labels.push([sx,sz,width]);
-    ctx.strokeStyle=dark?'#29241e':'#e8dac1';ctx.fillStyle=dark?'#f0e1ce':'#342b24';
-    ctx.strokeText(tag,sx,sz);ctx.fillText(tag,sx,sz);
-  };
-  label('CBA ATRIUM',[(middle.atrium[0]+middle.atrium[2])/2,(middle.atrium[1]+middle.atrium[3])/2],player.level!==3);
-  for(const [tag,shaft] of [['GSB ESCALATORS',middle.gsb],['CBA ESCALATORS',middle.cba]]){
-    if(tag.startsWith('GSB')&&player.level===6)continue;
-    label(tag,[(shaft[0]+shaft[2])/2,(shaft[1]+shaft[3])/2],true);
-  }
-  for(const r of f.rooms.values())if(/^\d\.\d{3}[a-z]{0,2}$/i.test(r.tag||''))label(r.tag,r.beacon);
+  paintPlan(ctx,f.mapPlan,{width:MW,height:MH,scale:mapScale,x:x(0),z:z(0)});
   if(nav.path.length>1&&!player.ride){
     ctx.strokeStyle='#d76527';ctx.lineWidth=3.2;ctx.beginPath();
     for(const [i,p] of nav.path.entries())i?ctx.lineTo(x(p[0]),z(p[1])):ctx.moveTo(x(p[0]),z(p[1]));
@@ -9625,6 +9983,7 @@ function step(dt){
 function tick(){
   const dt=Math.min(clock.getDelta(),.043),time=clock.elapsedTime;
   step(dt);updateLights(time);
+  for(const flight of flights)flight.animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
   const lookingDown=insideRect(p,middle.atrium,3.8);
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);

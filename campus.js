@@ -20,7 +20,7 @@ const models=await Promise.all([buildLevel3(ANISO),buildLevel5(ANISO)]);
 const levels=new Map([[3,registerLevel(models[0],3,middle)],[4,registerLevel(middle,4,middle)],[5,registerLevel(models[1],5,middle)]]);
 levels.set(6,buildOverlook(middle.atrium,middle.cba));
 for(const f of levels.values())scene.add(f.root);
-for(const id of [3,4,5])addCbaLanding(levels.get(id),middle.cba);
+for(const id of [3,4,5])addCbaLanding(levels.get(id),middle);
 const court=new THREE.Group();
 court.name='Shared CBA atrium';
 scene.add(court);
@@ -79,7 +79,8 @@ function indexCollisions(f){
     add(wall,[Math.min(x,x1),Math.min(z,z1),Math.max(x,x1),Math.max(z,z1)]);
   }
   const bounds=[...f.bounds[0],...f.bounds[1]];
-  f.walkable=p=>(f.footprint?f.footprint.some(poly=>polygonContains(p,poly)):insideRect(p,bounds))||
+  f.walkable=p=>(!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
+    (f.footprint?f.footprint.some(poly=>polygonContains(p,poly)):insideRect(p,bounds)))||
     f.extensions.some(rect=>insideRect(p,rect));
   f.blocked=(p,r=RADIUS)=>{
     if(!f.walkable(p))return true;
@@ -156,12 +157,12 @@ function changeLevel(level){
 
 function move(vx,vz,dt){
   if(player.ride){
-    const {flight,to}=player.ride;
-    const next=player.x+(vx+to.side*.95)*dt;
+    const {flight}=player.ride;
+    const next=player.x+vx*dt;
     player.x=THREE.MathUtils.clamp(next,flight.w-RADIUS-.045,flight.e+RADIUS+.045);
     player.z=THREE.MathUtils.clamp(player.z+vz*dt,flight.z-.20,flight.z+.20);
     const t=THREE.MathUtils.clamp((player.x-flight.w)/(flight.e-flight.w),0,1);
-    player.y=THREE.MathUtils.lerp(elevation(flight.endpoints[0].level),elevation(flight.endpoints[1].level),t);
+    player.y=flight.heightAt(player.x);
     changeLevel(t<.5?flight.endpoints[0].level:flight.endpoints[1].level);
     const exit=next<flight.w-RADIUS-.045?flight.endpoints[0]:next>flight.e+RADIUS+.045?flight.endpoints[1]:null;
     if(exit){
@@ -424,46 +425,24 @@ $('spawn').addEventListener('submit',e=>{
   canvas.focus();
 });
 
+for(const f of levels.values()){
+  f.mapPlan=campusMap(f,middle);
+  if(f.directoryPanel){
+    const inset=document.createElement('canvas');
+    inset.width=650;inset.height=520;
+    const scale=6.5;
+    paintPlan(inset.getContext('2d'),f.mapPlan,{width:650,height:520,scale,x:475,z:175});
+    const texture=new THREE.CanvasTexture(inset);texture.encoding=THREE.sRGBEncoding;
+    f.directoryPanel.material=new THREE.MeshBasicMaterial({map:texture});
+  }
+}
+
 const mini=$('mini'),ctx=mini.getContext('2d'),MW=440,MH=310;
 mini.width=MW;mini.height=MH;
-const mapScale=12.8;
+const mapScale=15;
 function drawMap(){
   const f=levels.get(player.level),x=p=>MW/2+(p-player.x)*mapScale,z=p=>MH/2+(p-player.z)*mapScale;
-  ctx.fillStyle='#211c18';ctx.fillRect(0,0,MW,MH);
-  ctx.save();ctx.translate(MW/2-player.x*mapScale,MH/2-player.z*mapScale);ctx.scale(mapScale,mapScale);
-  const rect=([a,b,c,d])=>ctx.fillRect(a,b,c-a,d-b);
-  const poly=pts=>{ctx.beginPath();for(const [i,p] of pts.entries()){if(i===0)ctx.moveTo(...p);else ctx.lineTo(...p);}ctx.closePath();ctx.fill();};
-  ctx.fillStyle='#dfd2bd';
-  if(f.footprint){for(const boundary of f.footprint)poly(boundary);}
-  else rect([...f.bounds[0],...f.bounds[1]]);
-  for(const ext of f.extensions)rect(ext);
-  ctx.fillStyle='#897f72';
-  for(const b of f.boxes)if(!b.shaft&&b.maxX-b.minX>.78&&b.maxZ-b.minZ>.78)rect([b.minX,b.minZ,b.maxX,b.maxZ]);
-  ctx.strokeStyle='#6b6256';ctx.lineWidth=.15;
-  for(const w of f.walls){ctx.beginPath();ctx.moveTo(...w.a);ctx.lineTo(...w.b);ctx.stroke();}
-  ctx.fillStyle=player.level===3?'#a1a494':'#433d35';rect(middle.atrium);
-  ctx.fillStyle='#615c56';
-  for(const shaft of player.level===6?[middle.cba]:[middle.gsb,middle.cba]){
-    rect(shaft);ctx.strokeStyle='#857b6a';ctx.lineWidth=.052;
-    for(let p=shaft[0]+.2;p<shaft[2];p+=.30){ctx.beginPath();ctx.moveTo(p,shaft[1]+.12);ctx.lineTo(p,shaft[3]-.12);ctx.stroke();}
-  }
-  ctx.restore();
-  ctx.font='600 11px Rubik,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.lineWidth=3;
-  const labels=[];
-  const label=(tag,p,dark=false)=>{
-    const sx=x(p[0]),sz=z(p[1]),width=ctx.measureText(tag).width;
-    if(sx<0||sx>MW||sz<0||sz>MH||labels.some(([a,b,w])=>Math.abs(a-sx)<(w+width)/2+6&&Math.abs(b-sz)<13))return;
-    labels.push([sx,sz,width]);
-    ctx.strokeStyle=dark?'#29241e':'#e8dac1';ctx.fillStyle=dark?'#f0e1ce':'#342b24';
-    ctx.strokeText(tag,sx,sz);ctx.fillText(tag,sx,sz);
-  };
-  label('CBA ATRIUM',[(middle.atrium[0]+middle.atrium[2])/2,(middle.atrium[1]+middle.atrium[3])/2],player.level!==3);
-  for(const [tag,shaft] of [['GSB ESCALATORS',middle.gsb],['CBA ESCALATORS',middle.cba]]){
-    if(tag.startsWith('GSB')&&player.level===6)continue;
-    label(tag,[(shaft[0]+shaft[2])/2,(shaft[1]+shaft[3])/2],true);
-  }
-  for(const r of f.rooms.values())if(/^\d\.\d{3}[a-z]{0,2}$/i.test(r.tag||''))label(r.tag,r.beacon);
+  paintPlan(ctx,f.mapPlan,{width:MW,height:MH,scale:mapScale,x:x(0),z:z(0)});
   if(nav.path.length>1&&!player.ride){
     ctx.strokeStyle='#d76527';ctx.lineWidth=3.2;ctx.beginPath();
     for(const [i,p] of nav.path.entries())i?ctx.lineTo(x(p[0]),z(p[1])):ctx.moveTo(x(p[0]),z(p[1]));
@@ -500,6 +479,7 @@ function step(dt){
 function tick(){
   const dt=Math.min(clock.getDelta(),.043),time=clock.elapsedTime;
   step(dt);updateLights(time);
+  for(const flight of flights)flight.animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
   const lookingDown=insideRect(p,middle.atrium,3.8);
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);

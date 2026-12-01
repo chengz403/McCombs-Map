@@ -39,7 +39,7 @@ function registerLevel(model, level, reference) {
   let x=identity,z=identity;
   if(level!==4) {
     const a=model.atrium,s=model.gsb;
-    const eastAnchor=level===5?[model.cbaDoor[0],reference.cba[2]+4.4]:null;
+    const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
     x=axisAlignment([[a[0],atrium[0]],[a[2],atrium[2]],[s[0],gsb[0]],[s[2],gsb[2]],...(eastAnchor?[eastAnchor]:[])]);
     z=axisAlignment([[s[1],gsb[1]],[s[3],gsb[3]],[a[1],atrium[1]],[a[3],atrium[3]]]);
@@ -141,55 +141,83 @@ function addSign(group,text,x,y,z,angle=0) {
   sign.position.set(x,y,z);sign.rotation.y=angle;group.add(sign);
 }
 
-function addCbaLanding(f,shaft) {
-  const [w,n,e,s]=shaft;
-  if(f.level===4){
-    f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-0.42]);
-    return;
-  }
+function addCbaLanding(f,reference) {
+  const [w,n,e,s]=reference.cba;
+  f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
+  if(f.level===4)return;
+  const {bounds,hammerRight,hammerBack,deskLeft,deskBack,westStudyEntry,objects,boxes,walls,camera,ceiling}=reference.cbaStudy;
+  const [west,north,east,south]=bounds;
   const [doorX,doorZ]=f.toWorld(f.model.cbaDoor);
-  // Bring the shaft into the modeled CBA corridors without replacing adjoining rooms.
-  const east=f.level===5;
-  const sideX=east?f.bounds[1][0]+1.13:doorX+1.37;
-  const landingZ=n-1.4;
-  const entrance=[doorX-.57,doorZ];
-  const turn=[sideX,landingZ],hall=[sideX,doorZ];
-  const bridgeLeft=w-2.9,bridgeRight=Math.max(e+2.8,sideX+1.05);
+  const third=f.level===3;
+  const entryX=third?westStudyEntry:doorX,passageHalf=.70;
+  const entry=[entryX,north+.40],door=[doorX,doorZ];
+  const extendsFrom=third?doorZ-.67:doorZ+.43;
+  const passage=[entryX-passageHalf,extendsFrom,entryX+passageHalf,north+.045];
   const pieces=[
-    [entrance[0],doorZ-1.02,sideX+1.05,doorZ+1.02],
-    [sideX-1.03,doorZ-.18,sideX+1.05,landingZ+1.10],
-    [bridgeLeft,n-2.65,bridgeRight,n],
-    [bridgeLeft,n,w,s+1.2],
-    [e,n,e+2.8,s+1.2]
+    [west,north,east,n],
+    [west,n,w,south],
+    [e,n,east,south],
+    [west,south,hammerRight,hammerBack],
+    [deskLeft,south,east,deskBack],
+    passage,
   ];
-  for(const rect of pieces)floorRect(f,rect);
-  addWall(f,[entrance[0],doorZ-1.02],[sideX+1.05,doorZ-1.02]);
-  addWall(f,[entrance[0],doorZ+1.02],[sideX-1.03,doorZ+1.02]);
-  addWall(f,[sideX+1.05,doorZ-1.02],[sideX+1.05,n]);
-  addWall(f,[sideX-1.03,doorZ+1.02],[sideX-1.03,n-2.65]);
-  addWall(f,[bridgeLeft,n-2.65],[sideX-1.03,n-2.65]);
-  if(sideX+1.05<bridgeRight-.03)addWall(f,[sideX+1.05,n-2.65],[bridgeRight,n-2.65]);
-  for(const [a,b] of [
-    [[bridgeLeft,n-2.65],[bridgeLeft,s+1.2]],
-    [[e+2.8,n],[e+2.8,s+1.2]],
-    [[bridgeLeft,s+1.2],[e+2.8,s+1.2]],
-  ])addWall(f,a,b);
-  f.nodes.push(entrance,hall,turn,[w-1.72,landingZ],[e+1.65,landingZ]);
-  if(east){
-    // The fixed glass panel at the faculty corridor leaves the north half of the bay open.
-    f.nodes.push([.55,13.5],[2.75,15.75],[7.5,16.25],[10,16.5],[doorX+1.1,doorZ+.27]);
-  }else{
-    f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
+  // The third-floor CBA corridor joins from the west. On Level 5 the opening
+  // is directly off the CBA east connector beside the faculty office wing.
+  if(third){
+    pieces.push([doorX-.57,doorZ-.67,entryX+passageHalf,doorZ+.67]);
+    addWall(f,[doorX-.57,doorZ-.67],[entryX+passageHalf,doorZ-.67],f.model.H);
+    addWall(f,[doorX-.57,doorZ+.67],[entryX-passageHalf,doorZ+.67],f.model.H);
   }
-  f.entrances.push({id:'cba-shaft',name:'CBA escalators',pos:turn,look:[(w+e)/2,n+1]});
+  const wallsToBuild=[
+    [[west,north],[entryX-passageHalf,north]],
+    [[entryX+passageHalf,north],[east,north]],
+    [[west,north],[west,hammerBack]],
+    [[west,hammerBack],[hammerRight,hammerBack]],
+    [[hammerRight,hammerBack],[hammerRight,south]],
+    [[hammerRight,south],[deskLeft,south]],
+    [[deskLeft,south],[deskLeft,deskBack]],
+    [[deskLeft,deskBack],[east,deskBack]],
+    [[east,deskBack],[east,south]],
+    [[entryX-passageHalf,third?doorZ+.67:extendsFrom],[entryX-passageHalf,north]],
+    [[entryX+passageHalf,extendsFrom],[entryX+passageHalf,north]],
+  ];
+  for(const [a,b] of wallsToBuild)addWall(f,a,b,f.model.H);
+  f.cbaPartition=[west-.18,doorZ+.90,Infinity,Infinity];
+
+  const shared=objects.clone();
+  const originals=[],copies=[];
+  objects.traverse(o=>originals.push(o));shared.traverse(o=>copies.push(o));
+  f.root.add(shared);
+  const cameraSet=new Set(camera);
+  originals.forEach((o,i)=>{if(cameraSet.has(o))f.cam.push(copies[i]);});
+  shared.getObjectByName('CBA 4.200A plaque')?.parent.remove(shared.getObjectByName('CBA 4.200A plaque'));
+  const directory=shared.getObjectByName('CBA floor directory');
+  if(directory)f.directoryPanel=directory.children[1];
+  f.boxes.push(...boxes);f.walls.push(...walls.map(({ax,az,bx,bz,h})=>({a:[ax,az],b:[bx,bz],h})));
+  const h=f.model.H;
   for(const [a,b,c,d] of pieces){
-    box3(f.root,c-a,.11,d-b,(a+c)/2,2.90,(b+d)/2,plaster);
-    box3(f.root,1.22,.035,.50,(a+c)/2,2.82,(b+d)/2,lightPanelMat);
-    f.lightSpots.push({pos:[(a+c)/2,f.y+2.63,(b+d)/2],color:new THREE.Color(0xffebd5),intensity:.64,range:9});
+    const shape=new THREE.PlaneGeometry(c-a,d-b);
+    const floor=new THREE.Mesh(shape,reference.floor.material);
+    // Both floors share the same terrazzo repeat as the adjoining corridor.
+    const uv=shape.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(c-a)+a,uv.getY(i)*(d-b)-d);
+    floor.position.set((a+c)/2,.008,(b+d)/2);floor.rotation.x=-Math.PI/2;f.root.add(floor);
+    f.extensions.push([a,b,c,d]);
+    const roof=new THREE.Mesh(shape,ceiling);
+    roof.position.set((a+c)/2,h-.027,(b+d)/2);roof.rotation.x=Math.PI/2;f.root.add(roof);
   }
-  addSign(f.root,'CBA ESCALATORS',sideX,2.39,landingZ-.88);
-  f.zoneAtOriginal=f.zoneAt;
-  f.zoneAt=p=>insideRect(p,[w-3.1,n-2.8,e+3,s+1.3])?'CBA escalators':f.zoneAtOriginal(p);
+  const studs=[...Array.from({length:5},(_,i)=>[w-.7+(e-w+1.4)*i/4,north+1.1]),[entryX,north-.75],[w-1.3,n+1.2],[e+1.5,n+1.2]];
+  for(const [x,z] of studs){
+    box3(f.root,1.22,.026,.57,x,h-.054,z,lightPanelMat);
+    f.lightSpots.push({pos:[x,f.y+h-.29,z],color:new THREE.Color(0xffebd5),intensity:.70,range:9});
+  }
+  f.nodes.push(door,[entryX,doorZ],entry,[entryX,north+3.2],[entryX,n-3.4],[w-.95,n-3.4],[e+.86,n-3.4]);
+  if(third)f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
+  const landing=[w-1.07,n-1.56];
+  f.entrances.push({id:'cba-shaft',name:'CBA study area and escalators',pos:landing,look:[(w+e)/2,n+1]});
+  f.rooms.set('cbaesc',{level:f.level,name:'CBA escalators',full:'CBA study area',dest:landing,beacon:landing,say:'The CBA escalators are'});
+  const zoneAt=f.zoneAt;
+  f.zoneAt=p=>pieces.slice(0,5).some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
 }
 
 function buildOverlook(atrium,cba) {
@@ -332,39 +360,15 @@ function buildFlights(scene,shafts,levels){
           {level:upperWest?bottom:top,x:e,side:1},
         ];
         const upLane=lane!==(top%2===0?0:1);
-        const flight={name:shaft.name,z,w,e,endpoints,upLane};
+        const flight={name:shaft.name,z,w,e,endpoints};
         for(const end of endpoints)end.approach=[end.x+end.side*1.33,z];
         flights.push(flight);
         const group=new THREE.Group();
         group.name=shaft.name+' '+bottom+'–'+top+' '+(upLane?'up':'down');
         scene.add(group);
-        for(const end of endpoints){
-          const other=endpoints.find(candidate=>candidate!==end);
-          const goesUp=other.level>end.level;
-          if(goesUp!==upLane)continue;
-          addSign(group,`${shaft.name}  ·  ${goesUp?'UP':'DOWN'} TO LEVEL ${other.level}`,
-            end.x+end.side*.57,elevation(end.level)+2.57,z,end.side*Math.PI/2);
-        }
         const y0=elevation(endpoints[0].level),y1=elevation(endpoints[1].level);
-        const steps=Math.round((e-w)/.34),span=(e-w)/steps,height=STORY/steps;
-        for(let i=0;i<steps;i++){
-          const x=w+span*(i+.5),y=y0+(y1-y0)*(i+.5)/steps;
-          box3(group,span+.005,height+.05,1.03,x,y-(height+.05)/2,z,darkSteel);
-          box3(group,.025,.012,.97,x+span*.41,y+.007,z,yellow);
-        }
-        const slope=Math.atan2(y1-y0,e-w),len=Math.hypot(e-w,y1-y0);
-        const center=(y0+y1)/2;
-        const body=box3(group,len,.52,1.18,(w+e)/2,center-.32,z,metal);body.rotation.z=slope;
-        for(const side of [-1,1]){
-          const guard=box3(group,len,.84,.036,(w+e)/2,center+.49,z+side*.57,glass);guard.rotation.z=slope;
-          const rail=box3(group,len,.073,.082,(w+e)/2,center+.96,z+side*.59,trim);rail.rotation.z=slope;
-          for(const end of endpoints){
-            const y=elevation(end.level);
-            box3(group,1.1,.055,1.07,end.x+end.side*.55,y+.014,z,metal);
-            box3(group,1.1,.84,.045,end.x+end.side*.55,y+.46,z+side*.59,glass);
-            box3(group,1.1,.065,.085,end.x+end.side*.55,y+.9,z+side*.59,trim);
-          }
-        }
+        const ascending=Math.sign(y1-y0);
+        fitEscalator(group,flight,y0,y1,upLane?ascending:-ascending);
       }
     }
     for(let level=3;level<=shaft.top;level++){
@@ -385,6 +389,89 @@ function buildFlights(scene,shafts,levels){
   return flights;
 }
 
+// Ease the treads into level comb plates at each end. The belt animates separately
+// from the walking surface so stopping on a flight leaves the player in place.
+function fitEscalator(group,flight,y0,y1,beltDirection){
+  const {w,e,z,endpoints}=flight,run=e-w,transition=.92;
+  const pitch=run/Math.round(run/.34);
+  flight.heightAt=x=>{
+    const d=THREE.MathUtils.clamp(x-w,0,run);
+    let distance=d-transition/2;
+    if(d<transition)distance=d*d/(2*transition);
+    else if(d>run-transition)distance=run-transition-(run-d)**2/(2*transition);
+    return y0+(y1-y0)*distance/(run-transition);
+  };
+  const grooves=document.createElement('canvas');grooves.width=128;grooves.height=128;
+  const ink=grooves.getContext('2d');
+  ink.fillStyle='#323536';ink.fillRect(0,0,128,128);
+  for(let x=0;x<128;x+=4){
+    ink.fillStyle='#171a1b';ink.fillRect(x,0,2,128);
+    ink.fillStyle='#636869';ink.fillRect(x+2,0,1,128);
+  }
+  const ribbed=new THREE.CanvasTexture(grooves);ribbed.encoding=THREE.sRGBEncoding;
+  const tread=material(0x878e8f,{map:ribbed,metalness:.31,roughness:.58});
+  const stepGeometry=new THREE.BoxGeometry(1,1,1.01);
+  stepGeometry.rotateY(Math.PI/2);
+  // Orient the grooves along the flight while retaining a one-meter mesh for instancing.
+  stepGeometry.scale(1/1.01,1,1.01);
+  const treadCount=Math.round(run/pitch)+1;
+  const belt=new THREE.InstancedMesh(stepGeometry,tread,treadCount);
+  belt.name='Moving escalator treads';belt.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const edges=new THREE.InstancedMesh(new THREE.BoxGeometry(.024,.009,.99),yellow,treadCount);
+  edges.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  belt.frustumCulled=edges.frustumCulled=false;
+  group.add(belt,edges);
+  const pose=new THREE.Object3D();
+  flight.animate=time=>{
+    const phase=((beltDirection*time*.88%pitch)+pitch)%pitch;
+    for(let i=0;i<treadCount;i++){
+      const start=w+(i-1)*pitch+phase;
+      const a=Math.max(w,start),b=Math.min(e,start+pitch),width=Math.max(.001,b-a);
+      const center=(a+b)/2,top=flight.heightAt(center);
+      const height=Math.abs(flight.heightAt(b)-flight.heightAt(a))+.046;
+      pose.position.set(center,top-height/2,z);pose.scale.set(width,height,1);pose.updateMatrix();
+      belt.setMatrixAt(i,pose.matrix);
+      pose.position.set(Math.sign(y1-y0)>0?b-.013:a+.013,top+.003,z);
+      pose.scale.set(Math.min(1,width/.03),1,1);pose.updateMatrix();edges.setMatrixAt(i,pose.matrix);
+    }
+    belt.instanceMatrix.needsUpdate=edges.instanceMatrix.needsUpdate=true;
+  };
+  flight.animate(0);
+  const rubber=material(0x181a1a,{roughness:.54});
+  const cba=flight.name==='CBA';
+  const skirt=cba?darkSteel:glass;
+  const xs=[w-1.02,w-.93,w-.74,w-.40,w,...Array.from({length:27},(_,i)=>w+run*(i+1)/28),e,e+.4,e+.74,e+.93,e+1.02];
+  const railHeight=x=>.88-.57*THREE.MathUtils.smoothstep(Math.max(w-x,x-e,0),.54,1.03);
+  const pane=(side,offset,lower,upper,mat)=>{
+    const vertices=[];
+    const pt=(x,edge)=>[x,flight.heightAt(x)+edge(x),z+side*offset];
+    for(let i=1;i<xs.length;i++){
+      const a=xs[i-1],b=xs[i];
+      vertices.push(...pt(a,lower),...pt(b,lower),...pt(b,upper),...pt(a,lower),...pt(b,upper),...pt(a,upper));
+    }
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geometry.computeVertexNormals();group.add(new THREE.Mesh(geometry,mat));
+  };
+  const doubleSided=mat=>{const copy=mat.clone();copy.side=THREE.DoubleSide;return copy;};
+  const sideTrim=doubleSided(metal),sideSkirt=doubleSided(skirt),underbody=doubleSided(darkSteel);
+  for(const side of [-1,1]){
+    pane(side,.560,x=>x<w||x>e?-.035:-.44,()=>.075,underbody);
+    pane(side,.575,()=>.052,x=>railHeight(x)-.032,sideSkirt);
+    pane(side,.590,x=>railHeight(x)-.087,x=>railHeight(x),sideTrim);
+    pane(side,.521,()=>.02,()=>.095,sideTrim);
+    const curve=new THREE.CatmullRomCurve3(xs.map(x=>new THREE.Vector3(x,flight.heightAt(x)+railHeight(x),z+side*.583)),false,'centripetal');
+    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.045,8,false),rubber));
+  }
+  const center=(y0+y1)/2;
+  const chassis=box3(group,Math.hypot(run,STORY)-.85,.22,1.07,(w+e)/2,center-.45,z,darkSteel);
+  chassis.rotation.z=Math.atan2(y1-y0,run);
+  for(const end of endpoints){
+    const y=elevation(end.level);
+    box3(group,1.1,.045,1.13,end.x+end.side*.55,y+.001,z,metal);
+    box3(group,.045,.014,1.01,end.x+end.side*.035,y+.022,z,yellow);
+  }
+}
+
 // Consolidate repeated opaque detail into material batches inside local tiles.
 // Animated meshes, camera blockers and transparent glazing retain their original mesh.
 function batchArchitecture(root, blockers=[]) {
@@ -392,7 +479,7 @@ function batchArchitecture(root, blockers=[]) {
   const keep=new Set(blockers), batches=new Map(),worldToLocal=root.matrixWorld.clone().invert();
   const position=new THREE.Vector3();
   root.traverse(mesh=>{
-    if(!mesh.isMesh||keep.has(mesh)||!mesh.geometry.attributes.uv||mesh.geometry.attributes.color)return;
+    if(!mesh.isMesh||mesh.isInstancedMesh||keep.has(mesh)||!mesh.geometry.attributes.uv||mesh.geometry.attributes.color)return;
     let mat=mesh.material;
     if(Array.isArray(mat)){
       if(!mat.every(m=>m===mat[0]))return;

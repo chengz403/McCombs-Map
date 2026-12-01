@@ -1,6 +1,6 @@
 # McCombs Map
 
-Walk through GSB and CBA Levels 3, 4 and 5 in one 3D game. Both escalator banks connect the floors. The CBA escalators also reach the Level 6 atrium overlook. Step between the escalator handrails to ride to the next floor. The minimap follows you and switches floors during the ride.
+Walk through GSB and CBA Levels 3, 4 and 5 in one 3D game. Both escalator banks connect the floors. The CBA escalators also reach the Level 6 atrium overlook. Use your movement controls to walk across the animated treads. The minimap follows you and switches floors on the slope.
 
 ## Play
 
@@ -22,6 +22,7 @@ The campus uses the detailed Level 3 model from `third-floor`, the Level 4 model
 
 - `models/level3.js`, `models/level4.js`, and `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
 - `campus-layout.js` aligns the floors and builds the shared atrium, escalators, and Level 6 overlook.
+- `campus-map.js` draws each floor from its room outlines and positions the room numbers inside them.
 - `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.
 
 Run `python3 build-campus.py` after an edit to regenerate the downloadable `index.html`.

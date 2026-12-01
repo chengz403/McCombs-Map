@@ -183,11 +183,14 @@ const M={
 
 // ---------- floor (escalator opening cut out), carpet, ceiling ----------
 function rectPath(p,a,b,c,d){p.moveTo(X(a),-Z(b));p.lineTo(X(c),-Z(b));p.lineTo(X(c),-Z(d));p.lineTo(X(a),-Z(d));p.lineTo(X(a),-Z(b))}
-const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
-{const p=new THREE.Path();rectPath(p,...PIT);shape.holes.push(p)}
-{const p=new THREE.Path();rectPath(p,546,1045,893,1428);shape.holes.push(p)}
-const ceilingShape=new THREE.Shape();rectPath(ceilingShape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
-{const p=new THREE.Path();rectPath(p,546,1045,893,1428);ceilingShape.holes.push(p)}
+function levelShell(holes){
+ const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
+ for(const bounds of holes){const path=new THREE.Path();rectPath(path,...bounds);shape.holes.push(path)}
+ return shape;
+}
+const atriumOpening=[546,1045,893,1428];
+const shape=levelShell([PIT,atriumOpening]);
+const ceilingShape=levelShell([atriumOpening]);
 let ceiling;
 const fg=new THREE.ShapeGeometry(shape);fg.rotateX(-Math.PI/2);
 const floor=new THREE.Mesh(fg,M.floor);scene.add(floor);
@@ -217,7 +220,8 @@ box(C142.west+C142.insideWidth,648,C142.roomEast,C142.partition,0,H,M.wall);   /
 box(1161,CLASSROOM_BEND.southHall[1],1163,513,0,H,M.wall);
 // East of the GSB east corridor: the faculty-office wings. Two blue-carpeted corridors (5.126 at y 831-859, 5.124 at y 925-953) run east from glass doors; the rest is solid for now.
 // (the 5.124 corridor sits at y 1005-1033, level with the CBA corridor, as on the plan; its glass door is at the east end of that corridor)
-box(1330,736.1,1560,831,0,H,M.wall);box(1542,620,1560,736.1,0,H,M.wall);box(1330,859,1560,1005,0,H,M.wall);box(1330,1033,1560,1150,0,H,M.wall);box(1540,831,1560,859,0,H,M.wall);
+box(1330,736.1,1560,831,0,H,M.wall);box(1542,620,1560,736.1,0,H,M.wall);box(1330,859,1560,1005,0,H,M.wall);box(1330,1033,1560,1091,0,H,M.wall);
+box(1540,831,1560,859,0,H,M.wall);box(1540,1005,1560,1033,0,H,M.wall);
 box(640,C142.front,WEST_CORRIDOR_WALL,WEST_CONNECTOR.start,0,H,M.wall).name='west-corridor-offices'; // rooms 5.102–5.112
 // ---- the GSB west corridor now continues south through a connector into the CBA corridor ----
 // (CBA sheet is rotated 180 degrees against the GSB sheet and drawn at ~0.045 m per CBA px; positions below are converted into this model's plan px)
@@ -234,8 +238,8 @@ box(SOUTH_LANDING.glass,1045,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,H,M.wall);
 // The stair doors and the south gallery share one back wall across the turn.
 box(SOUTH_LANDING.glass,SOUTH_LANDING.south,SOUTH_LANDING.office,1540,0,H,M.wall).name='south-landing-back-wall';
 // T junction at the west end: the corridor we walk keeps going straight (west, capped for now), and the north hallway (x 1063-1117) branches off.
-box(PHD_LOUNGE.front,PHD_LOUNGE.end,1298,1540,0,H,M.wall);
-box(PHD_LOUNGE.back,PHD_LOUNGE.start,1298,PHD_LOUNGE.end,0,H,M.wall);
+box(PHD_LOUNGE.front,PHD_LOUNGE.end,1267,1540,0,H,M.wall);
+box(PHD_LOUNGE.back,PHD_LOUNGE.start,1267,PHD_LOUNGE.end,0,H,M.wall);
 box(PHD_LOUNGE.front,PHD_LOUNGE.start,PHD_LOUNGE.back,PHD_LOUNGE.start+2,0,H,M.wall);
 // the straight corridor continues to x 1262-1330, turns north there and becomes the GSB east corridor (the second CBA arrow on the GSB sheet)
 box(WEST_CONNECTOR.east,ELEVATOR_BANK_START,875,WEST_CONNECTOR.start,0,H,M.bronze); // elevator bank and stairwell
@@ -1129,7 +1133,7 @@ function upholsteryMesh(w,h,d,r,mat){
   cl.fillStyle='#e0d6c2';cl.strokeStyle='#938675';cl.lineWidth=1.1;
   cl.beginPath();cl.ellipse(sx+5,sy+6,4.4,5.0,-.22,0,Math.PI*2);cl.fill();cl.stroke();
  }
- const jacquard=std({map:tex(cl,true),color:0xdfcfbb,roughness:1}),soft=std({color:0xd1c9b5,roughness:.9});
+ const jacquard=std({map:tex(cl.canvas,true),color:0xdfcfbb,roughness:1}),soft=std({color:0xd1c9b5,roughness:.9});
  function armchair(mx,my,angle,w,patterned=false){
   const g=new THREE.Group();g.name=w>1?'phd-loveseat':'phd-lounge-armchair';
   g.position.set(X(mx),0,Z(my));g.rotation.y=angle;
@@ -3872,8 +3876,11 @@ const ENTRANCES=[
  {id:'west',name:'West corridor · rooms 5.102–5.112',pos:[WEST_CORRIDOR_CENTER,900],look:[WEST_CORRIDOR_CENTER,770]},
   {id:'east',name:'East corridor · doors to CBA',pos:[1296,935-14],look:[1296,800]},
 ];
-return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,ROOM_DB,NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,
+return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,ROOM_DB,NODES,ENTRANCES,
+  mapPlan:level5Plan(p=>[X(p[0]),Z(p[1])],{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
+    gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Point,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),
+  floor,floorShape:levelShell([PIT,atriumOpening]),ceiling,ceilingShape:levelShell([atriumOpening]),
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
   atrium:[X(546),Z(1045),X(893),Z(1428)],gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
-  cbaDoor:[X(1540),Z(1019)]};
+  eastAnchor:X(1540),cbaDoor:[X(1316),Z(1019)]};
 }
