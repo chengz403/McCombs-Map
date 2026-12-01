@@ -56,6 +56,8 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hi
 .route-sub{font-size:12px;color:var(--muted)}
 .route-dist{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:15px;white-space:nowrap}
 .route-step{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.3}
+.route-actions{flex-wrap:wrap}
+.route-actions .btn{padding:7px 12px}
 .turn{width:36px;height:36px;border-radius:9px;background:rgba(232,112,42,.18);display:grid;place-items:center;flex:none}
 .turn svg{width:22px;height:22px;transition:transform .15s linear}
 @media (prefers-reduced-motion:reduce){.turn svg{transition:none}}
@@ -102,7 +104,10 @@ kbd{font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--ink);b
     <div class="route" id="route" hidden>
       <div class="route-head"><div><div class="route-dest" id="rdest">MPA Program Office</div><div class="route-sub" id="rsub">GSB 4.112CA</div></div><span class="route-dist" id="rdist">0 m</span></div>
       <div class="route-step"><span class="turn"><svg viewBox="0 0 24 24" id="rarrow" aria-hidden="true"><path id="rpath" d="M12 3l7 8h-4.5v10h-5V11H5z" fill="#e8702a"/></svg></span><span id="rstep" aria-live="polite">Follow the arrows on the floor</span></div>
-      <button class="btn ghost" type="button" id="rcancel">End directions</button>
+      <div class="finder-row route-actions">
+        <button class="btn" type="button" id="auto-walk">Auto-walk</button>
+        <button class="btn ghost" type="button" id="rcancel">End directions</button>
+      </div>
     </div>
   </form>
   <form class="finder" id="spawn" autocomplete="off">
@@ -112,6 +117,6 @@ kbd{font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--ink);b
 </div>
 <div class="flash" id="flash"></div>
 <div class="mini-wrap"><canvas id="mini" aria-label="Floor map with your position"></canvas><div class="mini-cap"><span id="map-floor">Level 4</span><b>● You</b></div></div>
-<div class="hint" id="hint"><span><kbd>WASD</kbd>move</span><span><kbd>Drag</kbd>look</span><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>Scroll</kbd>zoom</span></div>
+<div class="hint" id="hint"><span><kbd>WASD</kbd>move</span><span><kbd>Right-drag</kbd>look</span><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>Scroll</kbd>zoom into first person</span></div>
 <div id="stick" class="stick" hidden><div class="knob" id="knob"></div></div>
 <button id="jump" class="jump" type="button" hidden>Jump</button>

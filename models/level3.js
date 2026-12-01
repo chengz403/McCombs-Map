@@ -1,5 +1,5 @@
 // Level 3 architecture and room directory. The campus runtime owns input and rendering.
-async function buildLevel3(ANISO) {
+async function buildLevel3(ANISO,characterScale=1) {
 const scene=new THREE.Group();
 const S=0.05, H=3.3;
 const X=m=>(m-1000)*S, Z=m=>(m-1100)*S;
@@ -1031,7 +1031,8 @@ SEATS.push(...tableO(551,1528,0x9c5a3c,[Math.PI/2,-Math.PI/2],0xd9902f));
 function faceTex(skin){const [c,x]=cvs(64,64);x.fillStyle=skin;x.fillRect(0,0,64,64);x.fillStyle='#1b1410';x.fillRect(18,24,7,10);x.fillRect(39,24,7,10);
   x.strokeStyle='#1b1410';x.lineWidth=3;x.beginPath();x.arc(32,38,9,.25*Math.PI,.75*Math.PI);x.stroke();return tex(c)}
 function avatar(c){
-  const g=new THREE.Group();const mat=col=>std({color:col,roughness:.75});
+  const g=new THREE.Group();g.scale.setScalar(.9*characterScale);
+  const mat=col=>std({color:col,roughness:.75});
   const B=(w,h,d,m,x,y,z,parent)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(parent||g).add(o);return o};
   B(.62,.72,.34,mat(c.shirt),0,1.16,0);
   const sk=mat(c.skin);const fm=new THREE.MeshStandardMaterial({map:faceTex(c.skinHex),roughness:.8});
@@ -1044,13 +1045,16 @@ function avatar(c){
   if(c.pack){B(.5,.6,.22,mat(c.pack),0,1.18,-.28);if(c.bottle){const b=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.3,12),mat(c.bottle));b.position.set(.3,1.02,-.28);g.add(b)}}
   const [sc,sx]=cvs(64,64);const rg=sx.createRadialGradient(32,32,2,32,32,30);rg.addColorStop(0,'rgba(0,0,0,.45)');rg.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=rg;sx.fillRect(0,0,64,64);
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;
+  sh.scale.setScalar(characterScale);
   g.userData.dyn=sh.userData.dyn=true;scene.add(g);scene.add(sh);
   return Object.assign(parts,{g,sh});
 }
 
 const sitter=avatar({shirt:0xf1efea,skin:0x9c6a48,skinHex:'#9c6a48',hair:0x18110d,pants:0x4a4440,shoes:0x8a8f96});
 const [SX,SZ]=W_(1165.5,904);
-sitter.g.position.set(SX,-.29,SZ);sitter.g.rotation.y=-Math.PI/2;sitter.g.scale.setScalar(.9);
+// Keep the seated characters' hips at chair height as their bodies scale.
+const seatOffset=-.29+.8*.9*(1-characterScale);
+sitter.g.position.set(SX,seatOffset,SZ);sitter.g.rotation.y=-Math.PI/2;
 sitter.legL.rotation.x=sitter.legR.rotation.x=-Math.PI/2;sitter.armL.rotation.x=sitter.armR.rotation.x=-1.0;sitter.head.rotation.x=.35;
 sitter.sh.position.set(SX,.02,SZ);
 {const ph=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.2),M.black);ph.position.set(0,1.05,.5);sitter.g.add(ph);
@@ -1058,14 +1062,14 @@ sitter.sh.position.set(SX,.02,SZ);
 
 // help desk staff behind the counter
 const staff=avatar({shirt:0x2f3a4a,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111,pants:0x3d3a36,shoes:0x222222,pack:0x8a6a3a});
-{const [x_,z_]=W_(1150,575);staff.g.position.set(x_,0,z_);staff.g.rotation.y=-Math.PI/4;staff.g.scale.setScalar(.9);staff.sh.position.set(x_,.015,z_);staff.armL.rotation.x=staff.armR.rotation.x=-.5}
+{const [x_,z_]=W_(1150,575);staff.g.position.set(x_,0,z_);staff.g.rotation.y=-Math.PI/4;staff.sh.position.set(x_,.015,z_);staff.armL.rotation.x=staff.armR.rotation.x=-.5}
 // students sitting around the CBA lounge and atrium
 {const looks=[[0x2f4a7a,0xd2a07e,'#d2a07e',0x2a1a12,0x2f3542],[0xd8b38a,0x8d5a3b,'#8d5a3b',0x111111,0x3d3a36],[0x7a1f1f,0xe0b090,'#e0b090',0x5a3b24,0x23272e],[0x9aa6b0,0xa8714c,'#a8714c',0x1b120c,0x1f2430],[0xe8e2d6,0x6b4630,'#6b4630',0x111111,0x55504a],[0x3a6b4a,0xd9b49a,'#d9b49a',0x7a3b1c,0x2b2e33]];
  const pick=[3,11,20,27,40,52,63,77,90,101,118,131];
  pick.forEach((si,i)=>{const sp=SEATS[si%SEATS.length];if(!sp)return;const L=looks[i%looks.length];
    const a=avatar({shirt:L[0],skin:L[1],skinHex:L[2],hair:L[3],curly:i%3===0,pants:L[4],shoes:0xeeeeee,pack:i%2?0x222222:undefined});
-   a.g.position.set(sp[0],-.29,sp[1]);a.g.rotation.y=sp[2];a.g.scale.setScalar(.9);a.legL.rotation.x=a.legR.rotation.x=-Math.PI/2;a.armL.rotation.x=a.armR.rotation.x=-1.1;a.head.rotation.x=.25;a.sh.position.set(sp[0],.02,sp[1]);a.g.userData.dyn=a.sh.userData.dyn=false})
- const st=avatar({shirt:0x1d1d1f,skin:0xc89070,skinHex:'#c89070',hair:0x1b120c,pants:0x22252a,shoes:0x222222});const [kx,kz]=W_(622,1432);st.g.position.set(kx,0,kz);st.g.rotation.y=Math.PI;st.g.scale.setScalar(.9);st.sh.position.set(kx,.015,kz);st.armL.rotation.x=st.armR.rotation.x=-.6;st.g.userData.dyn=st.sh.userData.dyn=false;}
+   a.g.position.set(sp[0],seatOffset,sp[1]);a.g.rotation.y=sp[2];a.legL.rotation.x=a.legR.rotation.x=-Math.PI/2;a.armL.rotation.x=a.armR.rotation.x=-1.1;a.head.rotation.x=.25;a.sh.position.set(sp[0],.02,sp[1]);a.g.userData.dyn=a.sh.userData.dyn=false})
+ const st=avatar({shirt:0x1d1d1f,skin:0xc89070,skinHex:'#c89070',hair:0x1b120c,pants:0x22252a,shoes:0x222222});const [kx,kz]=W_(622,1432);st.g.position.set(kx,0,kz);st.g.rotation.y=Math.PI;st.sh.position.set(kx,.015,kz);st.armL.rotation.x=st.armR.rotation.x=-.6;st.g.userData.dyn=st.sh.userData.dyn=false;}
 
 // ---------- CBA east corridor, Schwab lab end, escalator hall (photos 30-38) ----------
 {const steel=(()=>{const [c,x]=cvs(256,512);const g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'#8e9296');g.addColorStop(.5,'#c7cbce');g.addColorStop(1,'#8a8e92');x.fillStyle=g;x.fillRect(0,0,256,512);

@@ -1,6 +1,7 @@
 (async function runCampus(){
 'use strict';
 const $=id=>document.getElementById(id);
+const CHARACTER_SCALE=.85;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));
@@ -16,7 +17,7 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,105);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);
 const middle=await buildLevel4(ANISO);
-const models=await Promise.all([buildLevel3(ANISO),buildLevel5(ANISO)]);
+const models=await Promise.all([buildLevel3(ANISO,CHARACTER_SCALE),buildLevel5(ANISO)]);
 const levels=new Map([[3,registerLevel(models[0],3,middle)],[4,registerLevel(middle,4,middle)],[5,registerLevel(models[1],5,middle)]]);
 levels.set(6,buildOverlook(middle.atrium,middle.cba));
 for(const f of levels.values())scene.add(f.root);
@@ -53,7 +54,7 @@ function updateLights(time){
   });
 }
 
-const RADIUS=.29;
+const RADIUS=.29*CHARACTER_SCALE;
 function polygonContains([x,z],poly){
   let inside=false;
   for(let i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -112,26 +113,48 @@ const initial=levels.get(4).entrances[0];
 const player={x:initial.pos[0],y:0,z:initial.pos[1],level:4,jump:0,vy:0,ride:null,phase:0,amp:0,face:0};
 const avatar=middle.makeAvatar({shirt:0xd8ccb0,skin:0xa8714c,skinHex:'#a8714c',hair:0x231812,curly:true,pants:0x6c7178,shoes:0xf2f0ea,pack:0x151515,bottle:0x2f6f7e});
 avatar.g.name='Playable student';
-avatar.g.scale.setScalar(.92);scene.add(avatar.g,avatar.sh);
+avatar.g.scale.setScalar(.92*CHARACTER_SCALE);avatar.sh.scale.setScalar(CHARACTER_SCALE);
+scene.add(avatar.g,avatar.sh);
+const orbitHeight=1.48*CHARACTER_SCALE,eyeHeight=(avatar.head.position.y+.04)*avatar.g.scale.y;
+const minOrbitDistance=1.4;
+let firstPerson=false;
 let yaw=Math.atan2(initial.pos[0]-initial.look[0],initial.pos[1]-initial.look[1]),pitch=.27,distance=5.2,camDist=5.2;
 const keys={};
 addEventListener('keydown',event=>{
   if(event.target.matches?.('input,select,button'))return;
+  if(event.code==='KeyT'){
+    if(!event.repeat)toggleAutoWalk();
+    return;
+  }
   keys[event.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
 });
 addEventListener('keyup',event=>{keys[event.code]=false;});
 addEventListener('blur',()=>{for(const key in keys)keys[key]=false;});
 let drag=null;
-canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);canvas.focus();});
+canvas.addEventListener('pointerdown',e=>{
+  if(drag || (e.pointerType==='mouse' && e.button!==2))return;
+  e.preventDefault();
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  canvas.setPointerCapture(e.pointerId);canvas.focus();
+});
 canvas.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return;
   yaw-=(e.clientX-drag.x)*.006;
   pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.004,-.50,1.12);
   drag.x=e.clientX;drag.y=e.clientY;
 });
-for(const name of ['pointerup','pointercancel'])canvas.addEventListener(name,()=>{drag=null;});
-canvas.addEventListener('wheel',e=>{e.preventDefault();distance=THREE.MathUtils.clamp(distance*(1+e.deltaY*.0012),1.65,8);},{passive:false});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{
+  if(drag?.id===e.pointerId)drag=null;
+});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+  const zoom=distance*Math.exp(delta*.0018);
+  firstPerson=zoom<minOrbitDistance;
+  distance=THREE.MathUtils.clamp(zoom,minOrbitDistance,8);
+},{passive:false});
 const joy={x:0,y:0,id:null};
 let jumpQueued=false;
 const stick=$('stick'),knob=$('knob');
@@ -219,7 +242,8 @@ for(const f of levels.values()){
     const ends=corridors.filter(p=>meters(p,a)>3 && meters(p,a)<15 && f.los(a,p,.43));
     const b=ends[Math.floor(ends.length*.65)];
     if(!b)continue;
-    const av=middle.makeAvatar(wardrobe[i]);av.g.scale.setScalar(.89+i*.015);
+    const av=middle.makeAvatar(wardrobe[i]);
+    av.g.scale.setScalar((.89+i*.015)*CHARACTER_SCALE);av.sh.scale.setScalar(CHARACTER_SCALE);
     av.g.name='Campus student';
     f.root.add(av.g,av.sh);
     walkers.push({level:f.level,a,b,av,t:.15+i*.3,direction:i%2?1:-1,phase:i,speed:1.12+i*.17});
@@ -284,7 +308,7 @@ function pathBetween(startLevel,start,goalLevel,goal,sameFloorOnly=false){
   return [];
 }
 
-const nav={room:null,goal:null,portal:null,arrived:false,path:[],heading:null,angle:0};
+const nav={room:null,goal:null,portal:null,arrived:false,path:[],heading:null,angle:0,autoWalking:false};
 const guide=createRouteGuide(
   (a,b)=>pathBetween(player.level,a,player.level,b,true).map(n=>n.p),
   (a,b)=>levels.get(player.level).los(a,b,.26),
@@ -331,15 +355,32 @@ const markers=Array.from({length:110},()=>{
 });
 const beacon=new THREE.Mesh(new THREE.RingGeometry(.42,.56,32),new THREE.MeshBasicMaterial({color:0xff852f,side:THREE.DoubleSide,toneMapped:false}));
 beacon.rotation.x=-Math.PI/2;beacon.visible=false;scene.add(beacon);
+const autoWalkButton=$('auto-walk');
+let walkWaypoints=[];
+function setAutoWalk(enabled){
+  if(nav.autoWalking===enabled)return;
+  nav.autoWalking=enabled;
+  autoWalkButton.textContent=enabled?'Stop walking':'Auto-walk';
+}
+function toggleAutoWalk(){
+  if(!nav.room||nav.arrived)return;
+  setAutoWalk(!nav.autoWalking);
+  if(nav.autoWalking)planNavigation();
+  canvas.focus();
+}
+autoWalkButton.addEventListener('click',toggleAutoWalk);
 function navigate(room){
+  setAutoWalk(false);
   nav.room=room;nav.arrived=false;
   $('rdest').textContent=room.name;
   $('rsub').textContent=room.full||'Level '+room.level;
-  $('route').hidden=false;$('rcancel').textContent='End directions';
+  $('route').hidden=false;
   showMessage('');input.blur();canvas.focus();planNavigation();
 }
 function planNavigation(){
   guide.reset();nav.path=[];nav.portal=null;nav.goal=null;nav.arrived=false;nav.heading=null;nav.angle=0;
+  walkWaypoints=[];
+  autoWalkButton.hidden=false;$('rcancel').textContent='End directions';
   $('rpath').setAttribute('d',arrowPath);$('rarrow').style.transform='none';
   if(player.ride)return;
   const path=pathBetween(player.level,[player.x,player.z],nav.room.level,nav.room.dest);
@@ -348,14 +389,21 @@ function planNavigation(){
     nav.portal=path[step-1];
     nav.goal=nav.portal.p;
   }else if(player.level===nav.room.level)nav.goal=nav.room.dest;
+  if(nav.autoWalking)walkWaypoints=(step>0?path.slice(1,step):path.slice(1)).map(node=>node.p);
 }
 $('rcancel').addEventListener('click',()=>{
+  setAutoWalk(false);
   nav.room=null;nav.path=[];$('route').hidden=true;beacon.visible=false;canvas.focus();
 });
 let lastRouteRetry=0;
 function setCue(text,dist){
   if($('rstep').textContent!==text)$('rstep').textContent=text;
   if($('rdist').textContent!==dist)$('rdist').textContent=dist;
+}
+function routeUnavailable(){
+  setAutoWalk(false);
+  beacon.visible=false;
+  setCue('Move into the hallway to find a route','—');
 }
 function drawGuide(time){
   markers.forEach(m=>{m.visible=false;});
@@ -369,17 +417,18 @@ function drawGuide(time){
   if(nav.arrived)return;
   if(!nav.goal){
     if(time-lastRouteRetry>1){lastRouteRetry=time;planNavigation();}
-    if(!nav.goal){beacon.visible=false;setCue('Move into the hallway to find a route','—');return;}
+    if(!nav.goal){routeUnavailable();return;}
   }
   const f=levels.get(player.level),p=[player.x,player.z],range=meters(p,nav.goal);
   if(!nav.portal&&range<1.15&&f.los(p,nav.goal,.24)){
     nav.arrived=true;nav.path=[];
+    setAutoWalk(false);autoWalkButton.hidden=true;
     $('rpath').setAttribute('d',checkPath);$('rarrow').style.transform='none';$('rcancel').textContent='Done';
     setCue(`You’ve arrived at ${nav.room.name}.`,'Here');return;
   }
   const next=guide.update(p,nav.goal,time);
   nav.path=next?.path||[];
-  if(!next){beacon.visible=false;setCue('Move into the hallway to find a route','—');return;}
+  if(!next){routeUnavailable();return;}
   const target=nav.portal?nav.goal:nav.room.beacon;
   beacon.position.set(target[0],f.y+.023,target[1]);beacon.visible=true;
   for(const [i,marker] of next.markers.slice(0,markers.length).entries()){
@@ -407,10 +456,11 @@ for(const f of levels.values()){
   jumpMenu.append(group);
 }
 function place(spot){
+  setAutoWalk(false);
   changeLevel(spot.level);
   player.x=spot.pos[0];player.z=spot.pos[1];player.y=elevation(spot.level);player.ride=null;player.jump=player.vy=0;
   yaw=Math.atan2(spot.pos[0]-spot.look[0],spot.pos[1]-spot.look[1]);
-  player.face=yaw+Math.PI;pitch=spot.pitch??.27;camDist=distance;camY=player.y+1.48;
+  player.face=yaw+Math.PI;pitch=spot.pitch??.27;camDist=distance;camY=player.y+orbitHeight;
   if(nav.room)planNavigation();
 }
 $('spawn').addEventListener('submit',e=>{
@@ -449,23 +499,43 @@ function drawMap(){
 }
 
 const ray=new THREE.Raycaster(),target=new THREE.Vector3(),direction=new THREE.Vector3(),clock=new THREE.Clock();
-let camY=player.y+1.48,lastZone='',lastMini=0;
+let camY=player.y+orbitHeight,lastZone='',lastMini=0;
+const walkSpeed=4.2;
+function autoWalkVelocity(dt){
+  if(player.ride)return [player.ride.to.side*walkSpeed,0];
+  const position=[player.x,player.z];
+  while(walkWaypoints.length&&meters(position,walkWaypoints[0])<.012)walkWaypoints.shift();
+  // Follow exact turns, then cross the boarding trigger from the landing.
+  const portal=nav.portal;
+  const waypoint=walkWaypoints[0]||(portal&&[portal.end.x,portal.flight.z]);
+  if(!waypoint)return [0,0];
+  const dx=waypoint[0]-player.x,dz=waypoint[1]-player.z;
+  const gain=Math.min(walkSpeed/Math.max(Math.hypot(dx,dz),.001),1/dt);
+  return [dx*gain,dz*gain];
+}
 function step(dt){
   const forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
   const strafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
   const length=Math.hypot(forward,strafe);
+  if(nav.autoWalking&&(length>.05||keys.Space||jumpQueued))setAutoWalk(false);
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(joy.x,joy.y)>.96;
-  const gain=(run?7.2:4.2)/Math.max(1,length);
-  const vx=(-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*gain;
-  const vz=(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*gain;
-  const parts=Math.max(1,Math.ceil(Math.hypot(vx,vz)*dt/.13));
+  const gain=(run?7.2:walkSpeed)/Math.max(1,length);
+  const [vx,vz]=nav.autoWalking?autoWalkVelocity(dt):[
+    (-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*gain,
+    (-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*gain,
+  ];
+  const speed=Math.hypot(vx,vz);
+  const parts=Math.max(1,Math.ceil(speed*dt/.13));
   for(let i=0;i<parts;i++)move(vx,vz,dt/parts);
-  if(length>.05)player.face=angleLerp(player.face,Math.atan2(vx,vz),Math.min(1,dt*12));
+  if(speed>.2){
+    player.face=angleLerp(player.face,Math.atan2(vx,vz),Math.min(1,dt*12));
+    if(nav.autoWalking&&!drag)yaw=angleLerp(yaw,Math.atan2(-vx,-vz),Math.min(1,dt*3));
+  }
   if((keys.Space||jumpQueued)&&!player.ride&&player.jump===0){player.vy=6.6;player.jump=.001;}
   jumpQueued=false;
   if(player.jump>0){player.vy-=20*dt;player.jump=Math.max(0,player.jump+player.vy*dt);}
-  player.amp=THREE.MathUtils.lerp(player.amp,length>.05?1:0,Math.min(1,dt*9));
-  player.phase+=dt*(run?13:9)*Math.min(length,1);
+  player.amp=THREE.MathUtils.lerp(player.amp,speed>.2?1:0,Math.min(1,dt*9));
+  player.phase+=dt*(run&&!nav.autoWalking?13:9)*Math.min(speed/walkSpeed,1);
   avatar.g.position.set(player.x,player.y+player.jump,player.z);avatar.g.rotation.y=player.face;
   avatar.sh.position.set(player.x,player.y+.023,player.z);avatar.sh.visible=!player.ride;
   animateBody(avatar,player.phase,player.amp,player.jump>.07);
@@ -482,17 +552,22 @@ function tick(){
     level.root.visible=level===f || (lookingDown&&level.level===3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
   }
   f.model?.animate?.(dt,time,f.toLocal(p));
-  camY=THREE.MathUtils.lerp(camY,player.y+player.jump+1.48,Math.min(1,dt*11));
+  camY=THREE.MathUtils.lerp(camY,player.y+player.jump+orbitHeight,Math.min(1,dt*11));
   target.set(player.x,camY,player.z);
   direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-  ray.set(target,direction);ray.far=distance+.32;
-  const hits=ray.intersectObjects(f.cam,false);
-  const want=hits.length?Math.max(.45,Math.min(distance,hits[0].distance-.24)):distance;
-  camDist=want<camDist?want:THREE.MathUtils.lerp(camDist,want,Math.min(1,dt*5));
-  camera.position.copy(target).addScaledVector(direction,camDist);
+  if(firstPerson){
+    camera.position.set(player.x,player.y+player.jump+eyeHeight,player.z);
+  }else{
+    ray.set(target,direction);ray.far=distance+.32;
+    const hits=ray.intersectObjects(f.cam,false);
+    const want=hits.length?Math.max(.45,Math.min(distance,hits[0].distance-.24)):distance;
+    camDist=want<camDist?want:THREE.MathUtils.lerp(camDist,want,Math.min(1,dt*5));
+    camera.position.copy(target).addScaledVector(direction,camDist);
+  }
   if(!player.ride)camera.position.y=THREE.MathUtils.clamp(camera.position.y,f.y+.25,f.y+(f.model?.H||2.9)-.10);
+  if(firstPerson)target.copy(camera.position).sub(direction);
   camera.lookAt(target);
-  avatar.g.visible=camDist>.75;
+  avatar.g.visible=!firstPerson&&camDist>.75;
   const zone=player.ride?player.ride.flight.name+' escalator · toward Level '+player.ride.to.level:f.zoneAt(p);
   if(zone!==lastZone){$('zone').textContent=zone;lastZone=zone;}
   drawGuide(time);

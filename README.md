@@ -9,12 +9,13 @@ Download and open [the raw game HTML](https://raw.githubusercontent.com/chengz40
 | Action | Desktop | Touch |
 | --- | --- | --- |
 | Walk | WASD or arrow keys | Left joystick |
-| Look around | Drag | Drag |
+| Look around | Hold right-click and drag | Drag |
 | Jump | Space | Jump button |
 | Run | Shift | Push the joystick to the edge |
-| Zoom | Scroll | — |
+| Zoom | Scroll all the way in for first person | — |
+| Auto-walk | Auto-walk button or T | Auto-walk button |
 
-Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. On Levels 3 through 5, the GSB east hallway leads directly to the CBA study area and escalators. Use **Jump to a spot** to teleport to the Level 3 north or west outdoor entrance.
+Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. Select **Auto-walk** in the directions to follow the route, including escalator trips. Use your movement controls or select **Stop walking** to take over. On Levels 3 through 5, the GSB east hallway leads directly to the CBA study area and escalators. Use **Jump to a spot** to teleport to the Level 3 north or west outdoor entrance.
 
 ## Model sources
 
