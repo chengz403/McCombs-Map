@@ -98,9 +98,10 @@ kbd{font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--ink);b
 </div>
 <div class="flash" id="flash"></div>
 <div class="mini-wrap"><canvas id="mini" aria-label="Floor map with your position"></canvas><div class="mini-cap"><span>Level 3</span><b>● You</b></div></div>
-<div class="hint" id="hint"><span><kbd>WASD</kbd>move</span><span><kbd>Drag</kbd>look</span><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>Scroll</kbd>zoom</span></div>
+<div class="hint" id="hint"><span><kbd>WASD</kbd>move</span><span><kbd>Drag</kbd>look</span><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>T</kbd>hold to auto-walk a route</span><span><kbd>Scroll</kbd>zoom</span></div>
 <div id="stick" class="stick" hidden><div class="knob" id="knob"></div></div>
 <button id="jump" class="jump" type="button" hidden>Jump</button>
+<button id="autob" class="jump" type="button" hidden style="bottom:calc(124px + env(safe-area-inset-bottom,0px));background:#2a63b5">Auto</button>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1290,7 +1291,8 @@ stick.addEventListener('pointerdown',e=>{joy.id=e.pointerId;stick.setPointerCapt
 stick.addEventListener('pointermove',e=>{if(joy.id===e.pointerId)joyUpd(e)});
 const joyEnd=e=>{if(joy.id===e.pointerId){joy.id=null;joy.x=joy.y=0;knob.style.transform=''}};
 stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);
-let jumpQueued=false;jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
+let jumpQueued=false,autoTouch=false;{const ab=document.getElementById('autob');if(coarse)ab.hidden=false;ab.addEventListener('pointerdown',e=>{e.preventDefault();autoTouch=true});for(const ev of ['pointerup','pointercancel','pointerleave'])ab.addEventListener(ev,()=>autoTouch=false)}
+jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
 
 const R_=.34;
 // spatial grid over colliders + wall segments so hit tests only look at nearby objects
@@ -1409,7 +1411,7 @@ const ROOM_DB={
   'exit':RM('North exit','Doors to outside',[1424,846],'EXIT','The exit doors are'),
 };
 const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3120a':'3120','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
-  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','vending':'3308','pepsi':'3308','planninglab':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
+  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
 const KNOWN=['3122','3332','3318','3402','3404','3406','3408','3410','3412','3414','3416','3418','3420','3422','3424','3426','3428','3430','3432','3434','3436','3438','3440','3442','3444','3446','3448'];
 const nav={active:false,arrived:false,room:null,goal:null,goalVis:[],path:[],len:0,lastCalc:-1};
@@ -1533,10 +1535,22 @@ function tick(){
   const dt=Math.min(clock.getDelta(),.05);
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y;
   let r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
-  const mag=Math.min(1,Math.hypot(f,r));
-  const run=keys.ShiftLeft||keys.ShiftRight||(joy.id!==null&&Math.hypot(joy.x,joy.y)>.95);
+  let mag=Math.min(1,Math.hypot(f,r));
+  let run=keys.ShiftLeft||keys.ShiftRight||(joy.id!==null&&Math.hypot(joy.x,joy.y)>.95);
+  // autopilot: hold T with a destination set and the character runs the route by itself
+  const auto=(keys.KeyT||autoTouch)&&nav.active&&!nav.arrived&&nav.path.length>1;
+  if(auto){
+    if(nav.lastCalc<0){nav.path=findPath([P.x,P.z],nav.goal);nav.lastCalc=clock.elapsedTime}
+    let k=1;while(k<nav.path.length-1&&Math.hypot(nav.path[k][0]-P.x,nav.path[k][1]-P.z)<.6)k++;
+    const tx=nav.path[k][0]-P.x,tz=nav.path[k][1]-P.z,L=Math.hypot(tx,tz)||1,step=Math.min(7.2*dt,L);
+    const bx=P.x,bz=P.z;moveP(tx/L*step,tz/L*step);
+    if(Math.hypot(P.x-bx,P.z-bz)<step*.3){nav.lastCalc=-1}           // snagged on something: re-plan next frame
+    P.face=angLerp(P.face,Math.atan2(tx,tz),Math.min(1,dt*10));
+    if(!look)yaw=angLerp(yaw,Math.atan2(-tx,-tz),Math.min(1,dt*3));  // camera swings in behind you
+    mag=1;run=true;f=r=0;
+  }
   const sp=(run?7.2:4.2)*mag;
-  if(mag>.05){
+  if(!auto&&mag>.05){
     const n=Math.hypot(f,r);f/=n;r/=n;
     const vx=-Math.sin(yaw)*f+Math.cos(yaw)*r, vz=-Math.cos(yaw)*f-Math.sin(yaw)*r;
     moveP(vx*sp*dt,vz*sp*dt);
