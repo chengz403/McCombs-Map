@@ -371,7 +371,8 @@ decal(121,15,'s',.98,2.24,1.12,doorMats.plain,.014);
 function rectPath(p,a,b,c,d){p.moveTo(X(a),-Z(b));p.lineTo(X(c),-Z(b));p.lineTo(X(c),-Z(d));p.lineTo(X(a),-Z(d));p.lineTo(X(a),-Z(b))}
 function polyPath(p,pts){pts.forEach(([a,b],i)=>i?p.lineTo(X(a),-Z(b)):p.moveTo(X(a),-Z(b)));p.lineTo(X(pts[0][0]),-Z(pts[0][1]))}
 function flat(shape,mat,y){const g=new THREE.ShapeGeometry(shape);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.y=y;scene.add(m);return m}
-const PIT=[wu(540),wv(300),wu(1170),wv(515)];
+const ESC_N=403,ESC_S=462; // escalator centrelines (walkway plan v)
+const PIT=[wu(540),wv(350),wu(1170),wv(515)];
 const WALK=[[wu(165),wv(220)],[wu(1460),wv(220)],[wu(1460),wv(265)],[wu(1660),wv(265)],[wu(1660),wv(485)],[wu(1495),wv(485)],[wu(1495),wv(905)],[wu(165),wv(905)]];
 {
   const main=new THREE.Shape();rectPath(main,8,8,1537,952);{const h=new THREE.Path();rectPath(h,...ATR);main.holes.push(h)}
@@ -826,20 +827,20 @@ function escalator(xTop,xBot,zc,dirSign){
     scene.add(lg);
   }
 }
-escalator(X(wu(540)),X(wu(1080)),Z(wv(347)),-1);
-escalator(X(wu(1170)),X(wu(640)),Z(wv(462)),1);
-{const a=X(PIT[0]),b=X(PIT[2]),n=Z(PIT[1]),s=Z(PIT[3]),zm=Z(wv(404));
+escalator(X(wu(540)),X(wu(1080)),Z(wv(ESC_N)),-1);
+escalator(X(wu(1170)),X(wu(640)),Z(wv(ESC_S)),1);
+{const a=X(PIT[0]),b=X(PIT[2]),n=Z(PIT[1]),s=Z(PIT[3]);
  const lf=new THREE.Mesh(new THREE.PlaneGeometry(b-a+6,s-n),std({map:(()=>{const t=terrTex.clone();t.needsUpdate=true;t.repeat.set((b-a+6)/2.4,(s-n)/2.4);return t})(),color:0xb0a89c,roughness:.4}));
  lf.rotation.x=-Math.PI/2;lf.position.set((a+b)/2,-4.6,(n+s)/2);scene.add(lf);
  boxM(a,n,b,n+.1,-4.6,-.02,M.pit,{collide:false,cam:false});boxM(a,s-.1,b,s,-4.6,-.02,M.pit,{collide:false,cam:false});
- boxM(a,zm-.08,b,zm+.08,-4.6,-.3,M.pit,{collide:false,cam:false});
  const half=(ax,az,bx,bz)=>{boxM(Math.min(ax,bx)-.08,Math.min(az,bz)-.08,Math.max(ax,bx)+.08,Math.max(az,bz)+.08,0,1.0,M.white,{collide:false,cam:false});
    boxM(Math.min(ax,bx)-.1,Math.min(az,bz)-.1,Math.max(ax,bx)+.1,Math.max(az,bz)+.1,1.0,1.03,M.black,{collide:false,cam:false});
    const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/1.5));
    boxM(Math.min(ax,bx)-.03,Math.min(az,bz)-.03,Math.max(ax,bx)+.03,Math.max(az,bz)+.03,1.2,1.25,M.black,{collide:false,cam:false});
    for(let i=0;i<=n;i++){const t=i/n,p=new THREE.Mesh(new THREE.BoxGeometry(.03,.19,.03),M.black);p.position.set(ax+(bx-ax)*t,1.11,az+(bz-az)*t);scene.add(p)}};
  half(a,n,b,n);half(a,s,b,s);
- half(a,Z(wv(395)),a,s);half(b,n,b,Z(wv(410)));
+ const op=24; // half-width of each landing opening, in walkway plan units
+ half(a,n,a,Z(wv(ESC_N-op)));half(a,Z(wv(ESC_N+op)),a,s);half(b,n,b,Z(wv(ESC_S-op)));half(b,Z(wv(ESC_S+op)),b,s);
  }
 
 // ---------- lights ----------
@@ -1093,7 +1094,7 @@ alias('elevator','elevator');alias('elev','elevator');alias('lift','elevator');a
 alias('restroom','women');alias('bathroom','women');alias('restrooms','women');ROOM_DB['6304']={name:'6.304 suite',full:'Entrance from the bench hall',dest:[232,630],beacon:[216,630],tag:'6.304',say:'The 6.304 suite entrance is'};
 ROOM_DB['6426']={name:'Herb Kelleher Center for Entrepreneurship',full:'Growth and Renewal · 6.426',dest:[1310,748],beacon:[1310,730],tag:'6.426',say:'The Herb Kelleher Center door is'};
 alias('suite','6426');alias('kelleher','6426');alias('herbkelleher','6426');alias('herb','6426');alias('entrepreneurship','6426');alias('lounge','6426');alias('6432','6432d');
-ROOM_DB.walkway={name:'CBA Sixth Floor Walkway',full:'Escalators down to level 5',dest:[wu(430),wv(350)],beacon:[wu(430),wv(350)],tag:'WALKWAY',say:'The walkway escalators are'};
+ROOM_DB.walkway={name:'CBA Sixth Floor Walkway',full:'Escalators down to level 5',dest:[wu(470),wv(ESC_N)],beacon:[wu(450),wv(ESC_N)],tag:'WALKWAY',say:'The walkway escalators are'};
 alias('escalator','walkway');alias('escalators','walkway');
 ROOM_DB.cbanorth={name:'CBA North',full:'Doors at the end of the walkway',dest:[wu(200),wv(665)],beacon:[wu(178),wv(665)],tag:'CBA NORTH',say:'The CBA North doors are'};alias('north','cbanorth');
 ROOM_DB.atrium={name:'Atrium overlook',full:'Railing over the atrium',dest:[772,790],beacon:[772,786],tag:'ATRIUM',say:'The atrium railing is'};
@@ -1188,7 +1189,7 @@ $('rcancel').addEventListener('click',()=>{stopNav();el.focus()});
 
 const ENTRANCES=[
   {id:'escalator',name:'CBA North corridor · from the walkway',pos:[14,525],look:[300,519]},
-  {id:'esctop',name:'Walkway · top of the east escalator',pos:[wu(1215),wv(462)],look:[wu(1660),wv(380)]},
+  {id:'esctop',name:'Walkway · top of the east escalator',pos:[wu(1215),wv(ESC_S)],look:[wu(1660),wv(380)]},
   {id:'atrium',name:'Atrium overlook',pos:[772,805],look:[772,500]},
   {id:'cafe',name:'Atrium · ground floor café',pos:[772,700],look:[772,300],cafe:true},
   {id:'elev',name:'Elevator · west corridor',pos:[442,825],look:[900,825]},
@@ -1199,7 +1200,7 @@ const ENTRANCES=[
   {id:'suite',name:'Herb Kelleher Center · entrance',pos:[1400,756],look:[1235,756]},
   {id:'east',name:'South corridor · toward Herb Kelleher',pos:[1412,240],look:[1412,790]},
   {id:'video',name:'Walkway · toward the Finance Office',pos:[wu(760),wv(678)],look:[wu(165),wv(630)]},
-  {id:'walkway',name:'Walkway · top of the escalators',pos:[wu(470),wv(350)],look:[wu(1400),wv(380)]},
+  {id:'walkway',name:'Walkway · top of the west escalator',pos:[wu(470),wv(ESC_N)],look:[wu(1400),wv(ESC_N)]},
   {id:'cbanorth',name:'Walkway · CBA North doors',pos:[wu(240),wv(665)],look:[wu(1400),wv(620)]},
 ];
 const entSel=$('entrance');ENTRANCES.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;entSel.appendChild(o)});
