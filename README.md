@@ -1,6 +1,6 @@
 # McCombs Map
 
-Walkable 3D maps of McCombs GSB Level 3 and CBA Level 2. The standalone HTML pages use Three.js from a CDN and require no build step.
+Walkable 3D map of McCombs GSB Level 3. The standalone HTML page uses Three.js from a CDN and requires no build step.
 
 ## Run it
 
@@ -10,11 +10,7 @@ Open `index.html` in a browser, or serve the folder:
 python3 -m http.server 8000
 ```
 
-Then go to http://localhost:8000. On the third-floor page, select **CBA Level 2** below the minimap to open the second-floor walkthrough.
-
-Level 2 opens in **Walkthrough** at the Hall of Honors. Move the character with WASD, the arrow keys, or the on-screen arrows on touch devices. The camera follows automatically. Search for **2.304** to see orange floor arrows to McCombs Success Scholars, or choose **Overview** to see the whole floor. **GSB Level 3** returns to the third-floor page. Level 2 covers CBA and the Hall of Honors, with schematic distances and room interiors.
-
-Floor plan references are the [CBA second floor](https://live-red-mccombs-school-of-business.pantheonsite.io/wp-content/uploads/2025/02/CBA2_2025.svg), the [Hall of Honors](https://live-red-mccombs-school-of-business.pantheonsite.io/wp-content/uploads/2025/01/CBA2_HallofHonors_2021.svg), and the [GSB second floor](https://live-red-mccombs-school-of-business.pantheonsite.io/wp-content/uploads/2025/02/GSB2_2025.svg).
+Then go to http://localhost:8000.
 
 ## GSB Level 3 controls
 
