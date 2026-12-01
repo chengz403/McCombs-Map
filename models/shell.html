@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>McCombs Map · Levels 3–5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap">
+<style>
+/* Layout: full-bleed 3D canvas with a thin HUD layer floating at the corners */
+:root{
+  --bg:#1a1411;
+  --panel:rgba(26,20,17,.80);
+  --ink:#f6efe6;
+  --muted:#cdbba8;
+  --accent:#e8702a;
+  --line:rgba(255,255,255,.14);
+  --font-ui:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-sign:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font-family:var(--font-ui)}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none;outline:none}
+.hud-left{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:8px;width:min(300px,calc(100vw - 240px));pointer-events:none}
+.hud-zone{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px 9px;display:flex;flex-direction:column;gap:2px;
+  backdrop-filter:blur(6px);pointer-events:none}
+.finder{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;
+  backdrop-filter:blur(6px);pointer-events:auto;margin:0}
+.finder label{font-family:var(--font-sign);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.finder-row{display:flex;gap:6px}
+.finder input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:7px;color:var(--ink);font:500 15px var(--font-ui);padding:8px 10px}
+.finder input::placeholder{color:rgba(205,187,168,.7)}
+.finder input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#finder{position:relative;z-index:1}
+#finder .finder-row{position:relative}
+.room-suggestions{position:absolute;inset-inline:0;top:calc(100% + 4px);max-height:min(9rem,40vh);overflow-y:auto;
+  overscroll-behavior:contain;background:#2a211c;border:1px solid var(--line);border-radius:7px;padding:3px;
+  box-shadow:0 5px 16px rgba(0,0,0,.28);z-index:1}
+.room-suggestions [role=option]{padding:6px 8px;border-radius:4px;font-size:13px;line-height:1.3;cursor:pointer}
+.room-suggestions [role=option]:hover,.room-suggestions [aria-selected=true]{background:rgba(232,112,42,.25)}
+.finder select{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:7px;color:var(--ink);font:500 14px var(--font-ui);padding:8px 8px}
+.finder select option{background:#2a211c;color:var(--ink)}
+.finder select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s ease-out}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:7px;font:700 14px var(--font-ui);padding:0 16px;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.1);color:var(--ink);padding:7px 12px;font-weight:500;align-self:flex-start}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.msg{font-size:13px;color:#ffb08a;line-height:1.4}
+.route{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.route-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.route-dest{font-weight:700;font-size:15px}
+.route-sub{font-size:12px;color:var(--muted)}
+.route-dist{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:15px;white-space:nowrap}
+.route-step{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.3}
+.turn{width:36px;height:36px;border-radius:9px;background:rgba(232,112,42,.18);display:grid;place-items:center;flex:none}
+.turn svg{width:22px;height:22px;transition:transform .15s linear}
+@media (prefers-reduced-motion:reduce){.turn svg{transition:none}}
+.eyebrow{font-family:var(--font-sign);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+#zone{font-size:15px;font-weight:500;line-height:1.25}
+.mini-wrap{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;pointer-events:none}
+#mini{display:block;width:230px;height:auto;border-radius:5px}
+.mini-cap{font-family:var(--font-sign);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:5px 2px 0;display:flex;justify-content:space-between}
+.mini-cap b{color:#e8473b;font-weight:600}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--muted);
+  display:flex;gap:12px;flex-wrap:wrap;justify-content:center;pointer-events:none;max-width:calc(100vw - 32px)}
+.hint span{white-space:nowrap}
+kbd{font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;margin-right:4px}
+.stick{position:fixed;left:calc(22px + env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;
+  background:rgba(26,20,17,.45);border:2px solid rgba(255,255,255,.25);touch-action:none}
+.knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(246,239,230,.85);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.jump{position:fixed;right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));width:78px;height:78px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.3);background:var(--accent);color:#fff;font:700 15px var(--font-ui);touch-action:none}
+.jump:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-width:640px){
+  #mini{width:130px}
+  .hud-left{width:calc(100vw - 175px)}
+  #zone{font-size:13px}
+}
+.floorlink{color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px;pointer-events:auto;align-self:flex-start}
+.floorlink:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="game" aria-label="Walkable 3D campus map"></div>
+<div class="hud-left">
+  <header class="hud-zone"><span class="eyebrow" id="current-floor">McCombs · Level 4</span><strong id="zone">Loading the campus map…</strong></header>
+  <form class="finder" id="finder" autocomplete="off">
+    <label for="room">Find a room</label>
+    <div class="finder-row">
+      <input id="room" name="room" placeholder="Room or office name" enterkeyhint="go" role="combobox"
+        aria-autocomplete="list" aria-expanded="false" aria-controls="room-suggestions">
+      <button class="btn" type="submit">Go</button>
+      <div class="room-suggestions" id="room-suggestions" role="listbox" aria-label="Matching rooms" hidden></div>
+    </div>
+    <div class="msg" id="msg" role="status" hidden></div>
+    <div class="route" id="route" hidden>
+      <div class="route-head"><div><div class="route-dest" id="rdest">MPA Program Office</div><div class="route-sub" id="rsub">GSB 4.112CA</div></div><span class="route-dist" id="rdist">0 m</span></div>
+      <div class="route-step"><span class="turn"><svg viewBox="0 0 24 24" id="rarrow" aria-hidden="true"><path id="rpath" d="M12 3l7 8h-4.5v10h-5V11H5z" fill="#e8702a"/></svg></span><span id="rstep" aria-live="polite">Follow the arrows on the floor</span></div>
+      <button class="btn ghost" type="button" id="rcancel">End directions</button>
+    </div>
+  </form>
+  <form class="finder" id="spawn" autocomplete="off">
+    <label for="entrance">Jump to a spot</label>
+    <div class="finder-row"><select id="entrance"></select><button class="btn" type="submit">Teleport</button></div>
+  </form>
+</div>
+<div class="flash" id="flash"></div>
+<div class="mini-wrap"><canvas id="mini" aria-label="Floor map with your position"></canvas><div class="mini-cap"><span id="map-floor">Level 4</span><b>● You</b></div></div>
+<div class="hint" id="hint"><span><kbd>WASD</kbd>move</span><span><kbd>Drag</kbd>look</span><span><kbd>Space</kbd>jump</span><span><kbd>Shift</kbd>run</span><span><kbd>Scroll</kbd>zoom</span></div>
+<div id="stick" class="stick" hidden><div class="knob" id="knob"></div></div>
+<button id="jump" class="jump" type="button" hidden>Jump</button>

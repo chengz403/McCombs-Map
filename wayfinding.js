@@ -1,4 +1,4 @@
-// This code is inlined in the floor pages by sync-wayfinding.py so each HTML file can run on its own.
+// build-campus.py inlines this code in the downloadable game.
 function addRoomSuggestions(input, list, options, normalize, choose) {
   let matches = [], active = -1;
   function close() {

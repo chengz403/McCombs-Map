@@ -1,45 +1,27 @@
 # McCombs Map
 
-Walkable 3D map of McCombs GSB Level 3. The standalone HTML page uses Three.js from a CDN and requires no build step.
+Walk through GSB and CBA Levels 3, 4 and 5 in one 3D game. Both escalator banks connect the floors. The CBA escalators also reach the Level 6 atrium overlook. Step between the escalator handrails to ride to the next floor. The minimap follows you and switches floors during the ride.
 
-## Run it
+## Play
 
-Open `index.html` in a browser, or serve the folder:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then go to http://localhost:8000.
-
-## GSB Level 3 controls
+Download and open [the raw game HTML](https://raw.githubusercontent.com/chengz403/McCombs-Map/main/index.html) or serve this folder with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). The HTML includes the floor models and their textures. It loads Three.js from a CDN.
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
-| Move | WASD or arrow keys | Left joystick |
-| Look | Drag | Drag |
+| Walk | WASD or arrow keys | Left joystick |
+| Look around | Drag | Drag |
 | Jump | Space | Jump button |
 | Run | Shift | Push the joystick to the edge |
 | Zoom | Scroll | — |
 
-## What's modeled on GSB Level 3
+Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. Use **Jump to a spot** to start at a different entrance or at an atrium viewpoint.
 
-- **Escalator hallway:** wood wall with bulletin board, escalators down, GSB 3.128 recessed entry with double doors, teal Student Honor Code wall, benches, hanging wayfinding sign, windows at the far end.
-- **Salem Center lobby (3.118):** curved pixel-film glass wall with a scrolling LED stock ticker, Corporate & Foundation Relations (3.126) door, wall clock showing the real time, column and the north entrance doors.
+## Model sources
 
-## Features
+The campus uses the detailed Level 3 model from `third-floor`, the Level 4 model from `4th-floor`, and the Level 5 model from `feature/fifth-floor`. The Level 4 plan supplies the common world coordinates for the atrium and both escalator banks. The shared atrium keeps the Level 3 furniture. Its upper windows, glazing, and skylight follow the atrium photo and the upper-floor models.
 
-- **Find a room:** type the start of a room number or a name like `Salem Center` and choose a suggestion. Floor arrows stay in place along the walking route, and the direction prompt gives the next general heading. The finder also accepts `exit`.
-- **Start at an entrance:** teleport to the north entrance or the escalator hallway.
+- `models/level3.js`, `models/level4.js`, and `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
+- `campus-layout.js` aligns the floors and builds the shared atrium, escalators, and Level 6 overlook.
+- `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.
 
-## Extending the map
-
-Coordinates in `index.html` use the pixel grid of the floor-plan directory photo: `X(px)` and `Z(px)` convert to meters at 0.05 m per pixel.
-
-- **Rooms for the finder:** add an entry to `ROOM_DB` with a `dest` point in front of the door.
-- **Entrances:** add an entry to `ENTRANCES` with a spawn `pos` and a `look` target.
-- **Routing:** if new walls block a route, add walkable waypoints to `NODES`.
-
-Edit `wayfinding.js` to change the shared room suggestions or route guidance. Run `python3 sync-wayfinding.py` to update the floor pages that use it. Each HTML page includes the shared code so that its raw download can still run on its own.
-
-The ticker prices are simulated, not live quotes.
+Run `python3 build-campus.py` after an edit to regenerate the downloadable `index.html`.
