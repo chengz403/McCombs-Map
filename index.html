@@ -1408,10 +1408,11 @@ const ROOM_DB={
   '3132':RM('Technology Services Help Desk','Reservations · Classroom Support · Computer Services · GSB 3.132',[1128,604],'3.132','The help desk is'),
   'westentrance':RM('West entrance','Doors to outside',[921.5,533],'WEST','The west entrance doors are'),
   '3140':RM('MBA Student Leadership Center','Carpenter Family · GSB 3.140',[883,550],'3.140','The 3.140 door is'),
+  'escalator':RM('GSB escalators','Down to the 2nd floor',[1178,962],'ESC','The escalators are'),
   'exit':RM('North exit','Doors to outside',[1424,846],'EXIT','The exit doors are'),
 };
 const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3120a':'3120','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
-  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','bloomberg':'schwab','bloombergs':'schwab','bloombergterminal':'schwab','bloombergterminals':'schwab','terminal':'schwab','terminals':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
+  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','sustainability':'3302','globalsustainability':'3302','sustainabilityinstitute':'3302','activelearning':'3128','activelearningclassroom':'3128','corporaterelations':'3126','foundationrelations':'3126','salemcenterforpolicy':'3124','policy':'3124','ticker':'3124','stockticker':'3124','bathroom':'restroom','toilet':'restroom','printing':'3136','printer':'3136','copies':'3136','mbalounge':'3142','mslounge':'3142','eventroom':'3304','cbaeventsroom':'3304','courtyard':'3400','snacks':'3308','sodamachine':'3308','drinks':'3308','escalators':'escalator','bloomberg':'schwab','bloombergs':'schwab','bloombergterminal':'schwab','bloombergterminals':'schwab','terminal':'schwab','terminals':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
 const KNOWN=['3122','3332','3318','3402','3404','3406','3408','3410','3412','3414','3416','3418','3420','3422','3424','3426','3428','3430','3432','3434','3436','3438','3440','3442','3444','3446','3448'];
 const nav={active:false,arrived:false,room:null,goal:null,goalVis:[],path:[],len:0,lastCalc:-1};
@@ -1458,10 +1459,28 @@ function startNav(R){
   $('rdest').textContent=R.name;$('rsub').textContent=R.full;$('rcancel').textContent='End directions';$('rpath').setAttribute('d',ARROW);
   drawTag(R.tag);{const bp=R.destW||W_(...(R.beacon||R.dest));beacon.position.set(bp[0],0,bp[1])}beacon.visible=true;
 }
+// typo-tolerant lookup: drop filler words, then pick the closest known name (Damerau-Levenshtein), prefixes, or contained names
+function editDist(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
+function fuzzyRoom(v){return fuzzyOne(v.replace(/^(the|go|goto|takemeto|where(is|s)|find|wheres)+/,''))||fuzzyOne(v.replace(/^(the|go|goto|takemeto|where(is|s)|find|wheres)+/,'').replace(/(room|rm|area|please|pls)$/,''))}
+function fuzzyOne(q0){
+  const q=q0;if(!q)return null;
+  if(ROOM_DB[q])return q;
+  const keys=Object.keys(ROOM_DB),num=/^\d+[a-z]?$/.test(q);
+  if(num){const c=keys.filter(k=>/^\d/.test(k)&&editDist(q,k)<=1);return c.length===1?c[0]:null}   // room numbers: one typo only, and only if unambiguous
+  let best=null,bs=1e9;
+  for(const k of keys){if(/^\d/.test(k))continue;
+    let sc=editDist(q,k);const tol=k.length<=4?1:k.length<=8?2:3;
+    if(k.startsWith(q)&&q.length>=3)sc=Math.min(sc,.5);
+    if(q.length>=5&&(k.includes(q)||q.includes(k)&&k.length>=4))sc=Math.min(sc,.8);
+    if(sc<=tol&&sc<bs){bs=sc;best=k}}
+  return best}
 form.addEventListener('submit',e=>{
   e.preventDefault();const raw=input.value.trim(),v=norm(raw);
   if(!v){say('Type a room number like 3.128, or "exit".');return}
   if(ROOM_DB[v]){startNav(ROOM_DB[v]);input.blur();el.focus();return}
+  const fz=fuzzyRoom(v);
+  if(fz){startNav(ROOM_DB[fz]);msg.textContent=`Showing ${ROOM_DB[fz].name} for "${raw}"`;msg.hidden=false;input.blur();el.focus();return}
   stopNav();
   const pretty=/^\d{4}/.test(v)?v.replace(/^(\d)(\d{3})/,'$1.$2').toUpperCase():raw;
   if(KNOWN.includes(v.slice(0,4))||/^3\d{3}[a-z]?$/.test(v))say(`${pretty} isn't mapped yet. Try 3.128, 3.124, 3.120, 3.304 or exit.`);
