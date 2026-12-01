@@ -953,6 +953,8 @@ const hall = (x, y) => [(x - 79.2) * P + 11.7, (y - 589.7) * P + 24.7];
 const hx = x => (x - 79.2) * P + 11.7, hz = y => (y - 589.7) * P + 24.7;
 const plan = ([x, z]) => [(x - 11.7) / P + 79.2, (z - 24.7) / P + 589.7];
 const LOW = 3.12, HIGH = 4.45;                 // ceiling heights: aisle and passages, Hall of Honors
+const TALL = 8.4;                              // the double-height bay over the Hall of Honors entrance (coffered ceiling)
+const TALLZONE = {x1:730, x2:950, y1:217.8, y2:545.3};   // in Hall-plan units: the vestibule and the bay in front of it
 // GSB plan: north is to the right, 0.0959 m per unit (its door leaves are 9.5 units = 36 in). Rotated so plan x runs
 // north (-z) and plan y runs east (+x), and anchored so the east wall of BBA Career Services (plan y 652.3, x 774.3
 // to 938) is the Hall's TV wall. The same plan puts the corridor to the Hall along z = 23 to 26.4 m.
@@ -1109,8 +1111,11 @@ const ceilingAt = point => ceilings.reduce((h, c) => pointInside(point, c.points
 area(hall, rectangle(79.2,129.5,307.5,633.6));          // TV-wall aisle, escalator bank and the north and south lobbies
 area(hall, rectangle(307.5,129.5,335.4,201.5));         // passage north of the thick wall (to CBA North)
 area(hall, rectangle(307.5,561.4,335.4,633.6));         // passage south of the thick wall (to the GSB corridor)
-area(hall, rectangle(335.4,129.5,824.2,633.6), HIGH);   // Hall of Honors
-area(hall, rectangle(824.2,217.8,950,545.3), HIGH);     // glass entry vestibule
+area(hall, rectangle(335.4,129.5,730,633.6), HIGH);     // Hall of Honors, under the Level 3 floor
+area(hall, rectangle(730,129.5,824.2,217.8), HIGH);
+area(hall, rectangle(730,545.3,824.2,633.6), HIGH);
+area(hall, rectangle(730,217.8,824.2,545.3), TALL, [], false);   // double-height bay in front of the entrance
+area(hall, rectangle(824.2,217.8,950,545.3), TALL, [], false);   // glass entry vestibule, double height
 // GSB: the walkable circulation of the GSB plan (lobby, north hall, diagonal hall, corridor to the Hall).
 // Rooms stay closed behind their doors.
 // The atrium at the plaza entrance has its own glazed roof, so the lobby ceiling is cut around it.
@@ -1263,7 +1268,7 @@ for (const [a,b] of edges) {
     const plazaGlass = Math.abs(gpx-341.5)<3 && gpy>384 && gpy<541;
     const deanGlass = Math.abs(gpy-408.2)<1.6 && gpx>358 && gpx<428.6;      // the Dean's Office storefront, in bronze glass to 3.15 m
     const side = onFloor([x+nx,z+nz]) ? 1 : -1;
-    const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) - .07;
+    const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) + .03;   // run slightly past the ceiling so no sky shows at the joint
     if(x>41.92&&z>55.9&&z<60.0)continue; // The exterior landing has open sides.
     wallBetween(p,q,entryGlass?glazing:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
   }
@@ -1569,13 +1574,16 @@ facultyHonorsFacing();
 
 // ---- TV wall: west wall of the aisle, running north-south like the escalators, screens facing east ---
 const lockerBody = mat(0xa7aaa3,.58), lockerSeam = mat(0x525650);
-const monitorTrim = mat(0x8d9a95,.5), monitorGlass = mat(0x191e24,.35), gold = mat(0xc8931c,.5);
+const monitorTrim = mat(0x6f7272,.5), monitorGlass = mat(0x191e24,.35), gold = mat(0xc8931c,.5);
+const tvCherry = mat(0x3a1508,.42), tvMaple = mat(0x9a6a32,.5);
+const tvSteel = new THREE.MeshStandardMaterial({color:0xc4c7c9,metalness:.7,roughness:.28});
 const lobbyTVs = [], extraTVHooks = [];
 const announcementSlides = [
   ['PEER COACHING','DROP-IN HOURS','McCOMBS CAREER MANAGEMENT','#1f4970'],
   ['McCOMBS EVENTS','THIS WEEK','STUDENT PROGRAMS & RESOURCES','#6e371d'],
   ['CAREER CENTER','WORKSHOPS & ADVISING','TEXAS McCOMBS','#2b4765'],
-  ['HALL OF HONORS','WELCOME TO McCOMBS','THE UNIVERSITY OF TEXAS AT AUSTIN','#394f59']
+  ['HALL OF HONORS','WELCOME TO McCOMBS','THE UNIVERSITY OF TEXAS AT AUSTIN','#394f59'],
+  ['FACULTY RESEARCH','DATA-DRIVEN MARKETING','McCOMBS SCHOOL OF BUSINESS','#c0561c']
 ];
 function paintMonitor(screen, slide) {
   const [headline, title, footer, color] = announcementSlides[slide];
@@ -1602,12 +1610,17 @@ function paintMonitor(screen, slide) {
 {
   const xf=hx(HP.tv)+wallFace, zA=hz(147), zB=hz(543), bays=9, pitch=(zB-zA)/bays;
   const band=(h,y,material,depth)=>box(root,xf+depth/2,(zA+zB)/2,depth,zB-zA,h,y,material);
-  band(.84,0,deepWood,.07);                 // lower walnut panels
-  band(.07,0,gold,.09);                     // gold base strip
-  band(.065,.84,gold,.13);                  // gold shelf rail
-  band(.55,2.45,panelWood,.06);             // upper wood band
+  band(.84,0,tvCherry,.07);                 // lower cherry panels
+  band(.07,0,tvSteel,.09);                  // stainless base strip
+  band(.04,.84,tvSteel,.13);                // stainless rail under the screens
+  band(1.6,.88,tvCherry,.05);               // cherry panels the screens sit in
+  band(.55,2.45,tvCherry,.06);              // upper cherry band
+  band(.025,2.45,tvSteel,.08);              // stainless reveal
   band(.06,3.0,frame,.04);                  // dark reveal under the ceiling
-  for (let k=0;k<=bays;k++) box(root,xf+.05,zA+k*pitch,.1,.14,3.0,0,gold);   // gold trim between bays
+  for (let k=0;k<=bays;k++) {                                                 // light maple strip edged in stainless between bays
+    box(root,xf+.05,zA+k*pitch,.1,.2,3.0,0,tvMaple);
+    for (const e of [-.1,.1]) box(root,xf+.07,zA+k*pitch+e,.1,.02,3.0,0,tvSteel);
+  }
   for (let k=0;k<bays;k++) {
     const zc=zA+(k+.5)*pitch;
     box(root,xf+.08,zc,.16,1.5,1.12,.95,monitorTrim);        // grey-green screen surround
@@ -1685,11 +1698,12 @@ function lockerParts(sx,sy,sz,material,offsets){
   root.add(carpet);
   for (const [px,py] of HP.columns) {
     const [x,z]=hall(px,py);
-    const column=new THREE.Mesh(new THREE.CylinderGeometry(.45,.46,HIGH-.1,28),travertine);
-    column.position.set(x,(HIGH-.1)/2,z);
+    const colH=px>=TALLZONE.x1?TALL:HIGH-.1;
+    const column=new THREE.Mesh(new THREE.CylinderGeometry(.45,.46,colH,28),travertine);
+    column.position.set(x,colH/2,z);
     root.add(column);
     solidMeshes.push(column);
-    for (const y of [1.3,2.6,3.9]) {
+    for (const y of (px>=TALLZONE.x1?[1.3,2.6,3.9,5.2,6.5,7.8]:[1.3,2.6,3.9])) {
       const joint=new THREE.Mesh(new THREE.CylinderGeometry(.464,.464,.014,28),mat(0xb9ad97,.9));
       joint.position.set(x,y,z);
       root.add(joint);
@@ -1862,10 +1876,162 @@ for (const [wallZ,dir] of [[hz(HP.north)+wallFace,1],[hz(HP.south)-wallFace,-1]]
   }
   sign('CBA NORTH  ↑',cx,z+.1,0,1.5,.22,2.93);
 }
-sign('←  GSB  ·  CBA',hx(330),hz(HP.south)-wallFace-.01,Math.PI,2.2,.32,2.55);
+sign('←  GSB  ·  CBA',hx(170),hz(HP.south)-wallFace-.01,Math.PI,2.2,.32,2.55);
 // Where the low ceiling of the passages meets the tall Hall ceiling, close the step.
 for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   box(root,hx(335.4),(hz(py1)+hz(py2))/2,.14,hz(py2)-hz(py1),HIGH-LOW,LOW,paint);
+
+
+// ==================================================================================================
+// The two openings at the ends of the thick wall (photos): travertine-clad wall ends with a white header over each
+// opening, the 1983 CBA building plaque, Century Club boards and BE SAFE posters on the piers, Faculty Fellowships
+// along the aisle's south wall, and the double-height glass bay over the Hall of Honors entrance.
+// ==================================================================================================
+{
+  const travTex = finishTexture(512,512,(ctx,random)=>{
+    ctx.fillStyle='#e6dcc6';ctx.fillRect(0,0,512,512);
+    for(let i=0;i<900;i++){ctx.fillStyle=`rgba(${150+random()*40|0},${130+random()*30|0},${100+random()*30|0},${.15+random()*.25})`;
+      ctx.fillRect(random()*512,random()*512,6+random()*60,1+random()*2);}
+    for(let i=0;i<260;i++){ctx.fillStyle='rgba(110,90,60,.45)';ctx.fillRect(random()*512,random()*512,2+random()*5,1+random()*2);}
+    ctx.fillStyle='rgba(150,135,110,.8)';for(const y of [0,170,341])ctx.fillRect(0,y,512,3);
+  });
+  travTex.wrapS=travTex.wrapT=THREE.RepeatWrapping;
+  const trav=new THREE.MeshStandardMaterial({map:travTex,roughness:.78});
+  const planeAt=(w,h,material,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);m.position.set(x,y,z);m.rotation.y=ry;root.add(m);return m;};
+  const picture=(w,h,draw,x,y,z,ry,px=256)=>planeAt(w,h,new THREE.MeshStandardMaterial({roughness:.55,map:finishTexture(px,Math.round(px*h/w),draw)}),x,y,z,ry);
+  const x1=hx(FW.x1), x2=hx(FW.x2), cx=(x1+x2)/2, wDepth=x2-x1;
+  const nIn=hz(HP.north)+wallFace, sIn=hz(HP.south)-wallFace;      // inner faces of the north and south walls
+  const header=2.72;                                               // underside of the white header over each opening
+
+  // Travertine on both ends of the thick wall, wrapping onto the Hall face.
+  for (const [zEnd,dir] of [[FWz1,1],[FWz2,-1]]) {
+    const clad=box(root,cx+.015,zEnd+dir*.3,wDepth+.06,.64,header,0,trav);
+    cameraBlockers.push(clad);
+    box(root,x2+wallFace+.02,zEnd+dir*.75,.04,1.5,header,0,trav);          // travertine wraps onto the Hall face
+  }
+  // White headers over both openings (Hall side) with an exit sign hanging under each.
+  const exitFace=finishTexture(256,96,(ctx)=>{ctx.fillStyle='#d9d6cf';ctx.fillRect(0,0,256,96);ctx.fillStyle='#ff2a1c';ctx.font='700 70px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',128,52);});
+  const exitMat=new THREE.MeshBasicMaterial({map:exitFace,toneMapped:false});
+  for (const [za,zb] of [[nIn,FWz1],[FWz2,sIn]]) {
+    box(root,x2-.15,(za+zb)/2,.3,zb-za,LOW+.02-header,header,paint);
+    const zc=(za+zb)/2;
+    box(root,x2-.15,zc,.06,.4,.2,header-.24,mat(0xb9bcbe,.4));
+    for (const ry of [Math.PI/2,-Math.PI/2]) planeAt(.36,.14,exitMat,x2-.15+(ry>0?.031:-.031),header-.14,zc,ry);
+  }
+  // North pier: Century Club boards on its south face, max-occupancy sign on its Hall face.
+  const pierN0=nIn, pierN1=nIn+.42;
+  const pierN=box(root,cx,(pierN0+pierN1)/2,wDepth,pierN1-pierN0,LOW,0,paint);
+  solidMeshes.push(pierN);cameraBlockers.push(pierN);
+  // South pier: three framed BE SAFE posters on its north face.
+  const pierS1=sIn, pierS0=sIn-.42;
+  const pierS=box(root,cx,(pierS0+pierS1)/2,wDepth,pierS1-pierS0,LOW,0,paint);
+  solidMeshes.push(pierS);cameraBlockers.push(pierS);
+  for (const z of [(pierN0+pierN1)/2])
+    picture(.17,.07,(ctx)=>{ctx.fillStyle='#111';ctx.fillRect(0,0,256,105);ctx.fillStyle='#ddd';ctx.font='700 20px serif';ctx.textAlign='center';
+      ctx.fillText('MAXIMUM OCCUPANCY',128,42);ctx.font='700 26px serif';ctx.fillText('450 STANDING',128,80);},x2+.006,1.62,z,Math.PI/2);
+
+  // 1983 building plaque on the north end of the thick wall, facing the north opening.
+  picture(.92,.6,(ctx,random)=>{const W=512,Hh=334;ctx.fillStyle='#b08a4a';ctx.fillRect(0,0,W,Hh);ctx.fillStyle='#3a2c22';ctx.fillRect(8,8,W-16,Hh-16);
+    ctx.fillStyle='#c9a35d';ctx.textAlign='center';ctx.font='600 30px sans-serif';ctx.fillText('COLLEGE OF',W/2,48);
+    ctx.fillText('BUSINESS ADMINISTRATION BUILDING',W/2,84,480);ctx.font='500 15px sans-serif';ctx.fillText('1983',W/2,108);
+    ctx.strokeStyle='#b08a4a';ctx.lineWidth=3;ctx.strokeRect(30,122,218,190);ctx.strokeRect(264,122,218,190);
+    ctx.font='600 15px sans-serif';ctx.fillText('BOARD OF REGENTS',139,146);
+    for(let i=0;i<9;i++){ctx.fillRect(139-45+random()*10,162+i*16,80+random()*20,5);}
+    for(let i=0;i<4;i++){ctx.fillRect(310+random()*10,146+i*40,110+random()*20,6);ctx.fillRect(330,158+i*40,80,3);}
+  },cx,1.55,FWz1-.012,Math.PI,512);
+  // Century Club Lifetime Members: two walnut boards, one above the other.
+  const board=(y,headingOnly)=>picture(.92,.56,(ctx,random)=>{const W=512,Hh=312;
+    const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#7a3a18');g.addColorStop(.5,'#8e4a22');g.addColorStop(1,'#6e3214');ctx.fillStyle=g;ctx.fillRect(0,0,W,Hh);
+    ctx.fillStyle='rgba(40,15,5,.35)';ctx.fillRect(0,Hh-8,W,8);
+    let gx=40;
+    if(!headingOnly){ctx.fillStyle='#b08a4a';ctx.fillRect(40,40,150,232);ctx.fillStyle='#16130f';ctx.fillRect(45,45,140,222);
+      ctx.strokeStyle='#c9a35d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(115,95,30,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#c9a35d';ctx.textAlign='center';ctx.font='700 15px sans-serif';ctx.fillText('CENTURY CLUB',115,158);ctx.fillText('LIFETIME MEMBERS',115,178);
+      ctx.font='600 11px sans-serif';ctx.fillText('COLLEGE OF',115,202);ctx.fillText('BUSINESS ADMINISTRATION',115,216);ctx.fillText('CBA FOUNDATION',115,244);gx=215;}
+    else{ctx.fillStyle='#c9a35d';ctx.font='700 22px sans-serif';ctx.textAlign='center';ctx.fillText('CENTURY  CLUB  LIFETIME  MEMBERS',W/2,40);}
+    const top=headingOnly?60:40,cols=headingOnly?5:3,cw=(W-40-gx)/cols;
+    for(let c=0;c<cols;c++)for(let r=0;r<16;r++){ctx.fillStyle=`hsl(40,${45+random()*15}%,${50+random()*12}%)`;ctx.fillRect(gx+c*cw,top+r*14,cw-3,12);
+      if(!(headingOnly&&c>2)||r<2){ctx.fillStyle='rgba(50,35,15,.75)';ctx.fillRect(gx+c*cw+cw*.2,top+r*14+5,cw*.6*(.6+random()*.4),2);}}
+  },cx,y,pierN1+.012,0,512);
+  board(1.95,false);board(1.25,true);
+  // BE SAFE posters, framed, stacked on the south pier facing the south opening.
+  const posters=[['CALL','911','ANY TIME YOU FEEL UNSAFE','#f3f3f1','#4f8fb3'],['BE','AWARE','OF YOUR SURROUNDINGS','#141414','#f3f3f1'],
+    ['WALK','WITH ME','','#7db9dc','#f3f3f1']];
+  posters.forEach(([a,b,c,bg,fg],i)=>picture(.34,.48,(ctx)=>{const W=256,Hh=362;ctx.fillStyle='#3a1810';ctx.fillRect(0,0,W,Hh);ctx.fillStyle=bg;ctx.fillRect(14,14,W-28,Hh-28);
+    ctx.fillStyle=fg;ctx.font='italic 900 62px sans-serif';ctx.fillText(a,30,120);ctx.fillText(b,30,186,200);ctx.font='700 15px sans-serif';ctx.fillText(c,30,214,200);
+    ctx.fillStyle='#111';ctx.fillRect(140,300,96,34);ctx.fillStyle='#fff';ctx.font='italic 900 20px sans-serif';ctx.fillText('BE SAFE',150,324);},
+    x2+.012,2.2-i*.6,(pierS0+pierS1)/2,Math.PI/2));
+
+  // Faculty Fellowships: bronze plaques over a granite wainscot on the aisle's south wall, orange column at the west end.
+  const fx0=hx(214), fx1=x1-.05, fw=fx1-fx0, fcx=(fx0+fx1)/2;
+  const granite=new THREE.MeshStandardMaterial({roughness:.35,map:finishTexture(512,128,(ctx,random)=>{ctx.fillStyle='#7d6662';ctx.fillRect(0,0,512,128);
+    for(let i=0;i<5000;i++){ctx.fillStyle=['#a58f88','#5b4744','#c9b7ae','#3f3130'][i%4];ctx.fillRect(random()*512,random()*128,1.5,1.5);}
+    ctx.fillStyle='rgba(30,20,20,.6)';for(let x=0;x<512;x+=128)ctx.fillRect(x,0,2,128);})});
+  box(root,fcx,sIn-.03,fw,.06,1.0,0,granite);
+  picture(fw,1.45,(ctx,random)=>{const W=1024,Hh=Math.round(1024*1.45/fw);ctx.fillStyle='#e9e2d2';ctx.fillRect(0,0,W,Hh);
+    const cols=Math.floor(fw/.36),cw=W/cols;
+    for(let r=0;r<3;r++)for(let c=0;c<cols;c++){const x=c*cw+cw*.1,y=Hh*.05+r*Hh*.32;
+      ctx.fillStyle=`hsl(26,${35+random()*15}%,${30+random()*8}%)`;ctx.fillRect(x,y,cw*.8,Hh*.29);
+      ctx.fillStyle='#1f140c';ctx.beginPath();ctx.arc(x+cw*.4,y+Hh*.06,cw*.12,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(225,190,140,.7)';for(let l=0;l<6;l++)ctx.fillRect(x+cw*.15,y+Hh*.12+l*Hh*.022,cw*.5*(.6+random()*.4),2);}
+  },fcx,1.75,sIn-.004,Math.PI,1024);
+  planeAt(fw*.8,.24,letters([['FACULTY FELLOWSHIPS',90]],fw*.8,.24,{color:'#6a4a26'}),fcx,2.68,sIn-.02,Math.PI);
+  const orangeCol=box(root,fx0-.3,sIn-.27,.48,.5,3.05,0,orangeClad);
+  solidMeshes.push(orangeCol);cameraBlockers.push(orangeCol);
+}
+
+// ---- Double-height bay over the Hall of Honors entrance: tall glass, brick, the Level 3 edge above, coffers -------
+{
+  const bx1=hx(TALLZONE.x1), bx2=hx(TALLZONE.x2), bz1=hz(TALLZONE.y1), bz2=hz(TALLZONE.y2);
+  const vx=hx(824.2);                                    // where the vestibule meets the Hall
+  const concrete=mat(0xdedbd3,.9), bronzeDark=mat(0x2b2621,.55);
+  const brickTex=finishTexture(256,256,(ctx,random)=>{ctx.fillStyle='#9c7a64';ctx.fillRect(0,0,256,256);
+    for(let r=0;r<16;r++)for(let k=0;k<5;k++){ctx.fillStyle=`hsl(${14+random()*8},${38+random()*12}%,${46+random()*10}%)`;ctx.fillRect(k*56+(r%2)*28-28+2,r*16+2,52,13);}});
+  brickTex.wrapS=brickTex.wrapT=THREE.RepeatWrapping;
+  const brickFor=(w,h)=>{const t=brickTex.clone();t.needsUpdate=true;t.repeat.set(w/1.7,h/.85);return new THREE.MeshStandardMaterial({map:t,roughness:.9});};
+  // Brick above the plaque displays on the vestibule's side walls, inside and out.
+  const vw=bx2-vx, bh=TALL-3.1;
+  for (const [z,ry,off] of [[bz1,0,.075],[bz2,Math.PI,-.075]]) {
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(vw,bh),brickFor(vw,bh));m.position.set((vx+bx2)/2,3.1+bh/2,z+off);m.rotation.y=ry;root.add(m);
+    const o=new THREE.Mesh(new THREE.PlaneGeometry(vw,TALL+.4),brickFor(vw,TALL+.4));o.position.set((vx+bx2)/2,(TALL+.4)/2,z-off*1.05);o.rotation.y=ry+Math.PI;root.add(o);
+  }
+  // Outside: brick on the Hall's east wall either side of the vestibule, up to the same height, and a dark coping.
+  for (const [za,zb] of [[hz(HP.north),bz1],[bz2,hz(HP.south)]]) {
+    const w=zb-za, m=new THREE.Mesh(new THREE.PlaneGeometry(w,TALL+.4),brickFor(w,TALL+.4));
+    m.position.set(vx+.08,(TALL+.4)/2,(za+zb)/2);m.rotation.y=Math.PI/2;root.add(m);
+    box(root,vx+.12,(za+zb)/2,.24,w,.3,TALL+.4,bronzeDark);
+  }
+  box(root,bx2+.05,(bz1+bz2)/2,.3,bz2-bz1+.3,.5,TALL,bronzeDark);          // coping over the tall glass
+  // Tall glass above the existing door frame: mullions and transoms to the coffers.
+  const gx=bx2-wallFace-.01;
+  for(let i=0;i<=11;i++) box(root,gx,bz1+.12+i*(bz2-bz1-.24)/11,.1,.09,TALL-4.3,4.3,frame);
+  for (const y of [5.8,7.3]) box(root,gx,(bz1+bz2)/2,.1,bz2-bz1-.24,.07,y,frame);
+  box(root,gx,(bz1+bz2)/2,.16,bz2-bz1,.35,TALL-.35,bronzeDark);
+  // The edge of the Level 3 floor around the bay: dark fascia, then the glass of the rooms above with blinds behind it.
+  const blinds=finishTexture(256,128,(ctx)=>{ctx.fillStyle='#2e3a40';ctx.fillRect(0,0,256,128);ctx.fillStyle='rgba(220,214,190,.75)';
+    for(let y=0;y<128;y+=6)ctx.fillRect(0,y,256,3);ctx.fillStyle='#14181a';for(let x=0;x<256;x+=64)ctx.fillRect(x,0,4,128);});
+  blinds.wrapS=THREE.RepeatWrapping;
+  const edge=(ax,az,bx,bz)=>{
+    const len=Math.hypot(bx-ax,bz-az), ang=-Math.atan2(bz-az,bx-ax), mx=(ax+bx)/2, mz=(az+bz)/2;
+    box(root,mx,mz,len,.36,.7,HIGH-.02,bronzeDark,ang);                 // fascia under the slab edge
+    box(root,mx,mz,len,.3,.08,HIGH+.68,mat(0x111111,.5),ang);
+    const t=blinds.clone();t.needsUpdate=true;t.repeat.set(len/2.4,1);
+    box(root,mx,mz,len,.14,TALL-HIGH-.76,HIGH+.76,new THREE.MeshStandardMaterial({map:t,roughness:.2,metalness:.2}),ang);
+    box(root,mx,mz,len,.2,.06,HIGH+1.75,mat(0xc9c2a0,.5),ang);             // rail line of the Level 3 glass
+  };
+  edge(bx1,bz1,vx,bz1); edge(bx1,bz2,vx,bz2); edge(bx1,bz1,bx1,bz2);
+  // Coffered concrete ceiling: a deep beam grid over a recessed panel field.
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(bx2-bx1,bz2-bz1),concrete);
+  ceil.rotation.x=Math.PI/2;ceil.position.set((bx1+bx2)/2,TALL,(bz1+bz2)/2);root.add(ceil);
+  const nx=Math.round((bx2-bx1)/2.1), nz=Math.round((bz2-bz1)/2.1);
+  for(let i=0;i<=nx;i++) box(root,bx1+i*(bx2-bx1)/nx,(bz1+bz2)/2,.32,bz2-bz1,.42,TALL-.42,concrete);
+  for(let j=0;j<=nz;j++) box(root,(bx1+bx2)/2,bz1+j*(bz2-bz1)/nz,bx2-bx1,.32,.42,TALL-.42,concrete);
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){           // a small downlight in each coffer
+    const d=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.04,10),mat(0xb08a4a,.4));
+    d.position.set(bx1+(i+.5)*(bx2-bx1)/nx,TALL-.02,bz1+(j+.5)*(bz2-bz1)/nz);root.add(d);
+  }
+}
 
 
 function updateLobbyTVs(time) {
@@ -2771,7 +2937,7 @@ const ceilingFixtures=[];
   const inAtrium = (x,z) => x>-11.95 && x<.76 && z>60.16 && z<64.9;
   for (let z=topEdge;z<=bottomEdge;z+=2.35) {
     for (let x=leftEdge;x<=rightEdge;x+=2.15) {
-      if (!onFloor([x,z]) || inAtrium(x,z)) continue;
+      if (!onFloor([x,z]) || inAtrium(x,z) || ceilingAt([x,z]) > HIGH + .1) continue;
       if ((Math.round((x-leftEdge)/2.15)+Math.round((z-topEdge)/2.35))%3) continue;
       spots.push([x,z,ceilingAt([x,z])]);
     }
@@ -2793,7 +2959,7 @@ for (const [x,z] of [hall(150,220),hall(150,480),hall(260,590),
 }
 for (const [px,py] of [[450,200],[450,565],[650,175],[650,590],[800,381],[930,381]]) {
   const lamp=new THREE.PointLight(0xfff4e2,.85,22,1.3), [lx,lz]=hall(px,py);
-  lamp.position.set(lx,3.85,lz);
+  lamp.position.set(lx,px>=730?6.2:3.85,lz);
   root.add(lamp);
 }
 
