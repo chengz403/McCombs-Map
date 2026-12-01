@@ -250,6 +250,8 @@ ceilings.push({points:rectangle(-11.95,60.16,.76,64.9), height:4.47});
 // GSB lobby by the straight corridor through the opening in its east wall.
 for (const {o,h} of CBA_POLYS) area(cba, o, LOW, h);
 area(world, rectangle(1.2,56.15,2.4,59.8));
+// The cross corridor along the restrooms opens onto the GSB–CBA corridor (the left turn walking toward the GSB).
+area(world, rectangle(5.84,26.2,8.64,27.85));
 // Exterior landing beyond the glass exit at the end of the straight east hallway.
 area(world,rectangle(41.88,56.05364,45.0,59.79664),LOW,[],false,lobbyFlooring);
 // The hallway ends at each closed door. Room destinations stay on the public side.
@@ -1228,6 +1230,99 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   // north cavity (under the escalator that tops out at the north end)
   table(19.9,12.4); chairs(19.8,13.6,3); bin(20.15,11.4,0x6f9b9c);
 }
+
+
+// ---- GSB–CBA corridor by the Hall (photos): fire doors, the three-way sign, the MSS Lounge door and career photos,
+// the wood-clad restroom corner, and the cross corridor south with Endowed Scholarships, Stair 7, bins and a floor plan.
+{
+  const atlas=new THREE.TextureLoader().load(typeof CAMPUS_ASSETS!=='undefined'?CAMPUS_ASSETS.cbaWalkway:'');atlas.encoding=THREE.sRGBEncoding;
+  const AW=1024,AH=1225;
+  const atlasMat=new THREE.MeshStandardMaterial({map:atlas,roughness:.55});
+  const flat=(w,h,material,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);m.position.set(x,y,z);m.rotation.y=ry;root.add(m);return m;};
+  // Each photo samples its own rectangle of the shared atlas through the plane's UVs.
+  const photo=([px,py,pw,ph],w,h,x,y,z,ry)=>{const m=flat(w,h,atlasMat,x,y,z,ry),u0=px/AW,u1=(px+pw)/AW,v1=1-py/AH,v0=1-(py+ph)/AH;
+    m.geometry.setAttribute('uv',new THREE.Float32BufferAttribute([u0,v1,u1,v1,u0,v0,u1,v0],2));return m;};
+  const white=mat(0xefece4,.55), black=mat(0x1b1b1b,.5), steel=new THREE.MeshStandardMaterial({color:0xb9bcbd,metalness:.6,roughness:.35});
+  const oakLeaf=mat(0xc58f4c,.55);
+  const SOUTH=26.27, NORTH=23.13, WESTX=5.91, EASTX=8.57;
+
+  // Wood-clad restroom corner on the corridor's south side (the same diagonal boards as on the other floors).
+  const boards=finishTexture(512,512,(ctx,random)=>{ctx.fillStyle='#b97a34';ctx.fillRect(0,0,512,512);ctx.save();ctx.translate(256,256);ctx.rotate(-.62);
+    for(let y=-520;y<520;){const h=16+random()*18;ctx.fillStyle=['#c4873f','#a96c2c','#cf9149','#b5772f','#bd8038'][Math.floor(random()*5)];ctx.fillRect(-520,y,1040,h);
+      ctx.fillStyle='rgba(60,30,8,.45)';ctx.fillRect(-520,y,1040,1.6);y+=h;}ctx.restore();});
+  boards.wrapS=boards.wrapT=THREE.RepeatWrapping;
+  const woodPanel=(len,h)=>{const t=boards.clone();t.needsUpdate=true;t.repeat.set(len/2.4,h/2.4);return new THREE.MeshStandardMaterial({map:t,roughness:.55});};
+  flat(5.84-1.29,LOW,woodPanel(5.84-1.29,LOW),(1.29+5.84)/2,LOW/2,SOUTH-.006,Math.PI);
+  flat(27.77-26.34,LOW,woodPanel(1.43,LOW),WESTX+.006,LOW/2,(26.34+27.77)/2,Math.PI/2);
+  // white storage double doors and the women's room door with its automatic operator, in a white surround
+  box(root,3.78,SOUTH-.02,3.5,.04,2.32,0,white);
+  for(const x of [5.0,4.2]){box(root,x,SOUTH-.045,.78,.02,2.2,.02,white);}
+  box(root,4.6,SOUTH-.05,.02,.02,2.2,.02,black);
+  for(const x of [4.52,4.68])box(root,x,SOUTH-.08,.09,.04,.03,1.0,black);
+  box(root,3.05,SOUTH-.045,.95,.02,2.22,.02,mat(0xf3f1ec,.5));
+  box(root,3.05,SOUTH-.05,.95,.02,.24,.02,mat(0x4a3a2a,.5));                 // kick plate
+  box(root,3.05,SOUTH-.09,.95,.12,.12,2.34,steel);                            // automatic operator
+  const plaque=(lines,x,y,z,ry,w=.17,h=.24)=>flat(w,h,new THREE.MeshBasicMaterial({map:finishTexture(128,180,ctx=>{ctx.fillStyle='#141414';ctx.fillRect(0,0,128,180);
+    ctx.fillStyle='#ddd';ctx.textAlign='center';ctx.font='700 30px Georgia,serif';lines.forEach((t,i)=>ctx.fillText(t,64,60+i*44,116));})}),x,y,z,ry);
+  plaque(['2.110','WOMEN'],2.35,1.55,SOUTH-.06,Math.PI);
+  plaque(['Electrical','2.112'],5.55,1.55,SOUTH-.012,Math.PI,.16,.22);
+  const button=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.04,24),black);button.rotation.x=Math.PI/2;button.position.set(1.85,1.0,SOUTH-.03);root.add(button);
+  const restroomIcon=finishTexture(200,200,ctx=>{ctx.fillStyle='#f6f6f4';ctx.fillRect(0,0,200,200);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(62,40,14,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(62,58);ctx.lineTo(88,120);ctx.lineTo(36,120);ctx.fill();ctx.fillRect(50,118,9,48);ctx.fillRect(66,118,9,48);
+    ctx.lineWidth=9;ctx.strokeStyle='#111';ctx.beginPath();ctx.arc(140,128,28,0,7);ctx.stroke();ctx.beginPath();ctx.arc(134,52,11,0,7);ctx.fill();ctx.fillRect(128,66,10,46);});
+  for(const [x,z,ry] of [[1.4,SOUTH-.2,Math.PI/2],[1.1,SOUTH+.25,0]]){
+    box(root,x,z,ry?.04:.36,ry?.36:.04,.34,2.38,black,0);
+    for(const s of [-1,1])flat(.32,.32,new THREE.MeshBasicMaterial({map:restroomIcon}),x+(ry?s*.022:0),2.55,z+(ry?0:s*.022),ry+(s<0?Math.PI:0));
+  }
+  // fountain on the wood return, at the head of the cross corridor
+  box(root,WESTX+.22,27.05,.42,.62,.4,.78,steel);box(root,WESTX+.03,27.05,.04,.7,.82,.35,steel);
+  {const hit=box(root,WESTX+.22,27.05,.44,.64,.95,0,steel);hit.visible=false;solidMeshes.push(hit);}
+
+  // Cross corridor: Endowed Scholarships board (photo) and Stair 7 on the west wall, bins and the floor plan on the east wall.
+  photo([0,0,1024,553],3.4,1.84,WESTX+.01,1.62,29.75,Math.PI/2);
+  box(root,WESTX+.05,33.0,.1,.2,.1,0,black);
+  plaque(['STAIR 7','Floor 2'],WESTX+.012,1.6,33.82,Math.PI/2,.16,.2);
+  const stairSign=finishTexture(256,160,ctx=>{ctx.fillStyle='#f1f0ec';ctx.fillRect(0,0,256,160);ctx.fillStyle='#17191b';ctx.fillRect(6,6,244,148);
+    ctx.fillStyle='#fff';ctx.font='600 50px sans-serif';ctx.textAlign='center';ctx.fillText('STAIR 7',128,70);ctx.font='500 38px sans-serif';ctx.fillText('Floor 2',128,122);});
+  box(root,WESTX+.27,34.5,.5,.03,.33,2.42,black);
+  for(const s of [-1,1])flat(.48,.3,new THREE.MeshBasicMaterial({map:stairSign}),WESTX+.27,2.585,34.5+s*.017,s>0?0:Math.PI);
+  for(const [dz,color] of [[28.25,0x9a9d9b],[28.9,0x1f4aa8]]){
+    const bin=new THREE.Mesh(new THREE.CylinderGeometry(.27,.25,.8,20),mat(color,.5));bin.position.set(EASTX-.3,.4,dz);root.add(bin);solidMeshes.push(bin);
+  }
+  if(typeof CAMPUS_ASSETS!=='undefined'){const t=new THREE.TextureLoader().load(CAMPUS_ASSETS.minimap2);t.encoding=THREE.sRGBEncoding;
+    box(root,EASTX-.012,30.0,.024,.62,.8,1.15,black);flat(.56,.74,new THREE.MeshBasicMaterial({map:t}),EASTX-.026,1.55,30.0,-Math.PI/2);}
+
+  // North side: MSS Lounge door (photo) by the fire doors, career photos and captions on the alcove wall to its west.
+  photo([0,553,512,672],2.05,2.69,10.6,1.345,NORTH+.012,0);
+  box(root,10.6,NORTH+.03,2.1,.06,.12,2.69,mat(0x8a5a2a,.6));
+  photo([512,553,512,300],2.0,1.17,7.72,1.55,20.48,0);
+  // Fire doors on the GSB–CBA line, held open: oak leaves on a black frame with closer arms.
+  const fx=11.6;
+  box(root,fx,(NORTH+SOUTH)/2,.12,SOUTH-NORTH,.12,2.32,black);
+  for(const z of [NORTH+.05,SOUTH-.05])box(root,fx,z,.12,.1,2.32,0,black);
+  box(root,fx-.8,SOUTH-.07,1.5,.05,2.25,0,oakLeaf);box(root,fx-1.1,SOUTH-.1,.45,.03,.04,1.05,black);
+  box(root,fx+.8,NORTH+.07,1.5,.05,2.25,0,oakLeaf);box(root,fx+1.1,NORTH+.1,.45,.03,.04,1.05,black);
+  for(const z of [NORTH+.2,SOUTH-.2])box(root,fx-.15,z,.3,.06,.06,2.28,black);
+  const exitFace=finishTexture(256,96,ctx=>{ctx.fillStyle='#d9d6cf';ctx.fillRect(0,0,256,96);ctx.fillStyle='#ff2a1c';ctx.font='700 70px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',128,52);});
+  flat(.4,.15,new THREE.MeshBasicMaterial({map:exitFace,toneMapped:false,side:THREE.DoubleSide}),fx-.3,2.75,(NORTH+SOUTH)/2-.6,Math.PI/2);
+
+  // Three-way hanging sign over the corridor, readable both ways.
+  const panel=(cols)=>finishTexture(1536,300,ctx=>{ctx.fillStyle='#232323';ctx.fillRect(0,0,1536,300);ctx.fillStyle='#ecebe6';
+    for(let i=0;i<3;i++)ctx.fillRect(i*512+(i?6:0),14,512-(i<2?6:0)-(i?0:0),272);ctx.fillStyle='#232323';ctx.textBaseline='middle';
+    cols.forEach(([arrow,lines,align],i)=>{const x0=i*512;ctx.font='700 70px sans-serif';
+      if(align==='left'){ctx.textAlign='left';ctx.fillText(arrow,x0+22,150);ctx.font='34px sans-serif';lines.forEach((t,k)=>ctx.fillText(t,x0+100,150+(k-(lines.length-1)/2)*42,395));}
+      else if(align==='right'){ctx.textAlign='right';ctx.fillText(arrow,x0+492,150);ctx.font='34px sans-serif';lines.forEach((t,k)=>ctx.fillText(t,x0+410,150+(k-(lines.length-1)/2)*42,390));}
+      else{ctx.textAlign='center';ctx.fillText(arrow,x0+460,70);ctx.font='32px sans-serif';lines.forEach((t,k)=>ctx.fillText(t,x0+240,110+k*40,420));}});});
+  const front=panel([['←',['Career Management','BBA Program','Canfield Business','Honors'],'left'],['↑',['Dean’s Office','Harkey Institute for','Entrepreneurial Studies','· Entrepreneurship Minor'],'center'],['→',['McCombs Success','Scholars'],'right']]);
+  const back=panel([['←',['McCombs Success','Scholars'],'left'],['↑',['Hall of Honors','Faculty Honors Hall'],'center'],['→',['Career Management','BBA Program','Canfield Business','Honors'],'right']]);
+  const sx=9.4,sz=(NORTH+SOUTH)/2;
+  box(root,sx,sz,.06,2.96,.6,2.21,black);
+  flat(2.9,.56,new THREE.MeshBasicMaterial({map:front}),sx+.032,2.51,sz,Math.PI/2);
+  flat(2.9,.56,new THREE.MeshBasicMaterial({map:back}),sx-.032,2.51,sz,-Math.PI/2);
+  for(const dz of [-1.1,1.1])box(root,sx,sz+dz,.02,.02,LOW-2.81,2.81,steel);
+}
+destination('mss-lounge','MSS Lounge · McCombs Success Scholars · 2.118','Wood door with the star surround on the GSB–CBA corridor, by the fire doors.',[10.6,24.1]);
+destination('stair7','Stair 7 · Floor 2','West side of the cross corridor, past the Endowed Scholarships wall.',[7.1,34.5]);
 
 
 function updateLobbyTVs(time) {
