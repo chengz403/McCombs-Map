@@ -37,6 +37,7 @@ function registerLevel(model, level, reference) {
   const {atrium,gsb}=reference;
   const identity={world:x=>x,local:x=>x};
   let x=identity,z=identity;
+  let gallery=null;
   if(level!==4) {
     const a=model.atrium,s=model.gsb;
     const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
@@ -44,12 +45,38 @@ function registerLevel(model, level, reference) {
     const mouth=model.cbaMouth.map((local,i)=>[local,reference.cbaStudy.connector.mouth[i]]);
     x=axisAlignment([[a[0],atrium[0]],[a[2],atrium[2]],[s[0],gsb[0]],[s[2],gsb[2]],...mouth,...(eastAnchor?[eastAnchor]:[])]);
     z=axisAlignment([[s[1],gsb[1]],[s[3],gsb[3]],[a[1],atrium[1]],[a[3],atrium[3]]]);
+    if(eastAnchor){
+      // The gallery runs diagonally across the east alignment anchors. Use a
+      // single horizontal scale up to its lounge threshold, then blend back
+      // before the escalators so their landings keep the shared alignment.
+      gallery={
+        cuts:[s[2],...mouth.map(([local])=>local),eastAnchor[0]],
+        fullDepth:model.point([0,624])[1],
+        sharedDepth:model.point([0,700])[1]
+      };
+    }
     const localOpening=reference.cba.map((n,i)=>(i%2?z:x).local(n));
     cutOpening(model.floor,model.floorShape,localOpening);
     cutOpening(model.ceiling,model.ceilingShape,localOpening);
   }
-  const toWorld=([a,b])=>[x.world(a),z.world(b)];
-  const toLocal=([a,b])=>[x.local(a),z.local(b)];
+  const galleryWest=gallery?.cuts[0],galleryEast=gallery?.cuts.at(-1);
+  const blendAt=depth=>gallery?Math.max(0,Math.min(1,
+    (gallery.sharedDepth-depth)/(gallery.sharedDepth-gallery.fullDepth))):0;
+  function worldX(local,blend){
+    const aligned=x.world(local);
+    if(!blend||local<=galleryWest||local>=galleryEast)return aligned;
+    const straight=x.world(galleryWest)+(local-galleryWest)*(x.world(galleryEast)-x.world(galleryWest))/(galleryEast-galleryWest);
+    return aligned+(straight-aligned)*blend;
+  }
+  const toWorld=([a,b])=>[worldX(a,blendAt(b)),z.world(b)];
+  function toLocal([a,b]){
+    const depth=z.local(b),blend=blendAt(depth),aligned=x.local(a);
+    if(!blend||aligned<=galleryWest||aligned>=galleryEast)return [aligned,depth];
+    const i=gallery.cuts.findIndex(cut=>worldX(cut,blend)>=a);
+    const west=gallery.cuts[i-1],east=gallery.cuts[i];
+    const lo=worldX(west,blend),hi=worldX(east,blend);
+    return [west+(east-west)*(a-lo)/(hi-lo),depth];
+  }
   const plan=p=>toWorld(model.point(p));
   const y=elevation(level);
   const lightSpots=[];
@@ -61,7 +88,8 @@ function registerLevel(model, level, reference) {
       sourceLights.push(object);
       if(object.isPointLight && object.intensity>.1){
         const p=object.getWorldPosition(before);
-        lightSpots.push({pos:[x.world(p.x),p.y+y,z.world(p.z)],color:object.color.clone(),intensity:object.intensity,range:object.distance});
+        const [wx,wz]=toWorld([p.x,p.z]);
+        lightSpots.push({pos:[wx,p.y+y,wz],color:object.color.clone(),intensity:object.intensity,range:object.distance});
       }
     }
     if(level===4 || !object.isMesh) return;
@@ -69,7 +97,7 @@ function registerLevel(model, level, reference) {
     inverse.copy(object.matrixWorld).invert();
     for(let i=0;i<pos.count;i++){
       before.fromBufferAttribute(pos,i).applyMatrix4(object.matrixWorld);
-      after.set(x.world(before.x),before.y,z.world(before.z)).applyMatrix4(inverse);
+      after.set(worldX(before.x,blendAt(before.z)),before.y,z.world(before.z)).applyMatrix4(inverse);
       pos.setXYZ(i,after.x,after.y,after.z);
     }
     geom.computeVertexNormals();
@@ -80,9 +108,14 @@ function registerLevel(model, level, reference) {
   for(const light of sourceLights)light.parent.remove(light);
   model.scene.position.y=y;
   model.scene.name='Level '+level;
-  const boxes=model.colliders.map(c=>({
-    minX:x.world(c.minX),maxX:x.world(c.maxX),minZ:z.world(c.minZ),maxZ:z.world(c.maxZ),
-  }));
+  const boxes=model.colliders.map(c=>{
+    const near=blendAt(c.minZ),far=blendAt(c.maxZ);
+    return {
+      minX:Math.min(worldX(c.minX,near),worldX(c.minX,far)),
+      maxX:Math.max(worldX(c.maxX,near),worldX(c.maxX,far)),
+      minZ:z.world(c.minZ),maxZ:z.world(c.maxZ)
+    };
+  });
   const walls=model.segs.map(s=>({
     a:toWorld([s.ax,s.az]),b:toWorld([s.bx,s.bz]),h:s.h,
   }));
@@ -313,8 +346,7 @@ function atriumArchitecture(court,atr,levels) {
       const y=elevation(level);
       if(level<6)facade(side,side.width/2,y+3.76,side.width,1.62,.24,brickFor(side.width,1.62),-.12);
       if(level===3)continue; // the original Level 3 lobby opens into the seating court
-      if(i===0&&level<6)continue; // keep the photo-matched north windows on Levels 4 and 5
-      if(i===2&&level===4)continue; // the fourth-floor south corridor already has its window bays
+      if(level<6&&(i===0||i===2))continue; // Levels 4 and 5 already have north and south window bays.
       if(level===6){
         facade(side,side.width/2,y+.28,side.width,.56,.28,plaster);
         facade(side,side.width/2,y+1.63,side.width,2.18,.04,i===0?glass:coolWindow);

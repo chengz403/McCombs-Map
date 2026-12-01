@@ -13,8 +13,11 @@ function floorPlan(point,halls,rooms,cores=[]){
   return {
     halls:halls.map(points),
     cores:cores.map(points),
-    rooms:rooms.map(([number,shape,type='office',anchor])=>
-      ({number,points:points(shape),type,anchor:anchor&&point(anchor)})),
+    rooms:rooms.map(([number,shape,type='office',anchor,doorBeacon])=>{
+      const room={number,points:points(shape),type,anchor:anchor&&point(anchor)};
+      if(doorBeacon)room.doorBeacon=point(doorBeacon);
+      return room;
+    }),
   };
 }
 
@@ -105,19 +108,51 @@ function level4Plan(point,{nrg,ford,fordCore,fordInterior,fordInterview,nrgStudy
 
 function level5Plan(point,{c142,peggy,finance,alcoveP,gallery,office176,office176Point,westRooms,westWall}){
   const a=(l,t,r,b)=>rectangle([l,t,r,b]).map(([u,v])=>alcoveP(u,v));
+  const northDepth=gallery[0].depth,southDepth=gallery[1].depth;
+  const origin=alcoveP(0,0),unit=alcoveP(1,0).map((p,i)=>p-origin[i]);
+  const run=([x,z])=>(x-origin[0])*unit[0]+(z-origin[1])*unit[1];
+  const end=depth=>(peggy.north-alcoveP(0,depth)[1])/unit[1];
+  const galleryEnd=depth=>alcoveP(end(depth),depth);
+  const loungeWest=1330,loungeEast=1540;
+  // Trace the two office banks parallel to the gallery, with the last
+  // northeast office chamfered where it meets the lounge frontage.
+  const northOuter=88;
+  const northEnd=(loungeEast-alcoveP(0,northOuter)[0])/unit[0];
+  const outerTip=alcoveP(northEnd,northOuter);
+  const tipDepth=(peggy.north-alcoveP(northEnd,0)[1])/(alcoveP(0,1)[1]-origin[1]);
+  const southCorner=[1268,peggy.north];
+  const southTurn=[1161,southCorner[1]-(southCorner[0]-1161)*unit[1]/unit[0]];
+  const southEdge=[[1161,454],southTurn,southCorner,galleryEnd(southDepth)];
+  const classroomCorner=alcoveP(-166,97);
+  const alongSouthEdge=u=>{
+    const i=southEdge.findIndex(p=>run(p)>=u);
+    const [a,b]=[southEdge[i-1],southEdge[i]];
+    const t=(u-run(a))/(run(b)-run(a));
+    return a.map((v,j)=>v+(b[j]-v)*t);
+  };
+  const alcoveEdge=[[0,0],[0,22],[47,22],[47,57],[68,57],[68,0],[107,0],[111,northDepth]]
+    .map(([u,v])=>alcoveP(u,v));
   const rooms=[
     ['5.142',[c142.west,c142.partition,c142.east,c142.front],'classroom'],
-    ['5.142A',[c142.west+c142.insideWidth,520,c142.roomEast,648],'classroom'],
-    ['5.130',[1330,peggy.north,1540,peggy.south],'study'],
-    ['5.133',[1027,583,1112,606]],['5.134',[1027,570,1112,583],'service'],['5.135',[1027,553,1112,570]],
-    ['5.136',[1085,387,1133,460]],['5.142B',[finance.alcoveBack,400,870,468],'classroom'],
+    ['5.142A',[c142.west,520,c142.roomEast,648],'classroom'],
+    ['5.130',[[loungeWest,peggy.north],[loungeEast,peggy.north],[loungeEast,peggy.south],
+      [loungeWest,peggy.south],[loungeWest,c142.front]],'study'],
+    ['5.133',[1027,596,1127,648]],['5.134',[1027,566,1112,596],'service'],['5.135',[1027,489,1127,566]],
+    ['5.136',[[1056,356],[1127,397],[1127,489],[1027,489],[1027,397],[1056,397]]],
+    ['5.142B',[[c142.west,397],[1027,397],[1027,520],[c142.west,520],[c142.west,451],
+      [finance.alcoveBack,451],[finance.alcoveBack,420],[c142.west,420]],'classroom'],
+    ['5.140',[finance.east,356,843,397]],['5.139',[843,356,900,397]],
+    ['5.138',[900,356,990,397]],['5.137',[990,356,1056,397]],
     ['5.148',[finance.east,630,c142.west,700]],['5.146',[finance.east,562,c142.west,630]],
-    ['5.144',[finance.east,474,c142.west,562]],['5.175',[644,364,finance.west,690]],
-    ['5.170J',[654,257,699,293]],['5.153',[[944,245],[979,207],[1039,266],[1002,304]],'classroom'],
-    ['5.154',a(-101,0,0,97),'classroom'],['5.155',a(2,23,47,61)],['5.156',a(47,57,68,100)],['5.157',a(68,0,111,67)],
+    ['5.144',[[finance.east,397],[c142.west,397],[c142.west,562],[finance.east,562],
+      [finance.east,451],[finance.alcoveBack,451],[finance.alcoveBack,420],[finance.east,420]]],
+    ['5.175',[644,364,finance.west,690]],
+    ['5.170J',[654,257,699,293]],['5.153',[[979,175],classroomCorner,[1011,241],[981,269],[979,268]],'classroom'],
+    ['5.154',[classroomCorner,alcoveP(0,97),alcoveP(0,0),[1011,241]],'classroom'],
+    ['5.155',a(0,22,47,97)],['5.156',a(47,57,68,91)],
+    ['5.157',[[68,0],[107,0],[111,northDepth],[111,northOuter],[68,70]].map(([u,v])=>alcoveP(u,v))],
     ['5.118',[1187,822,1267,849],'restroom'],['5.120',[1187,849,1267,888],'service'],
     ['5.122',[[1187,888],[1267,888],[1267,910],[1220,945],[1187,945]],'service'],
-    ['5.126',[1330,831,1540,859],'study'],['5.124',[1330,1005,1540,1033],'study'],
     ['5.312',[753,945,790,994],'service'],['5.310',[790,945,820,994],'service'],
     ['5.308',[820,945,864,994],'service'],['5.306',[864,945,935,994],'service'],
     ['5.304',[1000,1045,1063,1428],'classroom'],
@@ -130,13 +165,41 @@ function level5Plan(point,{c142,peggy,finance,alcoveP,gallery,office176,office17
   ];
   const cuts=[354,447,552,708,860,1000];
   for(const [i,l] of [...'ABCDE'].entries())rooms.push(['5.324'+l,[cuts[i],1478,cuts[i+1],1540]]);
+  // Fit the reference office banks around the two modeled suite corridors.
+  const suiteCuts=[1330,1384,1436,1488,1540];
+  const suiteRows=[
+    ['5.126','ACEG',776,831,true],['5.126','BDFH',859,927,false],
+    ['5.124','BDFH',927,1005,true],['5.124','ACEG',1033,1111,false],
+  ];
+  for(const [suite,letters,top,bottom,doorOnSouth] of suiteRows){
+    for(const [i,letter] of [...letters].entries()){
+      const left=suiteCuts[i],right=suiteCuts[i+1];
+      const door=[letters==='ACEG'?left+13:right-13,doorOnSouth?bottom:top];
+      rooms.push([suite+letter,[left,top,right,bottom],'office',undefined,door]);
+    }
+  }
+  rooms.push(
+    ['5.126',[1330,831,1540,859],'study'],
+    ['5.126J',[1540,822,1605,913],'office',undefined,[1540,845]],
+    ['5.124',[1330,1005,1549,1033],'study'],
+    ['5.124K',[[1540,913],[1605,913],[1605,941],[1595,941],[1595,1005],[1540,1005]],'office',undefined,[1545,1005]],
+    ['5.124L',[1549,1005,1595,1033],'service',undefined,[1549,1019]],
+    ['5.124J',[1540,1033,1595,1111],'office',undefined,[1545,1033]],
+  );
   const limits=[700,779.5,818,856.5,894.5,945];
   for(const [i,[id]] of westRooms.entries())rooms.push([id,[640,limits[i],westWall,limits[i+1]]]);
   for(const {depth,rooms:row} of gallery){
-    const outer=depth>-20?65:-88;
-    for(const [i,[id,left,door]] of row.entries()){
-      const right=row[i+1]?.[1]??Math.min(365,door+15);
-      rooms.push([id,a(left,depth,right,outer)]);
+    for(const [i,[id,left]] of row.entries()){
+      const next=row[i+1]?.[1];
+      const right=next??end(depth);
+      const front=[alcoveP(left,depth),alcoveP(right,depth)];
+      const back=depth===northDepth
+        ? [...(next===undefined?[alcoveP(northEnd,tipDepth),outerTip]:[alcoveP(next,northOuter)]),
+           alcoveP(left,northOuter)]
+        : [...(next===undefined?[]:[alongSouthEdge(right)]),
+           ...southEdge.filter(p=>run(p)>left&&run(p)<right).reverse(),
+           i===0?southEdge[0]:alongSouthEdge(left)];
+      rooms.push([id,[...front,...back]]);
     }
   }
   const widthAlong={AA:19,A:28,B:19,C:32,D:22,E:40,F:23,G:30,H:15,J:13,K:22,L:19,M:28,N:24};
@@ -150,14 +213,17 @@ function level5Plan(point,{c142,peggy,finance,alcoveP,gallery,office176,office17
   const halls=[
     [224,273,700,305],[650,297,757,356],[finance.west,329,finance.east,710],
     [542,182,571,303],[252,182,571,218],[[267,209],[352,209],[323,260],[309,273],[267,273]],
-    [[710,306],[980,306],[1012,244],[1031,263],[1085,309],[1138,352],[1127,381],[1085,354],[710,356]],
-    a(-19,-34,112,7),a(1,1,48,22),a(47,4,68,57),a(108,-35,368,-5),
-    [1127,370,1161,520],[[1127,510],[1161,510],[1199,552],[1268,622],[1229,700],[1127,700]],
+    [[finance.west,306],[979,306],[1010,278],[981,269],[1011,241],...alcoveEdge,
+      alcoveP(108,southDepth),[1161,454],[1127,454],[1127,397],[1056,356],[finance.west,356]],
+    [alcoveP(111,northDepth),galleryEnd(northDepth),galleryEnd(southDepth),alcoveP(108,southDepth)],
+    [[1127,454],...southEdge.slice(0,3),[loungeWest,peggy.north],[loungeWest,c142.front],
+      [1127,c142.front],[1127,596],[1112,596],[1112,566],[1127,566]],
+    [finance.east,420,finance.alcoveBack,451],
     [710,700,1330,822],[1262,801,1330,1045],[710,822,752,995],
     [310,994,1330,1045],[310,1045,354,1478],[354,1428,1063,1478],[1063,1045,1117,1478],
   ];
   const cores=[[752,822,875,945],[875,822,975,875],[975,822,1187,945],[935,945,975,994],
-    [1330,859,1540,1005],[975,945,1262,994]];
+    [975,945,1262,994]];
   return floorPlan(point,halls,rooms,cores);
 }
 
@@ -234,7 +300,8 @@ function campusMap(f,reference){
     r.label=labelInterior(r);
     if(!/^\d/.test(r.number))continue;
     const id=r.number.replace('.','').toLowerCase();
-    r.door=mapDoor(r,f.rooms.get(id)?.beacon);
+    const beacon=r.doorBeacon?f.toWorld(r.doorBeacon):f.rooms.get(id)?.beacon;
+    r.door=mapDoor(r,beacon);
   }
   return {halls,cores,rooms,shafts};
 }
