@@ -231,7 +231,13 @@ function doorTex(kind){
       x.fillStyle='#202224';x.fillRect(ox+38,70,38,38);x.fillStyle='#e8ecee';x.fillRect(ox+42,74,30,30);
       x.fillStyle='#2a2a2a';x.fillRect(ox+8,262,96,10);x.fillRect(ox+8,256,6,22);x.fillRect(ox+90,256,6,22)}
     return tex(c)}
-  if(kind==='glassoak'){ // oak-framed glass door with a dark transom (Herb Kelleher Center)
+  if(kind==='kdbl'){ // black-framed glass double doors with push bars (Herb Kelleher Entrepreneurship Center, video)
+    x.fillStyle='#141618';x.fillRect(0,0,256,512);
+    for(const ox of [10,132]){const g=x.createLinearGradient(0,26,0,500);g.addColorStop(0,'#93a6b0');g.addColorStop(.55,'#6c7d86');g.addColorStop(1,'#59656c');
+      x.fillStyle=g;x.fillRect(ox+12,24,90,470);x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(ox+16,28);x.lineTo(ox+62,28);x.lineTo(ox+16,230);x.fill();
+      x.fillStyle='#141618';x.fillRect(ox+6,266,102,12);x.fillStyle='#2b2e31';x.fillRect(ox+(ox<100?88:8),244,12,56)}
+    return tex(c)}
+  if(kind==='glassoak'){ // oak-framed glass door (6.422 entrance)
     x.fillStyle='#1d1f21';x.fillRect(0,0,256,512);x.fillStyle='rgb(206,166,108)';x.fillRect(10,10,236,502);
     const g=x.createLinearGradient(0,40,0,480);g.addColorStop(0,'#eef3f5');g.addColorStop(1,'#a8b4ba');x.fillStyle=g;x.fillRect(44,44,168,430);
     x.fillStyle='rgba(255,255,255,.3)';x.fillRect(54,54,26,200);x.fillStyle='#2a2a2a';x.fillRect(188,250,10,60);return tex(c)}
@@ -290,11 +296,11 @@ const M={
 };
 const basketM=std({color:0x161616,roughness:.55});basketM.color.convertSRGBToLinear();
 M.copper.color.convertSRGBToLinear();M.green.color.convertSRGBToLinear();
-const doorMats={};for(const k of ['oak','suite','steel','plain','elev','tan','yellow','yellowwin','conf','double','glassoak'])doorMats[k]=new THREE.MeshStandardMaterial({map:doorTex(k),roughness:.5});
+const doorMats={};for(const k of ['oak','suite','steel','plain','elev','tan','yellow','yellowwin','conf','double','glassoak','kdbl'])doorMats[k]=new THREE.MeshStandardMaterial({map:doorTex(k),roughness:.5});
 
 // ---------- the plan: rooms as solid blocks, corridors are what's left ----------
 // [label, x1,y1,x2,y2, door] door: side n/s/e/w + optional position along that side (0..1), '' = none
-const SUITE=[1095,205,1400,722];
+const SUITE=[1095,205,1400,640];
 const ROOMS=[
   // north wing (left on the plan) — the cream hallway with the dead end
   ['6.322',15,15,103,125,'e.6'],['6.318',15,125,103,212,'e'],['6.316',15,212,103,300,'e'],['6.308',15,300,103,398,'e'],['6.306',15,398,103,485,'e.4'],
@@ -314,13 +320,13 @@ const ROOMS=[
   ['6.432E',1095,240,1175,290,'s'],['6.432F',1175,240,1255,290,'s'],['6.432G',1255,240,1340,290,'s'],
   ['6.432D',1005,240,1095,320,'e'],['6.432C',1005,320,1095,400,'e'],['6.432B',1005,400,1095,480,'e'],['6.426C',1005,480,1095,560,'e'],['6.426B',1005,560,1095,640,'e'],
   ['6.432K',1150,330,1255,400,'n'],['6.432J',1255,330,1345,400,'n'],['6.432L',1137,400,1220,485,'s'],['6.432M',1220,400,1305,485,'s'],['6.432N',1305,400,1388,485,'s'],
-  ['',1388,400,1400,485,''],['',1395,290,1400,400,''],['',1395,485,1400,640,''],
-  ['6.420',1005,640,1235,775,'e.85'],['6.426A',1330,640,1400,720,'w.4'],['',1235,640,1290,722,''],['',1320,790,1395,815,''],
+  ['',1388,400,1400,485,''],['',1395,290,1400,400,''],['',1395,522,1400,640,''],
+  ['6.420',1005,640,1255,787,'e.73'],['6.426A',1255,640,1400,715,'e.78'],['',1319,780,1339,855,''],
   // south side (right on the plan)
-  ['6.442',1430,195,1530,250,'w'],['6.440',1430,250,1530,330,'w'],['6.438',1430,330,1530,415,'w'],['6.436',1430,415,1530,480,'w'],['6.434',1430,480,1530,535,'w'],['6.428',1430,535,1530,680,'w'],['6.424',1430,680,1530,790,'w'],
-  ['6.422',1320,815,1395,945,'w.15'],['6.422A',1395,850,1430,945,'n'],['6.424A',1430,790,1530,945,'w.12'],
+  ['6.442',1430,195,1530,250,'w'],['6.440',1430,250,1530,330,'w'],['6.438',1430,330,1530,415,'w'],['6.436',1430,415,1530,480,'w'],['6.434',1430,480,1530,535,'w'],['6.428',1430,535,1530,680,'w'],['6.424',1430,680,1530,780,'w.76'],
+  ['6.422',1339,780,1417,945,'n.332'],['6.422A',1380,781,1416,849,''],['6.424A',1417,780,1530,945,''],
   // west side (bottom of the plan): stairs, elevator, restrooms
-  ['STAIR',1135,855,1320,945,'n'],['6.418',1060,855,1135,945,'n'],['MEN',940,855,1060,945,'n.3'],['6.414',905,855,940,945,'n'],['WOMEN',795,855,905,945,'n.7'],
+  ['STAIR',1135,855,1339,945,'n.79'],['6.418',1060,855,1135,945,'n'],['MEN',940,855,1060,945,'n.3'],['6.414',905,855,940,945,'n'],['WOMEN',795,855,905,945,'n.7'],
   ['6.410',750,855,795,945,'n'],['6.408',720,855,750,945,'n'],['6.406',690,855,720,945,'n'],['6.404A',595,855,690,945,'n'],['6.404',485,855,595,945,'n'],
   ['ELEVATOR',400,855,485,945,'n'],['STAIR',205,855,400,945,'n.17'],
   ['6.499',290,535,390,790,'w.88'],['6.402',390,535,540,790,'s.4'],['',290,485,298,503,''],
@@ -330,7 +336,7 @@ const ROOMS=[
 ];
 // walkway offices 6.220 → 6.202 (u,v on the walkway plan)
 {const us=[175,310,440,570,705,830,965,1095,1225,1355,1495];for(let i=0;i<10;i++)ROOMS.push([`6.${220-i*2}`,wu(us[i]),wv(720),wu(us[i+1]),wv(905),'n.55',{walk:true}])}
-const NAMES={'6.426':['Herb Kelleher Center for Entrepreneurship','Growth and Renewal · 6.426'],'6.420':['Republic Capital Group','Wealth Management Conference Room · 6.420'],'6.402':['Behavioral Lab','6.402 · rooms A–D inside'],'6.499':['6.499','Behavioral Lab booths'],
+const NAMES={'6.424':['Herb Kelleher Entrepreneurship Center','6.424 · 6.424A'],'6.422':['CBA 6.422','Office · 6.422A inside'],'6.420':['Republic Capital Group','Wealth Management Conference Room · 6.420'],'6.402':['Behavioral Lab','6.402 · rooms A–D inside'],'6.499':['6.499','Behavioral Lab booths'],
   'WOMEN':['Women\'s restroom','Restroom'],'MEN':['Men\'s restroom','Restroom'],'ELEVATOR':['Elevator','South-west elevator'],'STAIR':['Stairs','Stairwell']};
 
 const SUITE2=[103,15,204,485];
@@ -351,15 +357,16 @@ for(const R of ROOMS){
   if(side==='n'){dx=x1+(x2-x1)*t;dy=y1}else if(side==='s'){dx=x1+(x2-x1)*t;dy=y2}else if(side==='e'){dx=x2;dy=y1+(y2-y1)*t}else{dx=x1;dy=y1+(y2-y1)*t}
   const n=DIR[side].n;
   const suite=inR(SUITE,dx+n[0]*3,dy+n[1]*3)||inR(SUITE2,dx+n[0]*3,dy+n[1]*3);
-  const kind=label==='6.420'?'conf':(label==='STAIR'&&(x1===1135||x1===205))?'double':label==='STAIR'?'steel':label==='ELEVATOR'?'elev':suite?'suite':label==='6.498'?'yellow':(label==='6.494'||label==='6.499')?'yellowwin':opt&&opt.walk?'tan':'oak';
-  const dw=label==='ELEVATOR'?1.25:(kind==='conf'||kind==='double')?1.9:.98;
+  const kind=label==='6.420'?'conf':label==='6.424'?'kdbl':label==='6.422'?'glassoak':(label==='STAIR'&&(x1===1135||x1===205))?'double':label==='STAIR'?'steel':label==='ELEVATOR'?'elev':suite?'suite':label==='6.498'?'yellow':(label==='6.494'||label==='6.499')?'yellowwin':opt&&opt.walk?'tan':'oak';
+  const dw=label==='ELEVATOR'?1.25:(kind==='conf'||kind==='double')?1.9:kind==='kdbl'?1.4:.98;
   decal(dx,dy,side,dw,2.24,1.12,doorMats[kind],.014);
   const rt=[n[1],-n[0]];// viewer's right
   if(label&&label!=='SHAFT'){
     const txt=label==='STAIR'?'STAIR':label==='ELEVATOR'?'':label==='WOMEN'?'WOMEN':label==='MEN'?'MEN':label;
     if(txt&&kind==='double'){
       // STAIR sign on the wall right beside the frame at its top corner, card reader and switch below it (photo)
-      const e=dw/2+.17,px=X(dx)+n[0]*.016-rt[0]*e,pz=Z(dy)+n[1]*.016-rt[1]*e;
+      const e0=dw/2+.17,ep=e0/S,sg=ROOMS.some(Q=>Q!==R&&inR([Q[1],Q[2],Q[3],Q[4]],dx-rt[0]*ep+n[0]*2,dy-rt[1]*ep+n[1]*2))?-1:1,e=e0*sg;
+      const px=X(dx)+n[0]*.016-rt[0]*e,pz=Z(dy)+n[1]*.016-rt[1]*e;
       decalM(px,pz,side,.17,.255,2.0,new THREE.MeshBasicMaterial({map:plaqueTex(txt,'')}),0);
       const c=X(dx)-rt[0]*e,cz=Z(dy)-rt[1]*e;
       const rd=new THREE.Mesh(new THREE.BoxGeometry(.06,.1,.03),M.black);rd.position.set(c+n[0]*.015,1.32,cz+n[1]*.015);rd.rotation.y=Math.atan2(n[0],n[1]);scene.add(rd);
@@ -384,7 +391,7 @@ const WALK=[[wu(165),wv(220)],[wu(1460),wv(220)],[wu(1460),wv(265)],[wu(1660),wv
 {
   const main=new THREE.Shape();rectPath(main,8,8,1537,952);{const h=new THREE.Path();rectPath(h,...ATR);main.holes.push(h)}
   flat(main,M.vct,0);
-  const carpet=new THREE.Shape();rectPath(carpet,1095,205,1400,722);flat(carpet,M.carpet,.004);
+  const carpet=new THREE.Shape();rectPath(carpet,1095,205,1400,640);flat(carpet,M.carpet,.004);
   for(const r of [[103,15,140,485],[140,415,208,485]]){const sh=new THREE.Shape();rectPath(sh,...r);flat(sh,M.carpet,.0042)}
   // Rosenbaum Center: cream tile with scattered brown and tan squares
   const [ac_,ax_]=cvs(512,512);
@@ -407,8 +414,7 @@ const WALK=[[wu(165),wv(220)],[wu(1460),wv(220)],[wu(1460),wv(265)],[wu(1660),wv
     const t=tex(gc_,true);t.repeat.set(1/2.44,1/2.44);return t};
   const fr=v=>v-Math.floor(v);
   // centre the grey squares on each hall's middle line
-  {const t=greyTex(false);t.offset.x=fr(.5-fr(X(1412.5)/2.44));const sh=new THREE.Shape();rectPath(sh,1395,100,1430,790);flat(sh,std({map:t,roughness:.12}),.0045)}
-  {const t=greyTex(true);t.offset.y=fr(.5-fr(-Z(756)/2.44));const sh=new THREE.Shape();rectPath(sh,1235,722,1395,790);flat(sh,std({map:t,roughness:.12}),.0045)}
+  {const t=greyTex(false);t.offset.x=fr(.5-fr(X(1415)/2.44));const sh=new THREE.Shape();rectPath(sh,1400,100,1430,715);flat(sh,std({map:t,roughness:.12}),.0045)}
   const ws=new THREE.Shape();polyPath(ws,WALK);{const h=new THREE.Path();rectPath(h,...PIT);ws.holes.push(h)}
   flat(ws,M.dterr,0);
   const mc=new THREE.Shape();rectPath(mc,8,8,1537,952);{const h=new THREE.Path();rectPath(h,...ATR);mc.holes.push(h)}
@@ -604,32 +610,42 @@ function glassDoors(xa,xb,gz,hgt=2.3){
   const ex=xb-.02+Math.cos(Math.PI+sw)*leaf,ez=gz-Math.sin(Math.PI+sw)*leaf;segs.push({ax:xb-.02,az:gz,bx:ex,bz:ez,h:.04});
   boxM(xa-.02,gz-.04,xb+.02,gz+.04,0,.015,std({color:0xa8874a,roughness:.4,metalness:.5}),{collide:false,cam:false}); // brass threshold
 }
-// Herb Kelleher Center entrance (video): oak-framed glass door with a dark transom, opening into the lounge
-{const xa=X(1290),xb=X(1330),gz=Z(722);
- boxM(xa,gz-.06,xb,gz+.06,2.25,H,std({color:0x1d1f21,roughness:.4}),{collide:false});
- boxM(xa,gz-.07,xa+.06,gz+.07,0,2.25,std({color:0xb98d55,roughness:.5}),{collide:false,cam:false});boxM(xb-.06,gz-.07,xb,gz+.07,0,2.25,std({color:0xb98d55,roughness:.5}),{collide:false,cam:false});
- const leaf=new THREE.Mesh(new THREE.PlaneGeometry(xb-xa-.14,2.2),new THREE.MeshStandardMaterial({map:doorMats.glassoak.map,roughness:.4,side:THREE.DoubleSide}));
- leaf.position.set(xb-.08,1.1,gz-(xb-xa-.14)/2);leaf.rotation.y=Math.PI/2;scene.add(leaf); // swung open against the passage wall
- decal(1360,722,'s',.09,.14,1.15,M.black,.02);}
-// center name in raised letters, and two black display cases opposite the door
-{const [c,x]=cvs(1024,260);x.clearRect(0,0,1024,260);x.fillStyle='#2b2724';x.textAlign='center';x.font=`600 60px Georgia,serif`;
- x.fillText('HERB KELLEHER CENTER',512,70);x.font=`500 44px Georgia,serif`;x.fillText('FOR ENTREPRENEURSHIP,',512,140);x.fillText('GROWTH AND RENEWAL',512,200);
- decal(1357,790,'n',2.5,.64,2.25,new THREE.MeshBasicMaterial({map:tex(c),transparent:true}),.015);}
-{const [c,x]=cvs(256,384);x.fillStyle='#111214';x.fillRect(0,0,256,384);x.fillStyle='#d9dcd8';x.fillRect(14,14,228,356);
- for(let k=0;k<5;k++){const y=30+k*68;x.fillStyle='#9a958c';x.fillRect(14,y+56,228,6);
-   for(let m=0;m<5;m++){x.fillStyle=['#f2f0ea','#c9a65a','#2f3a55','#bf5700','#e6e2d6'][(k+m)%5];x.fillRect(26+m*44,y+18+rnd()*10,30,38-rnd()*10)}}
- x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.moveTo(20,20);x.lineTo(90,20);x.lineTo(20,200);x.fill();x.fillStyle='#111214';x.fillRect(124,14,8,356);
- const dm=new THREE.MeshStandardMaterial({map:tex(c),roughness:.25});
- for(const mx of [1338,1376])decal(mx,790,'n',1.55,1.72,.94,dm,.03);}
+// ---------- south-east corner (floor plan + walk-through video) ----------
+// vestibule at the foot of the south corridor: the Herb Kelleher Entrepreneurship Center's black-framed glass doors (6.424) on the east wall,
+// the name in raised letters above them and an oak-framed display case beside them
+{const [c,x]=cvs(1024,300);x.clearRect(0,0,1024,300);x.fillStyle='#2b2724';x.textAlign='center';x.font=`700 78px Georgia,serif`;
+ x.fillText('HERB KELLEHER',512,84);x.fillText('ENTREPRENEURSHIP',512,180);x.fillText('CENTER',512,276);
+ decal(1430,760,'w',1.75,.52,2.49,new THREE.MeshBasicMaterial({map:tex(c),transparent:true}),.015);}
+{const [c,x]=cvs(128,384);x.fillStyle='#b98d55';x.fillRect(0,0,128,384);x.fillStyle='#e9ece9';x.fillRect(12,12,104,360);
+ for(let k=0;k<6;k++){const y=24+k*58;x.fillStyle='#9a958c';x.fillRect(12,y+48,104,4);
+   for(let m=0;m<3;m++){x.fillStyle=['#f2f0ea','#c9a65a','#2f3a55','#bf5700','#e6e2d6','#6f8a6e'][(k+m)%6];x.fillRect(20+m*32,y+12,24,36)}}
+ x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.moveTo(14,14);x.lineTo(60,14);x.lineTo(14,150);x.fill();
+ decal(1430,775.5,'w',.36,2.1,1.07,new THREE.MeshStandardMaterial({map:tex(c),roughness:.3}),.02);}
+// dark threshold strip where the corridor meets the vestibule, with an EXIT sign over it (video)
+box(1400,714,1430,716,0,.006,M.black,{collide:false,cam:false});
+exitSign(1415,714,'s',H-.12);
+// 6.422 entrance in the hall's south wall (video): oak-framed glass door under a dark transom, a black-framed sidelight, a white pier beside it
+{const tm=std({color:0x1f2a30,roughness:.15,metalness:.3});
+ decal(1361,780,'n',1.26,H-2.26,(H+2.26)/2,tm,.012);
+ const [c,x]=cvs(64,512);x.fillStyle='#141618';x.fillRect(0,0,64,512);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5d6d75');g.addColorStop(1,'#3a454b');x.fillStyle=g;x.fillRect(10,10,44,492);
+ decal(1350.5,780,'n',.3,2.24,1.12,new THREE.MeshBasicMaterial({map:tex(c)}),.013);
+ const d=new THREE.Mesh(new THREE.CircleGeometry(.03,14),M.black);d.position.set(X(1398),1.0,Z(780)-.015);d.rotation.y=Math.PI;scene.add(d);
+ box(1334,775,1347,781,0,H,M.cream);}
+// stair lobby: recessed extinguisher cabinet on the thick wall west of 6.422
+{const [ec,ex]=cvs(128,320);ex.fillStyle='#2f3336';ex.fillRect(0,0,128,320);
+ ex.fillStyle='#c0281f';ex.fillRect(40,90,46,190);ex.beginPath();ex.arc(63,90,23,Math.PI,0);ex.fill();ex.fillStyle='#1b1b1b';ex.fillRect(52,40,22,30);ex.fillRect(84,60,8,150);
+ ex.fillStyle='#f08a24';ex.fillRect(74,110,26,40);ex.fillStyle='rgba(255,255,255,.18)';ex.beginPath();ex.moveTo(6,6);ex.lineTo(60,6);ex.lineTo(6,170);ex.fill();
+ const o=new THREE.Mesh(new THREE.BoxGeometry(.04,.78,.34),stdS(0xb9bcbf,{roughness:.3,metalness:.7}));o.position.set(X(1319)-.02,1.36,Z(812));scene.add(o);
+ decalM(X(1319)-.04,Z(812),'w',.27,.7,1.36,std({map:tex(ec),roughness:.15}),.003);}
 // lettering over the conference room, EXIT above it (video)
 {const [c,x]=cvs(1024,180);x.clearRect(0,0,1024,180);x.fillStyle='#2b2724';x.textAlign='center';x.font=`600 64px Georgia,serif`;x.fillText('REPUBLIC CAPITAL GROUP',512,72);
  x.font=`500 38px Georgia,serif`;x.fillText('WEALTH MANAGEMENT CONFERENCE ROOM',512,140);
- decal(1235,755,'e',2.3,.32,2.41,new THREE.MeshBasicMaterial({map:tex(c),transparent:true}),.015);}
-exitSign(1238,755,'e',H-.08);
-// teal bench and round white bin on the wall beside the conference room
-box(1256,724,1288,736,.38,.46,M.wood,{cam:false});
-box(1257,725,1287,735,.46,.52,std({color:0x4f8a84,roughness:.9}),{collide:false,cam:false});
-{const w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.2,.7,18),std({color:0xf0efea,roughness:.6}));w.position.set(X(1245),.35,Z(728));scene.add(w);addCollider(X(1245)-.22,Z(728)-.22,X(1245)+.22,Z(728)+.22)}
+ decal(1255,747,'e',2.3,.32,2.41,new THREE.MeshBasicMaterial({map:tex(c),transparent:true}),.015);}
+exitSign(1258,747,'e',H-.08);
+// two teal benches along the hall's north wall, a round white bin right of the conference door and a blue bin left of it (video)
+for(const [u1,u2] of [[1268,1295],[1297,1324]]){box(u1,715,u2,727,.38,.46,M.wood,{cam:false});box(u1+1,716,u2-1,726,.46,.52,std({color:0x4f8a84,roughness:.9}),{collide:false,cam:false})}
+{const w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.2,.7,18),std({color:0xf0efea,roughness:.6}));w.position.set(X(1261),.35,Z(721));scene.add(w);addCollider(X(1261)-.22,Z(721)-.22,X(1261)+.22,Z(721)+.22)}
+bin(1261,779,true);
 // waiting chairs inside the suite lounge (photo): black, teal fabric, orange leather
 function chair(mx,my,rot,kind){
   const g=new THREE.Group();g.position.set(X(mx),0,Z(my));g.rotation.y=rot;
@@ -910,14 +926,14 @@ function basket(mx,my){const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.42,.26),
 for(const [mx,my] of [[298,270],[298,452],[298,360],[110,140],[110,345],[133,250],[133,370],[405,345],[425,470],[96,700],[118,790],[218,600]])basket(mx,my);
 bin(98,845);bin(112,845,true);
 function rectBin(mx,my,col){const m=std({color:col,roughness:.6});m.color.convertSRGBToLinear();const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.5,.28),m);b.position.set(X(mx),.25,Z(my));scene.add(b);addCollider(X(mx)-.18,Z(my)-.15,X(mx)+.18,Z(my)+.15)}
-for(const my of [300,470,640]){rectBin(1424,my,0x1f4fa8);rectBin(1424,my+9,0x8a4a32)}
+for(const my of [300,470,640]){rectBin(1426,my,0x1f4fa8);rectBin(1426,my+9,0x8a4a32)} // flush with the wall so the corridor stays walkable for routing
 bin(900,845,true);bin(620,845,true);bin(1132,700);bin(1100,740);bin(520,840);bin(1310,840,true);
 function exitSign(mx,my,dir,y=H-.2){
   const [c,x]=cvs(128,64);x.fillStyle='#f2f0ea';x.fillRect(0,0,128,64);x.fillStyle='#d4141a';x.font=`700 40px ${SIGNF}`;x.textAlign='center';x.textBaseline='middle';x.fillText('EXIT',64,34);
   const m=new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false});const b=new THREE.Mesh(new THREE.BoxGeometry(.34,.18,.06),[M.plain,M.plain,M.plain,M.plain,m,m]);
   b.position.set(X(mx),y,Z(my));b.rotation.y=DIR[dir].r;scene.add(b);
 }
-exitSign(121,45,'s');exitSign(165,102,'e');exitSign(1277,140,'s');exitSign(228,852,'n',H-.15);exitSign(255,851,'e',H-.2);exitSign(1228,840,'s');exitSign(wu(167),wv(665),'e');exitSign(1412,200,'s');
+exitSign(121,45,'s');exitSign(165,102,'e');exitSign(1277,140,'s');exitSign(228,852,'n',H-.15);exitSign(255,851,'e',H-.2);exitSign(1296,853,'n',H-.15);exitSign(wu(167),wv(665),'e');exitSign(1412,200,'s');
 // elevator call button
 decal(492,855,'s',.09,.18,1.1,M.steel,.02);
 // wayfinding signs at junctions
@@ -1052,8 +1068,10 @@ function moveP(dx,dz){
 // ---------- where am I ----------
 const ZONES=[
   [[-2000,0,8,960],'CBA Sixth Floor Walkway'],
-  [[1095,205,1400,722],'Herb Kelleher Center for Entrepreneurship'],
-  [[1235,722,1430,790],'Herb Kelleher Center · Republic Capital Group'],
+  [[1400,700,1430,780],'Herb Kelleher Entrepreneurship Center · entrance'],
+  [[1095,205,1400,640],'6.426 / 6.432 suite'],
+  [[1255,715,1400,780],'Hall · Republic Capital Group conference room'],
+  [[1255,780,1319,855],'Stair lobby'],
   [[540,772,1005,800],'Atrium overlook'],
   [[210,565,290,855],'Bench hall · toward the atrium corridor'],
   [[8,485,290,565],'CBA North corridor · Rosenbaum Center ahead'],
@@ -1070,7 +1088,7 @@ const zoneEl=document.getElementById('zone');let lastZone='';
 const mxOf=x=>x/S+770, myOf=z=>z/S+480;
 function zoneAt(){if(P.cafe)return 'Atrium · ground floor café';const mx=mxOf(P.x),my=myOf(P.z);let name='CBA Level 6';for(const [r,n] of ZONES)if(inR(r,mx,my)){name=n;break}
   let best=null,bd=46;for(const d of DOORS){if(!d.label||d.label==='SHAFT')continue;const dd=Math.hypot(d.dest[0]-mx,d.dest[1]-my);if(dd<bd){bd=dd;best=d}}
-  if(best){const L=NAMES[best.label]?NAMES[best.label][0]:best.label;return `${name} · by ${L}`}
+  if(best){const L=NAMES[best.label]?NAMES[best.label][0]:best.label;if(!name.includes(L)&&!L.includes(name))return `${name} · by ${L}`}
   return name}
 
 // ---------- minimap (follows you, north to the left like the plan) ----------
@@ -1125,8 +1143,10 @@ for(const s of ['a','b','c','d'])alias('6402'+s,'6402');
 alias('lab','6402');alias('behaviorallab','6402');alias('behavioral','6402');alias('schwab','6420');alias('republic','6420');alias('republiccapital','6420');alias('rosenbaum','6402');alias('conference','6420');alias('conferenceroom','6420');
 alias('elevator','elevator');alias('elev','elevator');alias('lift','elevator');alias('women','women');alias('womens','women');alias('men','men');alias('mens','men');
 alias('restroom','women');alias('bathroom','women');alias('restrooms','women');ROOM_DB['6304']={name:'6.304 suite',full:'Entrance from the bench hall',dest:[232,630],beacon:[216,630],tag:'6.304',say:'The 6.304 suite entrance is'};
-ROOM_DB['6426']={name:'Herb Kelleher Center for Entrepreneurship',full:'Growth and Renewal · 6.426',dest:[1310,748],beacon:[1310,730],tag:'6.426',say:'The Herb Kelleher Center door is'};
-alias('suite','6426');alias('kelleher','6426');alias('herbkelleher','6426');alias('herb','6426');alias('entrepreneurship','6426');alias('lounge','6426');alias('6432','6432d');
+ROOM_DB['6426']={name:'6.426 / 6.432 suite',full:'Offices · entrance from the south corridor',dest:[1412,503],beacon:[1404,503],tag:'6.426',say:'The suite entrance is'};
+if(ROOM_DB['6422'])ROOM_DB['6422a']=Object.assign({},ROOM_DB['6422'],{name:'CBA 6.422A',full:'Inside 6.422 · through the 6.422 door',tag:'6.422A'});
+if(ROOM_DB['6424'])ROOM_DB['6424a']=Object.assign({},ROOM_DB['6424'],{name:'CBA 6.424A',full:'Inside the Herb Kelleher Entrepreneurship Center',tag:'6.424A'});
+alias('suite','6426');alias('kelleher','6424');alias('herbkelleher','6424');alias('herb','6424');alias('entrepreneurship','6424');alias('lounge','6426');alias('6432','6432d');
 ROOM_DB.walkway={name:'CBA Sixth Floor Walkway',full:'Escalators down to level 5',dest:[wu(470),wv(ESC_N)],beacon:[wu(450),wv(ESC_N)],tag:'WALKWAY',say:'The walkway escalators are'};
 alias('escalator','walkway');alias('escalators','walkway');
 ROOM_DB.cbanorth={name:'CBA North',full:'Doors at the end of the walkway',dest:[wu(200),wv(665)],beacon:[wu(178),wv(665)],tag:'CBA NORTH',say:'The CBA North doors are'};alias('north','cbanorth');
@@ -1230,7 +1250,8 @@ const ENTRANCES=[
   {id:'inner',name:'Hallway by 6.492',pos:[312,445],look:[312,180]},
   {id:'bench',name:'Bench hall · toward the stairs',pos:[245,612],look:[245,860]},
   {id:'glass',name:'Glass doors to the office suite',pos:[155,535],look:[155,420]},
-  {id:'suite',name:'Herb Kelleher Center · entrance',pos:[1400,756],look:[1235,756]},
+  {id:'suite',name:'Herb Kelleher Center · entrance',pos:[1408,738],look:[1440,760]},
+  {id:'hall',name:'Hall · Republic Capital Group',pos:[1388,748],look:[1255,748]},
   {id:'east',name:'South corridor · toward Herb Kelleher',pos:[1412,240],look:[1412,790]},
   {id:'video',name:'Walkway · toward the Finance Office',pos:[wu(760),wv(678)],look:[wu(165),wv(630)]},
   {id:'walkway',name:'Walkway · top of the west escalator',pos:[wu(470),wv(ESC_N)],look:[wu(1400),wv(ESC_N)]},
