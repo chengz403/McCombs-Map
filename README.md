@@ -46,4 +46,16 @@ The ticker prices are simulated, not live quotes.
 
 ## CBA / GSB Level 2 (work in progress)
 
-`cba-second-floor.html` is the second-floor walkthrough: a compact Hall of Honors (~22 m x 14 m: Forty Acres Scholarships wall, NYSE booth, Faculty Honors Hall wall, glass entrance), the TV-wall/locker/escalator corridor and the CBA North doors. It reuses Floor 3's finishes, lighting and avatar. It is not linked from `index.html` yet.
+`cba-second-floor.html` is the second-floor walkthrough. The Hall of Honors region is built directly from the
+`CBA Second Floor Hall of Honors` floor plan (north is up, 0.039 m per plan unit: its six entry door leaves are
+23.5 units, a standard 36 in door). Everything in that region is placed in plan units through `hall(x, y)`.
+
+- **West to east:** TV wall, aisle, lockers, escalators, one thick wall, carpet with two columns, Hall of Honors with the NYSE booth, glass entry vestibule.
+- **TV wall:** a north-south wall at plan x = 79.2 with the screens facing the aisle (east). The lockers sit between the orange pilasters on the opposite side of the aisle.
+- **Escalators:** two flights running north-south, parallel to the TV wall and against the thick wall.
+- **The thick wall** (plan x 307.5 to 335.4) is one solid block. Its west face is the wall beside the escalators; its east face holds the Faculty Honors Hall plaques.
+- **CBA North:** glass doors, orange pilaster and bins at the north end of the aisle.
+
+The CBA and GSB wings are still the earlier traced layout. They attach through the corridor that leaves the south lobby, and they have not been rebuilt from their own plans yet.
+
+Hall positions live in `HP` and `FW` near the top of the script, so the plan numbers can be adjusted in one place.
