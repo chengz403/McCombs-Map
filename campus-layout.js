@@ -524,7 +524,8 @@ function buildFlights(scene,shafts,levels){
           {level:upperWest?top:bottom,x:w,side:-1},
           {level:upperWest?bottom:top,x:e,side:1},
         ];
-        const upLane=lane!==(top%2===0?0:1);
+        // The Level 2-3 pair beside the Hall of Honors runs the other way round from the rest of the stack (photos).
+        const upLane=(lane!==(top%2===0?0:1))!==(shaft.name==='CBA'&&bottom===2);
         const flight={name:shaft.name,z,w,e,endpoints};
         for(const end of endpoints)end.approach=[end.x+end.side*1.33,z];
         flights.push(flight);

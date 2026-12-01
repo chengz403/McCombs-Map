@@ -709,9 +709,20 @@ const announcementSlides = [
   ['HALL OF HONORS','WELCOME TO McCOMBS','THE UNIVERSITY OF TEXAS AT AUSTIN','#394f59'],
   ['FACULTY RESEARCH','DATA-DRIVEN MARKETING','McCOMBS SCHOOL OF BUSINESS','#c0561c']
 ];
-function paintMonitor(screen, slide) {
-  const [headline, title, footer, color] = announcementSlides[slide];
+// Screens cycle every 15 s through the slides photographed on the real wall (tv-slides.jpg: seven 512x288 frames
+// stacked) and the painted announcements above. Neighbouring screens start at different points of the cycle.
+const TV_PHOTO_COUNT = 7, TV_SLIDE_COUNT = TV_PHOTO_COUNT + announcementSlides.length, TV_INTERVAL = 15;
+const tvPhotos = new Image();
+let tvPhotosReady = false;
+tvPhotos.onload = () => { tvPhotosReady = true; for (const screen of lobbyTVs) paintMonitor(screen, screen.slide); };
+if (typeof CAMPUS_ASSETS !== 'undefined' && CAMPUS_ASSETS.tvSlides) tvPhotos.src = CAMPUS_ASSETS.tvSlides;
+function paintMonitor(screen, index) {
   const ctx = screen.context;
+  if (index < TV_PHOTO_COUNT) {
+    if (tvPhotosReady) { ctx.drawImage(tvPhotos, 0, index*288, 512, 288, 0, 0, 512, 288); screen.texture.needsUpdate = true; return; }
+    index = TV_PHOTO_COUNT + index % announcementSlides.length;
+  }
+  const [headline, title, footer, color] = announcementSlides[index - TV_PHOTO_COUNT];
   ctx.fillStyle = color;
   ctx.fillRect(0,0,512,288);
   ctx.fillStyle = '#b65318';
@@ -732,7 +743,7 @@ function paintMonitor(screen, slide) {
   screen.texture.needsUpdate = true;
 }
 {
-  const xf=hx(HP.tv)+wallFace, zA=hz(147), zB=hz(543), bays=9, pitch=(zB-zA)/bays;
+  const xf=hx(HP.tv)+wallFace, zA=hz(147), zB=hz(543), bays=6, pitch=(zB-zA)/bays;
   const band=(h,y,material,depth)=>box(root,xf+depth/2,(zA+zB)/2,depth,zB-zA,h,y,material);
   band(.84,0,tvCherry,.07);                 // lower cherry panels
   band(.07,0,tvSteel,.09);                  // stainless base strip
@@ -747,17 +758,17 @@ function paintMonitor(screen, slide) {
   }
   for (let k=0;k<bays;k++) {
     const zc=zA+(k+.5)*pitch;
-    box(root,xf+.08,zc,.16,1.5,1.12,.95,monitorTrim);        // grey-green screen surround
-    box(root,xf+.17,zc,.05,1.28,.88,1.07,monitorGlass);
+    box(root,xf+.09,zc,.18,1.85,1.2,.9,monitorTrim);         // thick grey-green screen surround
+    box(root,xf+.19,zc,.05,1.46,.86,1.07,monitorGlass);
     const canvas=document.createElement('canvas');
     canvas.width=512;
     canvas.height=288;
     const texture=new THREE.CanvasTexture(canvas);
     texture.encoding=THREE.sRGBEncoding;
-    const screen={context:canvas.getContext('2d'),texture,slide:k%announcementSlides.length};
-    const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.675),
+    const screen={context:canvas.getContext('2d'),texture,slide:(k*2)%TV_SLIDE_COUNT};
+    const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.776),
       new THREE.MeshBasicMaterial({map:texture,toneMapped:false,color:0xbbbbbb}));
-    plane.position.set(xf+.2,1.51,zc);
+    plane.position.set(xf+.222,1.5,zc);
     plane.rotation.y=Math.PI/2;
     root.add(plane);
     paintMonitor(screen,screen.slide);
@@ -1000,7 +1011,6 @@ for (const [wallZ,dir] of [[hz(HP.north)+wallFace,1],[hz(HP.south)-wallFace,-1]]
   }
   sign('CBA NORTH  ↑',cx,z+.1,0,1.5,.22,2.93);
 }
-sign('←  GSB  ·  CBA',hx(170),hz(HP.south)-wallFace-.01,Math.PI,2.2,.32,2.55);
 // Where the low ceiling of the passages meets the tall Hall ceiling, close the step.
 for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   box(root,hx(335.4),(hz(py1)+hz(py2))/2,.14,hz(py2)-hz(py1),HIGH-LOW,LOW,paint);
@@ -1158,10 +1168,72 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
 }
 
 
+// ---- South end of the aisle, the wall behind the lockers, and the space under the escalators (photos) -------------
+{
+  const planeAt=(w,h,material,x,y,z,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);m.position.set(x,y,z);m.rotation.y=ry;root.add(m);return m;};
+  const picture=(w,h,draw,x,y,z,ry,px=512)=>planeAt(w,h,new THREE.MeshStandardMaterial({roughness:.6,map:finishTexture(px,Math.round(px*h/w),draw)}),x,y,z,ry);
+  const sIn=hz(HP.south)-wallFace, tvFace=hx(HP.tv)+wallFace, colX=hx(214)-.3;
+
+  // Endowed Lectureships: black bronze-rimmed plaques over the granite wainscot, west of the orange column.
+  const lx0=tvFace+.3, lx1=colX-.3, lw=lx1-lx0, lcx=(lx0+lx1)/2;
+  const granite=new THREE.MeshStandardMaterial({roughness:.35,map:finishTexture(512,128,(ctx,random)=>{ctx.fillStyle='#7d6662';ctx.fillRect(0,0,512,128);
+    for(let i=0;i<5000;i++){ctx.fillStyle=['#a58f88','#5b4744','#c9b7ae','#3f3130'][i%4];ctx.fillRect(random()*512,random()*128,1.5,1.5);}
+    ctx.fillStyle='rgba(30,20,20,.6)';for(let x=0;x<512;x+=128)ctx.fillRect(x,0,2,128);})});
+  box(root,(tvFace+colX)/2,sIn-.03,colX-tvFace,.06,1.0,0,granite);
+  picture(lw,1.6,(ctx,random)=>{const W=512,Hh=Math.round(512*1.6/lw);ctx.fillStyle='#ece5d4';ctx.fillRect(0,0,W,Hh);
+    ctx.fillStyle='rgba(120,110,90,.25)';ctx.fillRect(0,Hh*.48,W,2);
+    const cw=W*.14,ch=Hh*.27,x0=W*.2;
+    const plaque=(c,r)=>{const x=x0+c*cw*1.08,y=Hh*.04+r*ch*1.08+(r>1?Hh*.06:0);ctx.fillStyle='#a0814a';ctx.fillRect(x,y,cw,ch);ctx.fillStyle='#17191a';ctx.fillRect(x+2,y+2,cw-4,ch-4);
+      ctx.fillStyle='#a0814a';ctx.beginPath();ctx.arc(x+cw/2,y+ch*.14,cw*.08,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(200,175,120,.8)';
+      for(let l=0;l<6;l++)ctx.fillRect(x+cw*.15,y+ch*.32+l*ch*.09,cw*.7*(.5+random()*.5),1.5);};
+    for(let r=0;r<3;r++)for(let c=0;c<5;c++)plaque(c,r);plaque(3,3);plaque(4,3);
+  },lcx,1.85,sIn-.004,Math.PI);
+  planeAt(lw*.8,.24,letters([['ENDOWED LECTURESHIPS',90]],lw*.8,.24,{color:'#6a4a26'}),lcx,2.83,sIn-.02,Math.PI);
+  // Exit sign hanging between the two plaque walls, and a trash can at the corner.
+  const exitFace=finishTexture(256,96,(ctx)=>{ctx.fillStyle='#d9d6cf';ctx.fillRect(0,0,256,96);ctx.fillStyle='#ff2a1c';ctx.font='700 64px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('‹ EXIT ›',128,52);});
+  planeAt(.42,.16,new THREE.MeshBasicMaterial({map:exitFace,toneMapped:false,side:THREE.DoubleSide}),colX+.3,2.85,sIn-1.2,0);
+  const can=new THREE.Mesh(new THREE.CylinderGeometry(.24,.22,.75,18),mat(0xa9aca8,.5));can.position.set(lx1-.4,.375,sIn-.35);root.add(can);solidMeshes.push(can);
+
+  // Black slatted cladding on the thick wall's escalator face.
+  const xw=FWx1-wallFace;
+  const slats=finishTexture(256,256,(ctx)=>{ctx.fillStyle='#1b1714';ctx.fillRect(0,0,256,256);ctx.fillStyle='#2a2420';for(let x=0;x<256;x+=16)ctx.fillRect(x,0,9,256);
+    ctx.fillStyle='rgba(0,0,0,.55)';for(let x=12;x<256;x+=16)ctx.fillRect(x,0,2,256);});
+  slats.wrapS=slats.wrapT=THREE.RepeatWrapping;slats.repeat.set((FWz2-FWz1)/1.6,LOW/1.6);
+  planeAt(FWz2-FWz1-2.6,LOW,new THREE.MeshStandardMaterial({map:slats,roughness:.55}),xw-.03,LOW/2,FWcz+.7,-Math.PI/2);
+
+  // The lockers' north run is set into a white wall that rises to the ceiling and screens the escalators; the south run
+  // stands on its own, and a dark panel south of it closes off the space under the escalator.
+  const lockBack=hx(HP.lockers.x2), zL0=hz(HP.lockers.y1)-.25, zL1=hz(420);
+  const screenWall=box(root,lockBack+.08,(zL0+zL1)/2,.16,zL1-zL0,LOW-1.84,1.84,paint);
+  cameraBlockers.push(screenWall);
+  box(root,lockBack+.08,(zL0+zL1)/2,.17,zL1-zL0,.06,1.84,baseboard);
+  const zP0=hz(HP.lockers.y2)+.55, zP1=hz(560);
+  const darkPanel=box(root,lockBack+.06,(zP0+zP1)/2,.12,zP1-zP0,2.3,0,mat(0x221d1a,.6));
+  solidMeshes.push(darkPanel);cameraBlockers.push(darkPanel);
+  const sideWhite=planeAt(zP1-zP0,2.3,paint,lockBack+.125,1.15,(zP0+zP1)/2,Math.PI/2);    // the cavity side is painted white
+
+  // Clutter under the high ends of the escalators: acrylic shelving, a grey cabinet, bins, folding tables, stacked chairs.
+  const acrylic=new THREE.MeshStandardMaterial({color:0xdfe9ec,transparent:true,opacity:.3,roughness:.1,depthWrite:false});
+  const grey=mat(0xb4b8b5,.45), dark=mat(0x2c2a28,.6), tabletop=mat(0xe8e4da,.5), chairWood=mat(0x5c3a24,.6);
+  const shelves=(x,z)=>{for(const y of [0,.6,1.2])box(root,x,z,.42,1.1,.02,y+.05,acrylic);for(const dz of [-.55,0,.55])box(root,x,z+dz,.42,.02,1.75,0,acrylic);};
+  const cabinet=(x,z)=>{box(root,x,z,.5,.9,1.85,0,grey);box(root,x-.255,z,.01,.01,1.75,.05,dark);};
+  const bin=(x,z,color)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(.28,.24,.8,16),mat(color,.5));b.position.set(x,.4,z);root.add(b);};
+  const table=(x,z)=>{box(root,x,z,.75,1.5,.03,.72,tabletop);for(const dz of [-.6,.6])box(root,x,z+dz,.05,.05,.72,0,mat(0x9a9d9e,.4));};
+  const chairs=(x,z,n)=>{for(let i=0;i<n;i++){box(root,x,z,.45,.45,.04,.45+i*.09,chairWood);box(root,x+.2,z,.04,.45,.45,.45+i*.09,chairWood);}
+    for(const [dx,dz] of [[-.2,-.2],[-.2,.2],[.2,-.2],[.2,.2]])box(root,x+dx,z+dz,.025,.025,.45,0,mat(0x8f9192,.4));};
+  // south cavity (under the escalator that tops out at the south end)
+  shelves(17.35,19.2); cabinet(17.4,20.5); bin(17.9,21.6,0x2c5b8a); bin(18.45,21.5,0x6f9b9c);
+  table(18.6,18.6); chairs(18.4,17.7,4);
+  // north cavity (under the escalator that tops out at the north end)
+  table(19.9,12.4); chairs(19.8,13.6,3); bin(20.15,11.4,0x6f9b9c);
+}
+
+
 function updateLobbyTVs(time) {
   for (const hook of extraTVHooks) hook(time);
   for (const [index,screen] of lobbyTVs.entries()) {
-    const slide=(Math.floor(time/7)+index)%announcementSlides.length;
+    const slide=(Math.floor(time/TV_INTERVAL)+index*2)%TV_SLIDE_COUNT;
     if (slide===screen.slide) continue;
     screen.slide=slide;
     paintMonitor(screen,slide);
