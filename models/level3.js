@@ -193,8 +193,7 @@ mmPolys.push([[[1405,812],[1462,812],[1462,870]],MMC.ext]);
 const ENT=[1405,812,1462,870];
 // stair + 3.122 east of Salem, and the 3.120 Financial Education & Research Center
 OB(1470,870,1720,1062,0,H,M.wall,{mm:MMC.ext});
-OB(1305,1062,1720,1148,0,H,M.wall,{mm:MMC.cls});
-OB(1338,1178,1720,1215,0,H,M.wall,{mm:MMC.cls});
+OB(1305,1062,1720,1182,0,H,M.wall,{mm:MMC.cls});
 // GSB south strip: elevators / 3.102 / stair 3.1S1, 3.108, restrooms / 3.114 / 3.116
 OB(880,1028,893,1063,0,H,M.wall,{mm:MMC.core});
 OB(975,1013,1043,1063,0,H,M.wall,{mm:MMC.core});
@@ -913,7 +912,7 @@ OB(710,1495,1000,1660,0,H,M.wall,{mm:MMC.cba});
  x.fillStyle='#1d1f22';x.fillRect(1440,96,80,160);x.fillStyle='#55626b';x.fillRect(1450,106,60,90);
  OD(856.5,1495,'n',(OX(997)-OX(716))*S,H,H/2,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
 // east side: CBA Events Room behind glass with white curtains
-OB(1000,1182,1305,1208,0,H,M.wall,{mm:MMC.cba});
+OB(1000,1182,1259,1208,0,H,M.wall,{mm:MMC.cba});
 OB(1000,1208,1245,1500,0,H,M.wall,{mm:MMC.cba});   // flush wall closing the FERC hallway end
 {const [c,x]=cvs(2048,256);x.fillStyle='#f2f0ea';x.fillRect(0,0,2048,256);for(let i=0;i<2048;i+=10){x.fillStyle=i%20?'rgba(0,0,0,.05)':'rgba(255,255,255,.4)';x.fillRect(i,0,5,256)}
  OD(1000,1340,'w',(OY(1495)-OY(1190))*S,2.6,1.3,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
@@ -1207,5 +1206,5 @@ return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
   animate(dt, time, position){updateLobby(dt);updateElevators(dt,position);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
   atrium:[AT.x0,AT.z0,AT.x1,AT.z1], gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
-  cbaDoor:W_(1305,1162)};
+  cbaMouth:[W_(1276,988)[0],W_(1305,1062)[0]],cbaJunction:W_(1290,1162),cbaHallStart:W_(1290,970)};
 }

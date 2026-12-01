@@ -41,7 +41,8 @@ function registerLevel(model, level, reference) {
     const a=model.atrium,s=model.gsb;
     const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
-    x=axisAlignment([[a[0],atrium[0]],[a[2],atrium[2]],[s[0],gsb[0]],[s[2],gsb[2]],...(eastAnchor?[eastAnchor]:[])]);
+    const mouth=model.cbaMouth.map((local,i)=>[local,reference.cbaStudy.connector.mouth[i]]);
+    x=axisAlignment([[a[0],atrium[0]],[a[2],atrium[2]],[s[0],gsb[0]],[s[2],gsb[2]],...mouth,...(eastAnchor?[eastAnchor]:[])]);
     z=axisAlignment([[s[1],gsb[1]],[s[3],gsb[3]],[a[1],atrium[1]],[a[3],atrium[3]]]);
     const localOpening=reference.cba.map((n,i)=>(i%2?z:x).local(n));
     cutOpening(model.floor,model.floorShape,localOpening);
@@ -145,32 +146,24 @@ function addCbaLanding(f,reference) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
   if(f.level===4)return;
-  const {bounds,hammerRight,hammerBack,deskLeft,deskBack,westStudyEntry,objects,boxes,walls,camera,ceiling}=reference.cbaStudy;
+  const {bounds,hammerRight,hammerBack,deskLeft,deskBack,connector,objects,boxes,walls,camera,ceiling}=reference.cbaStudy;
   const [west,north,east,south]=bounds;
-  const [doorX,doorZ]=f.toWorld(f.model.cbaDoor);
-  const third=f.level===3;
-  const entryX=third?westStudyEntry:doorX,passageHalf=.70;
-  const entry=[entryX,north+.40],door=[doorX,doorZ];
-  const extendsFrom=third?doorZ-.67:doorZ+.43;
-  const passage=[entryX-passageHalf,extendsFrom,entryX+passageHalf,north+.045];
-  const pieces=[
+  const {west:hallWest,east:hallEast,center,crossing,study}=connector;
+  const h=f.model.H;
+  const hall=[hallWest,crossing,hallEast,study];
+  const studyFloor=[
     [west,north,east,n],
     [west,n,w,south],
     [e,n,east,south],
     [west,south,hammerRight,hammerBack],
     [deskLeft,south,east,deskBack],
-    passage,
   ];
-  // The third-floor CBA corridor joins from the west. On Level 5 the opening
-  // is directly off the CBA east connector beside the faculty office wing.
-  if(third){
-    pieces.push([doorX-.57,doorZ-.67,entryX+passageHalf,doorZ+.67]);
-    addWall(f,[doorX-.57,doorZ-.67],[entryX+passageHalf,doorZ-.67],f.model.H);
-    addWall(f,[doorX-.57,doorZ+.67],[entryX-passageHalf,doorZ+.67],f.model.H);
-  }
-  const wallsToBuild=[
-    [[west,north],[entryX-passageHalf,north]],
-    [[entryX+passageHalf,north],[east,north]],
+  // Continue the GSB east hallway across the CBA cross-corridor. The opening
+  // and both wall returns use the fourth-floor passage's plan coordinates.
+  const wallRuns=[
+    [[hallWest,crossing],[hallWest,north]],
+    [[hallEast,crossing],[hallEast,north]],
+    [[hallEast,north],[east,north]],
     [[west,north],[west,hammerBack]],
     [[west,hammerBack],[hammerRight,hammerBack]],
     [[hammerRight,hammerBack],[hammerRight,south]],
@@ -178,11 +171,13 @@ function addCbaLanding(f,reference) {
     [[deskLeft,south],[deskLeft,deskBack]],
     [[deskLeft,deskBack],[east,deskBack]],
     [[east,deskBack],[east,south]],
-    [[entryX-passageHalf,third?doorZ+.67:extendsFrom],[entryX-passageHalf,north]],
-    [[entryX+passageHalf,extendsFrom],[entryX+passageHalf,north]],
   ];
-  for(const [a,b] of wallsToBuild)addWall(f,a,b,f.model.H);
-  f.cbaPartition=[west-.18,doorZ+.90,Infinity,Infinity];
+  for(const [a,b] of wallRuns){
+    addWall(f,a,b,h);
+    const base=box3(f.root,meters(a,b),.10,.163,(a[0]+b[0])/2,.05,(a[1]+b[1])/2,trim);
+    base.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+  }
+  f.cbaPartition=[west-.18,crossing,Infinity,Infinity];
 
   const shared=objects.clone();
   const originals=[],copies=[];
@@ -194,8 +189,7 @@ function addCbaLanding(f,reference) {
   const directory=shared.getObjectByName('CBA floor directory');
   if(directory)f.directoryPanel=directory.children[1];
   f.boxes.push(...boxes);f.walls.push(...walls.map(({ax,az,bx,bz,h})=>({a:[ax,az],b:[bx,bz],h})));
-  const h=f.model.H;
-  for(const [a,b,c,d] of pieces){
+  for(const [a,b,c,d] of [hall,...studyFloor]){
     const shape=new THREE.PlaneGeometry(c-a,d-b);
     const floor=new THREE.Mesh(shape,reference.floor.material);
     // Both floors share the same terrazzo repeat as the adjoining corridor.
@@ -206,18 +200,27 @@ function addCbaLanding(f,reference) {
     const roof=new THREE.Mesh(shape,ceiling);
     roof.position.set((a+c)/2,h-.027,(b+d)/2);roof.rotation.x=Math.PI/2;f.root.add(roof);
   }
-  const studs=[...Array.from({length:5},(_,i)=>[w-.7+(e-w+1.4)*i/4,north+1.1]),[entryX,north-.75],[w-1.3,n+1.2],[e+1.5,n+1.2]];
+  const studs=[
+    ...Array.from({length:5},(_,i)=>[w-.7+(e-w+1.4)*i/4,north+1.1]),
+    [center,(crossing+study)/2],[w-1.3,n+1.2],[e+1.5,n+1.2]
+  ];
   for(const [x,z] of studs){
     box3(f.root,1.22,.026,.57,x,h-.054,z,lightPanelMat);
     f.lightSpots.push({pos:[x,f.y+h-.29,z],color:new THREE.Color(0xffebd5),intensity:.70,range:9});
   }
-  f.nodes.push(door,[entryX,doorZ],entry,[entryX,north+3.2],[entryX,n-3.4],[w-.95,n-3.4],[e+.86,n-3.4]);
-  if(third)f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
+  const gsb=f.toWorld(f.model.cbaHallStart),junction=f.toWorld(f.model.cbaJunction);
+  const approach=[center,crossing],entry=[center,study+.40];
+  const studyAisle=[center,n-3.4];
+  f.nodes.push(gsb,junction,approach,entry,studyAisle,[w-.95,n-3.4],[e+.86,n-3.4]);
+  if(f.level===3)f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
+  f.cbaConnector={gsb,junction,approach,entry,hall};
+  f.entrances.push({id:'gsb-cba',name:'GSB · toward the CBA walkway',pos:gsb,look:junction});
   const landing=[w-1.07,n-1.56];
   f.entrances.push({id:'cba-shaft',name:'CBA study area and escalators',pos:landing,look:[(w+e)/2,n+1]});
   f.rooms.set('cbaesc',{level:f.level,name:'CBA escalators',full:'CBA study area',dest:landing,beacon:landing,say:'The CBA escalators are'});
   const zoneAt=f.zoneAt;
-  f.zoneAt=p=>pieces.slice(0,5).some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
+  f.zoneAt=p=>insideRect(p,hall)?'GSB–CBA walkway':
+    studyFloor.some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
 }
 
 function buildOverlook(atrium,cba) {

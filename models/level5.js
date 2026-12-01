@@ -220,7 +220,7 @@ box(C142.west+C142.insideWidth,648,C142.roomEast,C142.partition,0,H,M.wall);   /
 box(1161,CLASSROOM_BEND.southHall[1],1163,513,0,H,M.wall);
 // East of the GSB east corridor: the faculty-office wings. Two blue-carpeted corridors (5.126 at y 831-859, 5.124 at y 925-953) run east from glass doors; the rest is solid for now.
 // (the 5.124 corridor sits at y 1005-1033, level with the CBA corridor, as on the plan; its glass door is at the east end of that corridor)
-box(1330,736.1,1560,831,0,H,M.wall);box(1542,620,1560,736.1,0,H,M.wall);box(1330,859,1560,1005,0,H,M.wall);box(1330,1033,1560,1091,0,H,M.wall);
+box(1330,736.1,1560,831,0,H,M.wall);box(1542,620,1560,736.1,0,H,M.wall);box(1330,859,1560,1005,0,H,M.wall);box(1330,1033,1560,1045,0,H,M.wall);
 box(1540,831,1560,859,0,H,M.wall);box(1540,1005,1560,1033,0,H,M.wall);
 box(640,C142.front,WEST_CORRIDOR_WALL,WEST_CONNECTOR.start,0,H,M.wall).name='west-corridor-offices'; // rooms 5.102–5.112
 // ---- the GSB west corridor now continues south through a connector into the CBA corridor ----
@@ -238,8 +238,7 @@ box(SOUTH_LANDING.glass,1045,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,H,M.wall);
 // The stair doors and the south gallery share one back wall across the turn.
 box(SOUTH_LANDING.glass,SOUTH_LANDING.south,SOUTH_LANDING.office,1540,0,H,M.wall).name='south-landing-back-wall';
 // T junction at the west end: the corridor we walk keeps going straight (west, capped for now), and the north hallway (x 1063-1117) branches off.
-box(PHD_LOUNGE.front,PHD_LOUNGE.end,1267,1540,0,H,M.wall);
-box(PHD_LOUNGE.back,PHD_LOUNGE.start,1267,PHD_LOUNGE.end,0,H,M.wall);
+box(PHD_LOUNGE.front,PHD_LOUNGE.end,PHD_LOUNGE.back,1540,0,H,M.wall);
 box(PHD_LOUNGE.front,PHD_LOUNGE.start,PHD_LOUNGE.back,PHD_LOUNGE.start+2,0,H,M.wall);
 // the straight corridor continues to x 1262-1330, turns north there and becomes the GSB east corridor (the second CBA arrow on the GSB sheet)
 box(WEST_CONNECTOR.east,ELEVATOR_BANK_START,875,WEST_CONNECTOR.start,0,H,M.bronze); // elevator bank and stairwell
@@ -3882,5 +3881,5 @@ return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,
   floor,floorShape:levelShell([PIT,atriumOpening]),ceiling,ceilingShape:levelShell([atriumOpening]),
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
   atrium:[X(546),Z(1045),X(893),Z(1428)],gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
-  eastAnchor:X(1540),cbaDoor:[X(1316),Z(1019)]};
+  eastAnchor:X(1540),cbaMouth:[X(1262),X(1330)],cbaJunction:[X(1296),Z(1019)],cbaHallStart:[X(1296),Z(806)]};
 }

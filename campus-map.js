@@ -8,10 +8,11 @@ function rectangle([left,top,right,bottom]){
   return [[left,top],[right,top],[right,bottom],[left,bottom]];
 }
 
-function floorPlan(point,outline,rooms){
+function floorPlan(point,halls,rooms,cores=[]){
   const points=shape=>(typeof shape[0]==='number'?rectangle(shape):shape).map(point);
   return {
-    outline:outline.map(points),
+    halls:halls.map(points),
+    cores:cores.map(points),
     rooms:rooms.map(([number,shape,type='office',anchor])=>
       ({number,points:points(shape),type,anchor:anchor&&point(anchor)})),
   };
@@ -19,8 +20,11 @@ function floorPlan(point,outline,rooms){
 
 function level3Plan(point){
   return floorPlan(point,[
-    [[560,515],[560,300],[1100,300],[1262,604],[1405,604],[1462,812],[1470,870],[1470,1062],[1305,1062],[1305,1182],[520,1182],[520,1085],[600,1085],[600,550]],
-    [[380,1141],[1305,1141],[1305,1208],[1245,1208],[1245,1500],[1000,1500],[1000,1548],[380,1548]],
+    [762,550,800,846],[873,440,950,593],[762,545,1108,585],[1108,579,1145,895],
+    [[762,827],[800,827],[880,912],[1065,912],[1108,870],[1145,875],[1245,875],[1245,893],[1312,893],[1389,923],[1304,1030],[1276,1030],[1276,988],[835,988],[835,925]],
+    [[1312,893],[1405,812],[1462,870],[1456,902],[1418,919],[1389,923]],
+    [835,975,893,1141],[1276,988,1305,1182],
+    [520,1141,1305,1182],[520,1182,568,1548],[562,1495,712,1548],[714,1178,1000,1194],
   ],[
     ['3.104',[[800,830],[880,912],[973,912],[973,770],[800,770]],'classroom'],
     ['3.106',[[973,770],[1108,770],[1108,870],[1065,912],[973,912]],'classroom'],
@@ -32,7 +36,7 @@ function level3Plan(point){
     ['3.132',[[1104,552],[1100,440],[1262,604],[1168,622]],'office'],
     ['3.102',[835,1012,852,1061],'service'],['3.108',[975,1013,1043,1063],'restroom'],
     ['', [1043,988,1178,1063],'restroom'],['3.114',[1178,988,1276,1029]],['3.116',[1178,1029,1276,1063]],
-    ['3.304',[1000,1182,1130,1264],'classroom'],['3.302',[1130,1182,1245,1264]],
+    ['3.304',[997,1182,1130,1495],'classroom'],['3.302',[1130,1182,1245,1495]],
     ['3.400',[716,1182,997,1495],'atrium',[854,1342]],
     ['3.328',[568,1190,714,1420],'study'],['3.318',[568,1420,714,1545],'study'],
     ['3.332',[380,1285,520,1415]],['3.328A',[380,1415,520,1548]],
@@ -40,16 +44,18 @@ function level3Plan(point){
     ['3.312',[884,1063,915,1141],'service'],['3.310',[915,1063,940,1141],'service'],
     ['3.308',[940,1063,985,1141],'service'],['3.306',[985,1063,1030,1141],'service'],
     ['', [1030,1063,1080,1141],'service'],
-  ]);
+  ],[[893,988,975,1063],[1080,1063,1276,1141],[380,1141,520,1285]]);
 }
 
-function level4Plan(point,{outline,nrg,ford,fordCore,fordInterview,nrgStudy,eastReading,custody,bridgeOffices}){
+function level4Plan(point,{nrg,ford,fordCore,fordInterior,fordInterview,nrgStudy,eastReading,custody,bridgeOffices,stairBlocks}){
   const rooms=[
     ['4.112A',nrg,'study',[710,760]],['4.114',ford,'atrium',[1018,909]],['',fordCore,'service'],
     ['4.112B',eastReading,'study',[1198,920]],
     ['4.112CA',[[1290,911],[1339,911],[1361,934],[1342,955],[1290,955]]],
-    ['4.112CB',[1234,913,1290,955]],
-    ['4.112CF',[[1401,894],[1436,869],[1470,897],[1447,921],[1426,945]]],
+    ['4.112CB',[1234,906,1290,955]],['4.112CC',[1234,865,1290,906]],
+    ['4.112CD',[[1290,875],[1338,875],[1350,898],[1339,911],[1290,911]]],
+    ['4.112CE',[[1342,955],[1361,934],[1385,924],[1426,945],[1417,955]]],
+    ['4.112CF',[[1385,924],[1401,894],[1436,869],[1470,897],[1447,921],[1426,945]]],
     ['4.116',custody,'service'],['4.118',[1053,1047,1191,1120],'restroom'],
     ['4.120',[1191,1047,1289.4,1098],'restroom'],['4.122',[1191,1098,1292,1113],'service'],
     ['4.124',[[1191,1113],[1287,1113],[1268,1129],[1268,1150],[1191,1150]],'service'],
@@ -85,8 +91,16 @@ function level4Plan(point,{outline,nrg,ford,fordCore,fordInterview,nrgStudy,east
   ['4.324','4.326','4.330','4.332'].forEach((id,i)=>rooms.push([id,[420,westCuts[i],530,westCuts[i+1]],'classroom']));
   const southCuts=[594,680,750,860,974,1122];
   ['4.336','4.338','4.340','4.342','4.346'].forEach((id,i)=>rooms.push([id,[southCuts[i],1572,southCuts[i+1],1610],'classroom']));
-  return floorPlan(point,outline,[...rooms,...fordInterview.map(o=>[o.number,o.pts]),
-    ...nrgStudy.map(o=>[o.number,o.footprint,'study'])]);
+  const halls=[
+    fordInterior,
+    [[820,994],[905,953],[975,945],[1150,935],[1195,957],[1342,955],[1500,955],[1530,945],[1530,1008],[1565,1025],[1565,1053],[1500,1053],[1500,987],[1342,987],[1342,1047],[885,1047],[880,1081],[838,1081],[838,998]],
+    [[838,1047],[885,1047],[880,1081],[880,1193],[832,1193],[832,1140],[838,1135]],
+    [[1292,1047],[1342,1047],[1342,1268],[1280,1268],[1280,1193],[1288,1193],[1288,1129],[1268,1129],[1292,1104]],
+    [1342,1053,1500,1081],[1342,1180,1560,1206],
+    [530,1193,1288,1230],[530,1230,572,1572],[572,1530,1122,1572],[1122,1230,1170,1572],
+  ];
+  return floorPlan(point,halls,[...rooms,...fordInterview.map(o=>[o.number,o.pts]),
+    ...nrgStudy.map(o=>[o.number,o.footprint,'study'])],stairBlocks);
 }
 
 function level5Plan(point,{c142,peggy,finance,alcoveP,gallery,office176,office176Point,westRooms,westWall}){
@@ -133,10 +147,18 @@ function level5Plan(point,{c142,peggy,finance,alcoveP,gallery,office176,office17
       [x+nz*h,z-nx*h],[x-nz*h,z+nx*h],[x-nz*h-nx*25,z+nx*h-nz*25],[x+nz*h-nx*25,z-nx*h-nz*25],
     ]]);
   }
-  return floorPlan(point,[
-    [[224,154],[570,154],[611,240],[934,240],[979,197],[1055,251],[1148,309],[1342,512],[1560,622],[1560,1033],[1330,1033],[1266,1045],[678,1045],[640,945],[640,409],[224,331]],
-    [[160,940],[678,940],[700,995],[1330,995],[1267,1172],[1267,1540],[160,1540]],
-  ],rooms);
+  const halls=[
+    [224,273,700,305],[650,297,757,356],[finance.west,329,finance.east,710],
+    [542,182,571,303],[252,182,571,218],[[267,209],[352,209],[323,260],[309,273],[267,273]],
+    [[710,306],[980,306],[1012,244],[1031,263],[1085,309],[1138,352],[1127,381],[1085,354],[710,356]],
+    a(-19,-34,112,7),a(1,1,48,22),a(47,4,68,57),a(108,-35,368,-5),
+    [1127,370,1161,520],[[1127,510],[1161,510],[1199,552],[1268,622],[1229,700],[1127,700]],
+    [710,700,1330,822],[1262,801,1330,1045],[710,822,752,995],
+    [310,994,1330,1045],[310,1045,354,1478],[354,1428,1063,1478],[1063,1045,1117,1478],
+  ];
+  const cores=[[752,822,875,945],[875,822,975,875],[975,822,1187,945],[935,945,975,994],
+    [1330,859,1540,1005],[975,945,1262,994]];
+  return floorPlan(point,halls,rooms,cores);
 }
 
 // A horizontal label is fitted to the interior of each room, including irregular
@@ -191,19 +213,29 @@ function mapDoor(room,beacon){
 function campusMap(f,reference){
   const convert=poly=>poly.map(f.toWorld);
   const plan=f.model?.mapPlan;
-  const outlines=plan?.outline.map(convert)||[];
-  for(const ext of f.extensions)outlines.push(rectangle(ext));
+  const halls=plan?.halls.map(convert)||[];
+  const cores=plan?.cores.map(convert)||[];
+  for(const ext of f.extensions)halls.push(rectangle(ext));
   const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
   const court=reference.atrium;
   if(f.level!==3)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
   const shafts=f.level===6?[reference.cba]:[reference.gsb,reference.cba];
+  const study=reference.cbaStudy;
+  const [west,top,east,south]=study.bounds;
+  const [shaftWest,shaftNorth,shaftEast]=reference.cba;
+  if(f.level===4){
+    for(const rect of [[west,top,east,shaftNorth],[west,shaftNorth,shaftWest,south],[shaftEast,shaftNorth,east,south],
+      [west,south,study.hammerRight,study.hammerBack],[study.deskLeft,south,east,study.deskBack]])halls.push(rectangle(rect));
+  }
+  // Locker banks sit across the study area, with space to walk around both ends.
+  if(f.level<=5)cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
   for(const r of rooms){
     r.label=labelInterior(r);
     if(!/^\d/.test(r.number))continue;
     const id=r.number.replace('.','').toLowerCase();
     r.door=mapDoor(r,f.rooms.get(id)?.beacon);
   }
-  return {outlines,rooms,shafts};
+  return {halls,cores,rooms,shafts};
 }
 
 function paintPlan(ctx,plan,screen){
@@ -218,8 +250,12 @@ function paintPlan(ctx,plan,screen){
   ctx.fillStyle=PLAN_COLORS.background;ctx.fillRect(0,0,width,height);
   ctx.save();ctx.translate(x,z);ctx.scale(scale,scale);
   ctx.lineJoin='round';ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.12;
+  // Put outlines below all hall fills so joins read as one continuous passage.
+  for(const shape of plan.halls){poly(shape);ctx.stroke();}
   ctx.fillStyle=PLAN_COLORS.hall;
-  for(const shape of plan.outlines){poly(shape);ctx.fill();ctx.stroke();}
+  for(const shape of plan.halls){poly(shape);ctx.fill();}
+  ctx.fillStyle=PLAN_COLORS.service;
+  for(const shape of plan.cores){poly(shape);ctx.fill();ctx.stroke();}
   for(const room of plan.rooms){
     if(!intersects(room.label.bounds))continue;
     poly(room.points);ctx.fillStyle=PLAN_COLORS[room.type];ctx.fill();ctx.stroke();

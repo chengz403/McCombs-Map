@@ -1938,7 +1938,8 @@ const cbaStudy={
   bounds:[X(1280),Z(1268),X(1547),Z(1396)],
   hammerRight:X(HAMMER_ALCOVE.right),hammerBack:Z(HAMMER_ALCOVE.back),
   deskLeft:X(DESK_ALCOVE.left),deskBack:Z(DESK_ALCOVE.back),
-  westStudyEntry:X((1363+1409)/2),
+  connector:{west:X(1280),east:X(1342),center:X(1316),
+    mouth:[X(1292),X(1342)],crossing:Z(1232),study:Z(1268)},
 };
 
 // ---------- GSB/CBA connector: from the GSB elevator lobby south into the CBA ----------
@@ -3346,7 +3347,7 @@ function avatar(c){
   return Object.assign(parts,{g,sh});
 }
 const mapPlan=level4Plan(V,{
-  outline:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW],nrg:NRG_ROOM,ford:FORDPOLY,
+  nrg:NRG_ROOM,ford:FORDPOLY,fordInterior:FORD_INTERIOR,stairBlocks:[SWST,SEND,[530,1140,628,1193]],
   fordCore:[...westWingPlan([FORD_CORE_LEFT,FORD_HALL_END]),...westWingPlan([FORD_CORE_RIGHT,FORD_BACK_Z])],
   fordInterview:FORD_ROOMS,nrgStudy:NRG_STUDY_ENTRIES,
   eastReading:[FORD_AIM_CORNER,AIM_WALL_START,AIM_WALL_END,fordEastPlan([1172,945]),[1243,945],[1243,906],[1264,881],[1170,814],[1140,850]],

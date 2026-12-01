@@ -14,7 +14,7 @@ Download and open [the raw game HTML](https://raw.githubusercontent.com/chengz40
 | Run | Shift | Push the joystick to the edge |
 | Zoom | Scroll | — |
 
-Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. Use **Jump to a spot** to start at a different entrance or at an atrium viewpoint.
+Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. On Levels 3 through 5, the GSB east hallway leads directly to the CBA study area and escalators. Use **Jump to a spot** to start at a different entrance or at an atrium viewpoint.
 
 ## Model sources
 
@@ -22,7 +22,7 @@ The campus uses the detailed Level 3 model from `third-floor`, the Level 4 model
 
 - `models/level3.js`, `models/level4.js`, and `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
 - `campus-layout.js` aligns the floors and builds the shared atrium, escalators, and Level 6 overlook.
-- `campus-map.js` draws each floor from its room outlines and positions the room numbers inside them.
+- `campus-map.js` draws the rooms, shared walls, and walkable corridors, with room numbers centered inside their outlines.
 - `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.
 
 Run `python3 build-campus.py` after an edit to regenerate the downloadable `index.html`.
