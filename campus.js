@@ -395,22 +395,17 @@ function drawGuide(time){
   setCue(text,`${Math.max(1,Math.round(next.distance))} m`);
 }
 
-for(const level of [4,5,6]){
-  const f=levels.get(level),[west,north,east,south]=middle.atrium;
-  const x=(west+east)/2+1.15;
-  f.entrances.unshift({id:'court-view',name:'CBA atrium · view into the court',
-    pos:[x,north-1.47],look:[x+1.8,south-3],pitch:.49});
-}
 const jumpMenu=$('entrance'),destinations=new Map();
 for(const f of levels.values()){
+  const outdoorEntrances=f.entrances.filter(spot=>spot.outdoor);
+  if(!outdoorEntrances.length)continue;
   const group=document.createElement('optgroup');group.label='Level '+f.level;
-  for(const spot of f.entrances){
+  for(const spot of outdoorEntrances){
     const option=document.createElement('option');option.value=`${f.level}-${spot.id}`;option.textContent=spot.name;
     destinations.set(option.value,{...spot,level:f.level});group.append(option);
   }
   jumpMenu.append(group);
 }
-jumpMenu.value='4-'+initial.id;
 function place(spot){
   changeLevel(spot.level);
   player.x=spot.pos[0];player.z=spot.pos[1];player.y=elevation(spot.level);player.ride=null;player.jump=player.vy=0;

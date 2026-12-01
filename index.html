@@ -1749,8 +1749,8 @@ const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
 const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
 const ENTRANCES=[
-  {id:'north',name:'GSB north entrance · by Salem Center',pos:[1405,858],look:[1290,960]},
-  {id:'west',name:'GSB west entrance',pos:[921.5,537],look:[921.5,620]},
+  {id:'north',name:'GSB north entrance · by Salem Center',outdoor:true,pos:[1405,858],look:[1290,960]},
+  {id:'west',name:'GSB west entrance',outdoor:true,pos:[921.5,537],look:[921.5,620]},
   {id:'hall',name:'GSB escalator hallway · photo spot',pos:[1265,945],look:[900,945]},
   {id:'cba',name:'CBA south corridor · from the CBA side',pos:[1000,1162],look:[868,1162]},
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
@@ -5538,7 +5538,7 @@ faceOf('n',893,1063,CZ1,0,(x,u)=>{
   x.fillStyle='#2a2a2a';x.fillRect(u(1056)-3,110,50,66);x.fillStyle='#e8702a';x.fillRect(u(1056),114,44,58)});
 // west end: a T junction. The corridor keeps going straight (capped with a plain wall for now) and a hallway branches north.
 faceOf('s',1083,1262,CZ0,0,()=>{});                  // south side beyond the stair doors
-faceOf('n',1117,1330,CZ1,0,()=>{});                  // north side west of the branch
+faceOf('n',PHD_LOUNGE.front,PHD_LOUNGE.back,PHD_LOUNGE.start,0,()=>{}); // Ph.D. Lounge frontage beside the open connector
 faceOf('w',994,1045,1330,0,(x,u)=>{nameplate(x,u(1036),110,44,34,'5.124');x.clearRect(u(1005),0,28*K,290)});   // east end of the corridor: the 5.124 glass doorway, plate beside it
 faceOf('e',945,994,1262,0,()=>{});                   // connector, west wall
 faceOf('w',960,994,1330,0,()=>{});                   // connector, east wall (below the 5.124 doorway)
@@ -9937,22 +9937,17 @@ function drawGuide(time){
   setCue(text,`${Math.max(1,Math.round(next.distance))} m`);
 }
 
-for(const level of [4,5,6]){
-  const f=levels.get(level),[west,north,east,south]=middle.atrium;
-  const x=(west+east)/2+1.15;
-  f.entrances.unshift({id:'court-view',name:'CBA atrium · view into the court',
-    pos:[x,north-1.47],look:[x+1.8,south-3],pitch:.49});
-}
 const jumpMenu=$('entrance'),destinations=new Map();
 for(const f of levels.values()){
+  const outdoorEntrances=f.entrances.filter(spot=>spot.outdoor);
+  if(!outdoorEntrances.length)continue;
   const group=document.createElement('optgroup');group.label='Level '+f.level;
-  for(const spot of f.entrances){
+  for(const spot of outdoorEntrances){
     const option=document.createElement('option');option.value=`${f.level}-${spot.id}`;option.textContent=spot.name;
     destinations.set(option.value,{...spot,level:f.level});group.append(option);
   }
   jumpMenu.append(group);
 }
-jumpMenu.value='4-'+initial.id;
 function place(spot){
   changeLevel(spot.level);
   player.x=spot.pos[0];player.z=spot.pos[1];player.y=elevation(spot.level);player.ride=null;player.jump=player.vy=0;

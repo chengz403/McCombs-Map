@@ -408,7 +408,7 @@ faceOf('n',893,1063,CZ1,0,(x,u)=>{
   x.fillStyle='#2a2a2a';x.fillRect(u(1056)-3,110,50,66);x.fillStyle='#e8702a';x.fillRect(u(1056),114,44,58)});
 // west end: a T junction. The corridor keeps going straight (capped with a plain wall for now) and a hallway branches north.
 faceOf('s',1083,1262,CZ0,0,()=>{});                  // south side beyond the stair doors
-faceOf('n',1117,1330,CZ1,0,()=>{});                  // north side west of the branch
+faceOf('n',PHD_LOUNGE.front,PHD_LOUNGE.back,PHD_LOUNGE.start,0,()=>{}); // Ph.D. Lounge frontage beside the open connector
 faceOf('w',994,1045,1330,0,(x,u)=>{nameplate(x,u(1036),110,44,34,'5.124');x.clearRect(u(1005),0,28*K,290)});   // east end of the corridor: the 5.124 glass doorway, plate beside it
 faceOf('e',945,994,1262,0,()=>{});                   // connector, west wall
 faceOf('w',960,994,1330,0,()=>{});                   // connector, east wall (below the 5.124 doorway)

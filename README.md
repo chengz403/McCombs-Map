@@ -14,7 +14,7 @@ Download and open [the raw game HTML](https://raw.githubusercontent.com/chengz40
 | Run | Shift | Push the joystick to the edge |
 | Zoom | Scroll | — |
 
-Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. On Levels 3 through 5, the GSB east hallway leads directly to the CBA study area and escalators. Use **Jump to a spot** to start at a different entrance or at an atrium viewpoint.
+Use **Find a room** to get stable directions across floors. For example, search for Ford Career Center, 3.128, or 5.130. On Levels 3 through 5, the GSB east hallway leads directly to the CBA study area and escalators. Use **Jump to a spot** to teleport to the Level 3 north or west outdoor entrance.
 
 ## Model sources
 
