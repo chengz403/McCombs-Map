@@ -331,7 +331,7 @@ OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
 // between the buildings + CBA south strip (rooms facing the CBA corridor)
 OB(780,1060,852,1141,0,H,M.wall,{mm:MMC.cba});
 OB(518,1085,780,1141,0,H,M.wall,{mm:MMC.cba});
-OB(884,1063,940,1141,0,H,M.wall,{mm:MMC.cba});OB(940,1063,985,1100,0,H,M.wall,{mm:MMC.cba});OB(985,1063,1030,1141,0,H,M.wall,{mm:MMC.cba});OB(1030,1063,1080,1118,0,H,M.wall,{mm:MMC.cba});OB(1080,1063,1276,1141,0,H,M.wall,{mm:MMC.cba});
+OB(884,1063,940,1141,0,H,M.wall,{mm:MMC.cba});OB(940,1063,985,1100,0,H,M.wall,{mm:MMC.cba});OB(985,1063,1030,1141,0,H,M.wall,{mm:MMC.cba});OB(1030,1063,1080,1088,0,H,M.wall,{mm:MMC.cba});OB(1030,1088,1040,1118,0,H,M.wall,{mm:MMC.cba});OB(1070,1088,1080,1118,0,H,M.wall,{mm:MMC.cba});OB(1080,1063,1276,1141,0,H,M.wall,{mm:MMC.cba});
 // CBA rooms south of the corridor, and its west end (rest of CBA not built yet)
 // soffit over the escalators
 box(1000,1122,1290,1195,2.55,H,M.wall,{collide:false});
@@ -966,7 +966,7 @@ const ELEVS=[];
  const [sc,sx]=cvs(512,256);sx.clearRect(0,0,512,256);sx.fillStyle='rgba(0,0,0,.45)';for(let i=0;i<=8;i++)sx.fillRect(i*64,0,2,256);sx.fillRect(0,60,512,2);
  OD(934,988,'n',(OX(975)-OX(893))*S,H-2.2,(2.2+H)/2,new THREE.MeshBasicMaterial({map:tex(sc),transparent:true}),.015);}
 function updateElevators(dt){
-  for(const e of ELEVS){const d=Math.hypot(P.x-e.fx,P.z-(e.fz-.6)),tgt=d<2.8?1:0;e.o+=(tgt-e.o)*Math.min(1,dt*(tgt?2.2:1.6));
+  for(const e of ELEVS){const d=Math.hypot(P.x-e.fx,P.z-(e.fz+(e.off??-.6))),tgt=d<2.8?1:0;e.o+=(tgt-e.o)*Math.min(1,dt*(tgt?2.2:1.6));
     const sh=e.o*(e.hw*.98);e.leaves[0].position.x=e.fx-e.hw/2-sh;e.leaves[1].position.x=e.fx+e.hw/2+sh;e.lt.intensity=.5*e.o}
 }
 
@@ -1624,7 +1624,26 @@ function updateLightProxies(dt){lpT+=dt;if(lpT<.25)return;lpT=0;
   OD(972,1114,'s',.8,1.7,.95,new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false}),.02);}
  OD(985,1100,'w',.3,.3,1.55,new THREE.MeshBasicMaterial({map:plaqueTex('Vending','3.308')}),.02);
  // elevator alcove: recessed, steel doors, call panel, "3", orange poster, downlights
- doorO(1055,1118,'s',{tex:steel,w:1.15,h:2.2});
+ // CBA elevator: recessed opening, sliding steel doors and a lit cab, same as the GSB pair
+ {const cx=1055,ow=11.5,frameM=std({color:0x8e9296,roughness:.28,metalness:.75}),leafM=std({map:steel,roughness:.3,metalness:.6});
+  OB(1040,1116,cx-ow/2,1118,0,H,M.wall);OB(cx+ow/2,1116,1070,1118,0,H,M.wall);OB(cx-ow/2,1116,cx+ow/2,1118,2.2,H,M.wall,{collide:false});
+  addCollider(X(OX(cx-ow/2)),Z(OY(1116)),X(OX(cx+ow/2)),Z(OY(1118)));
+  mmRects.push([1040,1088,1070,1116,'#4a433d']);
+  const [fx,fz]=W_(cx,1118),hw=(OX(cx+ow/2)-OX(cx-ow/2))*S/2;
+  for(const sd of [-1,1]){const j=new THREE.Mesh(new THREE.BoxGeometry(.07,2.22,.1),frameM);j.position.set(fx+sd*(hw+.035),1.11,fz+.02);scene.add(j)}
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(hw*2+.14,.07,.1),frameM);hd.position.set(fx,2.235,fz+.02);scene.add(hd);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(hw*2,.02,.24),frameM);sill.position.set(fx,.01,fz-.08);scene.add(sill);
+  const leaves=[-1,1].map(sd=>{const lf=new THREE.Mesh(new THREE.BoxGeometry(hw,2.18,.045),leafM);lf.position.set(fx+sd*hw/2,1.09,fz-.1);lf.userData.dyn=true;scene.add(lf);return lf});
+  const cabSteel=std({map:steel,roughness:.3,metalness:.55});
+  const [ax0,az0]=W_(1040,1088),[ax1,az1]=W_(1070,1116),cw=ax1-ax0,cd=az1-az0,ccx=(ax0+ax1)/2,ccz=(az0+az1)/2;
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(cw,2.45),cabSteel);back.position.set(ccx,1.225,az0+.01);scene.add(back);
+  for(const sd of [-1,1]){const sw=new THREE.Mesh(new THREE.PlaneGeometry(cd,2.45),cabSteel);sw.position.set(ccx+sd*(cw/2-.01),1.225,ccz);sw.rotation.y=-sd*Math.PI/2;scene.add(sw)}
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(cw,cd),std({color:0x2a2826,roughness:.7}));fl.rotation.x=-Math.PI/2;fl.position.set(ccx,.012,ccz);scene.add(fl);
+  const cl=new THREE.Mesh(new THREE.PlaneGeometry(cw,cd),new THREE.MeshBasicMaterial({color:0xfff4dc}));cl.rotation.x=Math.PI/2;cl.position.set(ccx,2.45,ccz);scene.add(cl);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(cw-.3,.05,.05),frameM);rail.position.set(ccx,.95,az0+.08);scene.add(rail);
+  ELEVS.push({leaves,fx,fz,hw,o:0,lt:{intensity:0},off:.6});
+  const [ic,ix]=cvs(256,96);ix.fillStyle='#0c0c0c';ix.fillRect(0,0,256,96);ix.fillStyle='#ff8a2a';ix.font='700 58px Rubik,sans-serif';ix.textAlign='center';ix.textBaseline='middle';ix.fillText('▲ 3',128,52);
+  OD(cx,1118,'s',.46,.17,2.45,new THREE.MeshBasicMaterial({map:tex(ic),toneMapped:false}),.02);}
  OD(1043,1118,'s',.12,.4,1.25,std({color:0xb9bcbf,roughness:.3,metalness:.6}),.02);
  {const [c,x]=cvs(256,320);x.fillStyle='#e8571f';x.fillRect(0,0,256,320);x.fillStyle='#fff';x.font=`700 46px ${SIGNF}`;x.textAlign='center';['ADVANCING','THE WORLD,','TOGETHER.'].forEach((l,i)=>x.fillText(l,128,120+i*50));
   OD(1069,1118,'s',.55,.7,1.6,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
