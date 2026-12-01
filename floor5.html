@@ -2324,7 +2324,8 @@ function nativeSign(n,mx,my,dir,cols,w=3.6,h=.70){
 }
 nativeSign('landing-wayfinding',1265,760,'w',[
  ['←','Development &','External Relations'],['↑','Peggy Drake Holland','Student Lounge'],['→','Information Risk','Operations & Management','PhD Lounge · Mod Labs']]);
-nativeSign('west-wayfinding',800,760,'e',[['←','Active Learning','Classrooms · Mod Labs','PhD Lounge'],['→','Development &','External Relations']],3.2,.66);
+const westLobbyMidpoint=planY((Z(C142.front)+Z(ELEVATOR_BANK_START))/2);
+nativeSign('west-wayfinding',800,westLobbyMidpoint,'e',[['←','Active Learning','Classrooms · Mod Labs','PhD Lounge'],['→','Development &','External Relations']],3.2,.66);
 // Lounge occupies the old plan's Special Events Room I footprint. No changes
 // to the preserved reference-map bitmap or the calibrated escalator widths.
 function shiftLounge(meshStart,colliderStart){
