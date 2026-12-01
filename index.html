@@ -1460,9 +1460,11 @@ function startNav(R){
   drawTag(R.tag);{const bp=R.destW||W_(...(R.beacon||R.dest));beacon.position.set(bp[0],0,bp[1])}beacon.visible=true;
 }
 // typo-tolerant lookup: drop filler words, then pick the closest known name (Damerau-Levenshtein), prefixes, or contained names
-function editDist(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
+function editDist(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>5)return 99;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
-function fuzzyRoom(v){return fuzzyOne(v.replace(/^(the|go|goto|takemeto|where(is|s)|find|wheres)+/,''))||fuzzyOne(v.replace(/^(the|go|goto|takemeto|where(is|s)|find|wheres)+/,'').replace(/(room|rm|area|please|pls)$/,''))}
+function fuzzyRoom(v,raw){const words=(raw||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!/^(where|the|room|please|take|find)$/.test(w));
+  return fuzzyWhole(v)||words.reduce((hit,w)=>hit||fuzzyOne(w),null)}
+function fuzzyWhole(v){return fuzzyOne(v.replace(/^(the|go|goto|takemeto|where(is|s)|find|wheres)+/,''))||fuzzyOne(v.replace(/^(the|go|goto|takemeto|where(is|s)|find|wheres)+/,'').replace(/(room|rm|area|please|pls)$/,''))}
 function fuzzyOne(q0){
   const q=q0;if(!q)return null;
   if(ROOM_DB[q])return q;
@@ -1470,7 +1472,7 @@ function fuzzyOne(q0){
   if(num){const c=keys.filter(k=>/^\d/.test(k)&&editDist(q,k)<=1);return c.length===1?c[0]:null}   // room numbers: one typo only, and only if unambiguous
   let best=null,bs=1e9;
   for(const k of keys){if(/^\d/.test(k))continue;
-    let sc=editDist(q,k);const tol=k.length<=4?1:k.length<=8?2:3;
+    let sc=editDist(q,k);const tol=k.length<=4?1:Math.max(2,Math.round(k.length*.28));
     if(k.startsWith(q)&&q.length>=3)sc=Math.min(sc,.5);
     if(q.length>=5&&(k.includes(q)||q.includes(k)&&k.length>=4))sc=Math.min(sc,.8);
     if(sc<=tol&&sc<bs){bs=sc;best=k}}
@@ -1479,7 +1481,7 @@ form.addEventListener('submit',e=>{
   e.preventDefault();const raw=input.value.trim(),v=norm(raw);
   if(!v){say('Type a room number like 3.128, or "exit".');return}
   if(ROOM_DB[v]){startNav(ROOM_DB[v]);input.blur();el.focus();return}
-  const fz=fuzzyRoom(v);
+  const fz=fuzzyRoom(v,raw);
   if(fz){startNav(ROOM_DB[fz]);msg.textContent=`Showing ${ROOM_DB[fz].name} for "${raw}"`;msg.hidden=false;input.blur();el.focus();return}
   stopNav();
   const pretty=/^\d{4}/.test(v)?v.replace(/^(\d)(\d{3})/,'$1.$2').toUpperCase():raw;
