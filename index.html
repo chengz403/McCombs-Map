@@ -80,7 +80,7 @@ kbd{font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--ink);b
 <body>
 <div id="game" aria-label="3D walkable model of the GSB third floor hallway by the escalators"></div>
 <div class="hud-left">
-  <header class="hud-zone"><span class="eyebrow">McCombs · Level 3 · GSB + CBA</span><strong id="zone">Main hallway · by the escalators</strong></header>
+  <header class="hud-zone"><span class="eyebrow">McCombs · Level 3 · GSB + CBA · build 18</span><strong id="zone">Main hallway · by the escalators</strong></header>
   <form class="finder" id="finder" autocomplete="off">
     <label for="room">Find a room</label>
     <div class="finder-row"><input id="room" name="room" placeholder="3.128, atrium, O's café, help desk…" inputmode="decimal" enterkeyhint="go"><button class="btn" type="submit">Go</button></div>
@@ -1460,6 +1460,7 @@ function startNav(R){
   drawTag(R.tag);{const bp=R.destW||W_(...(R.beacon||R.dest));beacon.position.set(bp[0],0,bp[1])}beacon.visible=true;
 }
 // typo-tolerant lookup: drop filler words, then pick the closest known name (Damerau-Levenshtein), prefixes, or contained names
+function skel(w){return w.replace(/ph/g,'f').replace(/ck/g,'k').replace(/y/g,'i').replace(/[aeiou]+/g,'a').replace(/(.)\1+/g,'$1')}
 function editDist(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>5)return 99;const d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
 function fuzzyRoom(v,raw){const words=(raw||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!/^(where|the|room|please|take|find)$/.test(w));
@@ -1472,7 +1473,7 @@ function fuzzyOne(q0){
   if(num){const c=keys.filter(k=>/^\d/.test(k)&&editDist(q,k)<=1);return c.length===1?c[0]:null}   // room numbers: one typo only, and only if unambiguous
   let best=null,bs=1e9;
   for(const k of keys){if(/^\d/.test(k))continue;
-    let sc=editDist(q,k);const tol=k.length<=4?1:Math.max(2,Math.round(k.length*.28));
+    let sc=Math.min(editDist(q,k),editDist(skel(q),skel(k))+.25);const tol=k.length<=4?1:Math.max(2,Math.round(k.length*.28));
     if(k.startsWith(q)&&q.length>=3)sc=Math.min(sc,.5);
     if(q.length>=5&&(k.includes(q)||q.includes(k)&&k.length>=4))sc=Math.min(sc,.8);
     if(sc<=tol&&sc<bs){bs=sc;best=k}}
