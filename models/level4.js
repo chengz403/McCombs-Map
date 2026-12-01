@@ -2202,16 +2202,9 @@ const WNC=wall([530,1193],[1280,1193],[800,1212]),WSC=wall([560,1230],[1122,1230
    g.position.set(X(mx),0,Z(my));g.rotation.y=face;scene.add(g);addCollider(X(mx)-.45,Z(my)-.5,X(mx)+.45,Z(my)+.5)}
  vend(934,1162,Math.PI/2,'coke');vend(934,1177,Math.PI/2,'drink');vend(964,1160,-Math.PI/2,'snack');vend(964,1175,-Math.PI/2,'snack');
  lightPanelLater.push([949,1168,H-.012,1]);}
-// the atrium window wall: tall glass bays between orange piers, round study tables along it
-{const y0=1232,xs=[712,756,800,845,890,934,978],orange2=std({color:0x9a4318,roughness:.8});
- segs.push({ax:X(712),az:Z(y0),bx:X(978),bz:Z(y0),h:.06});
- for(const x_ of xs){box(x_-5,y0-3,x_+5,y0+2,0,H,orange2,{cam:true});const q=V([x_,y0]);addCollider(q[0]-.36,q[1]-.21,q[0]+.36,q[1]+.14)}
- for(let i=0;i<xs.length-1;i++){const a=xs[i]+5,b=xs[i+1]-5,w=(b-a)*S,cx_=X((a+b)/2),cz=Z(y0);
-   const gl=plane(w,2.45,M.glass);gl.position.set(cx_,1.45,cz);scene.add(gl);camBlockers.push(gl);
-   for(const [y,h] of [[.2,.1],[.78,.06],[2.7,.1]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.1),M.bronze);m.position.set(cx_,y,cz);scene.add(m)}
-   const hd=new THREE.Mesh(new THREE.BoxGeometry(w,H-2.75,.25),M.wall);hd.position.set(cx_,(H+2.75)/2,cz);scene.add(hd);
-   const sill=new THREE.Mesh(new THREE.BoxGeometry(w,.15,.3),M.wall);sill.position.set(cx_,.075,cz);scene.add(sill);
- }
+// The shared atrium supplies the window wall. Keep its barrier and study tables here.
+{
+ segs.push({ax:X(ATR[0]),az:Z(ATR[1]),bx:X(ATR[2]),bz:Z(ATR[1]),h:.06});
  const tabletop=std({color:0xd9cbb0,roughness:.53}),tealSeat=std({color:0x245c72,roughness:.78});
  const arm=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
    [0,.45,.17],[0,.56,.18],[0,.61,.06],[0,.60,-.11],[0,.49,-.15],
@@ -2288,26 +2281,7 @@ WSN2.put(doubleDoor({leaf:oak3,frame:M.bronze,w:.75}),tOf(WSN2,[590,1530]));
 plaque(WSN2,tOf(WSN2,[607,1530]),'Storage','CBA 4.334');
 benchAt(WSN2,[640,1530]);
 {
- const windows=[731,775,819,863,907,951],sill=std({color:0xe1d8c7,roughness:.78});
- const piece=(a,b)=>{
-   solid([[a,1526],[b,1526],[b,1530],[a,1530]],M.wall);
-   const brick=plane((b-a)*S,H,std({color:0xa8643f,roughness:.9}));
-   brick.position.set(X((a+b)/2),H/2,Z(1526)-.01);brick.rotation.y=Math.PI;scene.add(brick);
- };
- let pierStart=712;
- for(const mx of windows){
-   const a=mx-7,b=mx+7;
-   piece(pierStart,a);
-   const gl=plane((b-a)*S,2.19,M.glass);gl.position.set(X(mx),1.715,Z(1527));scene.add(gl);camBlockers.push(gl);
-   segs.push({ax:X(a),az:Z(1527),bx:X(b),bz:Z(1527),h:.05});
-   box(a,1526,b,1530,0,.62,M.wall,{cam:true});
-   box(a-.22,1526,b+.22,1530.55,.62,.656,sill);
-   box(a,1526,b,1530,2.81,H,M.wall,{cam:true});
-   for(const x of [a+.25,b-.25])box(x-.3,1526.8,x+.3,1527.4,.65,2.81,M.dark);
-   box(a,1526.8,b,1527.4,1.61,1.66,M.dark);
-   pierStart=b;
- }
- piece(pierStart,980);
+ segs.push({ax:X(ATR[0]),az:Z(ATR[3]-1),bx:X(ATR[2]),bz:Z(ATR[3]-1),h:.05});
 
  // Rounded triangular tops have a notch around each projecting plaster pier.
  const shape=new THREE.Shape();
@@ -2329,7 +2303,8 @@ benchAt(WSN2,[640,1530]);
    [0,.46,.17],[0,.07,.24],[0,.027,.20],[0,.028,-.20],[0,.075,-.23],[0,.44,-.21],[0,.76,-.20],
  ].map(p=>new THREE.Vector3(...p)));
  const sled=new THREE.TubeGeometry(sledCurve,26,.014,6,false);
- for(const mx of [753,797,841,885,929]){
+ for(const slot of [1,3,4,6,7]){
+   const mx=ATR[0]+(ATR[2]-ATR[0])*slot/ATRIUM_WINDOW_COUNT;
    const pier=box(mx-3.7,1529.95,mx+3.7,1532.55,0,H,M.wall,{collide:true,cam:true});
    pier.name='South corridor study pier';
    box(mx-3.83,1529.95,mx+3.83,1532.67,0,.086,M.base);
@@ -3356,6 +3331,7 @@ const mapPlan=level4Plan(V,{
     ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
+  atriumWallFinish:M.wall,
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],

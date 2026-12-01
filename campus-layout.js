@@ -1,5 +1,6 @@
 // All levels share the Level 4 plan's orientation, shafts and atrium footprint.
 const STORY = 4.6;
+const ATRIUM_WINDOW_COUNT = 9;
 const elevation = level => (level - 4) * STORY;
 const insideRect = ([x,z], [left,north,right,south], margin=0) =>
   x >= left-margin && x <= right+margin && z >= north-margin && z <= south+margin;
@@ -141,7 +142,6 @@ const plaster=material(0xe5dccf), trim=material(0x323537), orangePier=material(0
 const darkSteel=material(0x3b4143,{metalness:.36,roughness:.52});
 const metal=material(0xabb2ad,{metalness:.36,roughness:.48});
 const glass=material(0xbeccd0,{side:THREE.DoubleSide,transparent:true,opacity:.15,depthWrite:false,roughness:.21});
-const windowLight=material(0xd1bc94,{emissive:0x706544,emissiveIntensity:.58});
 const coolWindow=material(0x6f8994,{emissive:0x455661,emissiveIntensity:.35});
 const lightPanelMat=new THREE.MeshBasicMaterial({color:0xffeed6});
 const yellow=material(0xd8b32a);
@@ -319,16 +319,32 @@ function atriumArchitecture(court,atr,levels) {
   const cx=(w+e)/2,cz=(n+s)/2,dx=e-w,dz=s-n;
   const c=document.createElement('canvas');c.width=512;c.height=256;
   const ctx=c.getContext('2d');
-  ctx.fillStyle='#aa7359';ctx.fillRect(0,0,512,256);
+  ctx.fillStyle='#e1d5c6';ctx.fillRect(0,0,512,256);
+  const colors=['#cb7254','#d27c60','#c56b50','#d78365','#cf785c'];
   for(let r=0;r<16;r++)for(let k=-1;k<8;k++){
-    ctx.fillStyle=['#9c6249','#b17859','#ae7153','#a76b50'][(r*5+k+20)%4];
-    ctx.fillRect(k*64+(r%2)*32+2,r*16+1,61,14);
+    const column=(k+8)%8;
+    ctx.fillStyle=colors[(r*11+column*7+Math.floor(r/3)*column)%colors.length];
+    ctx.fillRect(k*64+(r%2)*32+3,r*16+2,58,12);
   }
-  const brickFor=(u,v)=>{
-    const map=new THREE.CanvasTexture(c);map.encoding=THREE.sRGBEncoding;
-    map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(u/3.4,v/1.4);
-    return material(0xccaa91,{map});
-  };
+  const brickMap=new THREE.CanvasTexture(c);brickMap.encoding=THREE.sRGBEncoding;
+  brickMap.wrapS=brickMap.wrapT=THREE.RepeatWrapping;
+  brickMap.anisotropy=8;
+  const brickMaterial=material(0xfff5ea,{map:brickMap});
+  function tileBrick(mesh,width,height,left,bottom){
+    const uv=mesh.geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(left+uv.getX(i)*width)/2.16,(bottom+uv.getY(i)*height)/1.2);
+  }
+  const cameraBarrier=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,visible:false});
+  const dummyCanvas=document.createElement('canvas');dummyCanvas.width=64;dummyCanvas.height=160;
+  const dummy=dummyCanvas.getContext('2d');
+  dummy.fillStyle='#56666e';dummy.fillRect(0,0,64,160);
+  dummy.fillStyle='#858d8e';dummy.fillRect(0,50,64,62);
+  dummy.fillStyle='#a3a7a6';dummy.fillRect(0,112,64,48);
+  dummy.fillStyle='#77868d';dummy.beginPath();dummy.moveTo(0,0);dummy.lineTo(63,0);
+  dummy.lineTo(0,78);dummy.closePath();dummy.fill();
+  dummy.fillStyle='#3f484c';dummy.fillRect(0,110,64,3);
+  const dummyMap=new THREE.CanvasTexture(dummyCanvas);dummyMap.encoding=THREE.sRGBEncoding;
+  const dummyGlass=material(0xffffff,{map:dummyMap,roughness:.4});
   const sides=[
     {width:dx,at:(d,inset)=>[w+d,n+inset],turn:0},
     {width:dz,at:(d,inset)=>[e-inset,n+d],turn:-Math.PI/2},
@@ -341,30 +357,74 @@ function atriumArchitecture(court,atr,levels) {
     part.rotation.y=side.turn;
     return part;
   }
+  function brickBand(side,bottom,height,depth,inset){
+    const band=facade(side,side.width/2,bottom+height/2,side.width,height,depth,brickMaterial,inset);
+    tileBrick(band,side.width,height,0,bottom);
+  }
+  function realWindowRow(side,level,north){
+    const f=levels.get(level);
+    const width=1.08,bottom=.30,top=2.70,height=top-bottom;
+    const reserve=north?2.05:0; // The north wall starts with the Level 5 locker bank.
+    const step=(side.width-reserve)/ATRIUM_WINDOW_COUNT;
+    function panel(left,right,low,high){
+      const size=right-left,tall=high-low,center=(left+right)/2,y=(low+high)/2;
+      const [wallX,wallZ]=side.at(center,-.094);
+      box3(f.root,size,tall,.188,wallX,y,wallZ,f.model.atriumWallFinish);
+      const [x,z]=side.at(center,.003);
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(size,tall),brickMaterial);
+      tileBrick(face,size,tall,left,f.y+low);
+      face.position.set(x,y,z);face.rotation.y=side.turn;f.root.add(face);
+    }
+    panel(0,side.width,0,bottom);
+    panel(0,side.width,top,f.model.H);
+    let start=0;
+    for(let i=0;i<ATRIUM_WINDOW_COUNT;i++){
+      const center=reserve+step*(i+.5),left=center-width/2,right=center+width/2;
+      panel(start,left,bottom,top);
+      start=right;
+      const [x,z]=side.at(center,-.065);
+      const pane=new THREE.Mesh(new THREE.PlaneGeometry(width,height),glass);
+      pane.name=north?'Atrium north glass window':'Atrium south glass window';
+      pane.position.set(x,(bottom+top)/2,z);pane.rotation.y=side.turn;f.root.add(pane);
+      for(const offset of [left,right]){
+        const [jambX,jambZ]=side.at(offset,-.035);
+        box3(f.root,.054,height+.054,.126,jambX,(bottom+top)/2,jambZ,trim);
+      }
+      for(const y of [bottom,1.10,1.90,top])box3(f.root,width,.045,.12,x,y,z,trim);
+    }
+    panel(start,side.width,bottom,top);
+    const [x,z]=side.at(side.width/2,0);
+    const guard=new THREE.Mesh(new THREE.PlaneGeometry(side.width,f.model.H),cameraBarrier);
+    guard.position.set(x,f.model.H/2,z);guard.rotation.y=side.turn;
+    f.root.add(guard);f.cam.push(guard);
+  }
   for(const [i,side] of sides.entries()){
     for(const level of [3,4,5,6]){
       const y=elevation(level);
-      if(level<6)facade(side,side.width/2,y+3.76,side.width,1.62,.24,brickFor(side.width,1.62),-.12);
+      if(level<6)brickBand(side,y+2.95,1.62,.24,-.12);
       if(level===3)continue; // the original Level 3 lobby opens into the seating court
-      if(level<6&&(i===0||i===2))continue; // Levels 4 and 5 already have north and south window bays.
+      if(level<6&&(i===0||i===2)){
+        realWindowRow(side,level,i===0);
+        continue;
+      }
       if(level===6){
-        facade(side,side.width/2,y+.28,side.width,.56,.28,plaster);
+        brickBand(side,y,.56,.28,0);
         facade(side,side.width/2,y+1.63,side.width,2.18,.04,i===0?glass:coolWindow);
         const bays=Math.round(side.width/1.5);
         for(let b=0;b<=bays;b++)facade(side,b*side.width/bays,y+1.6,.05,2.2,.07,trim);
         facade(side,side.width/2,y+1.13,side.width,.055,.12,trim,.075);
       }else{
-        facade(side,side.width/2,y+1.43,side.width,2.86,.12,brickFor(side.width,2.86),.02);
+        brickBand(side,y,2.86,.12,.02);
         const count=Math.floor(side.width/1.57);
         for(let p=0;p<count;p++){
           const at=side.width*(p+.5)/count;
           facade(side,at,y+1.55,.61,1.82,.045,trim,.105);
-          facade(side,at,y+1.55,.49,1.70,.038,p%4===0?coolWindow:windowLight,.137);
-          facade(side,at,y+1.48,.52,.035,.052,trim,.15);
+          facade(side,at,y+1.55,.49,1.70,.038,dummyGlass,.137);
         }
       }
     }
   }
+  addAtriumLonghorn(court,cx,elevation(3)+3.73,s-.08);
   const six=levels.get(6);
   six.walls.push({a:[w,n],b:[e,n],h:.12});
   const eave=elevation(6)+3.05,peak=eave+2.05,inset=2.6;
@@ -389,6 +449,36 @@ function atriumArchitecture(court,atr,levels) {
     beam([e-dx*t/2,eave+(peak-eave)*t,n+inset*t],[e-dx*t/2,eave+(peak-eave)*t,s-inset*t]);
   }
   box3(court,dx,.17,dz,cx,elevation(3)-.095,cz,material(0x8a8f86));
+}
+
+function addAtriumLonghorn(court,x,y,z){
+  const mount=new THREE.Group();mount.name='Atrium Longhorn';mount.position.set(x,y,z);
+  mount.rotation.y=Math.PI;court.add(mount);
+  const skull=new THREE.Shape();
+  skull.moveTo(-.24,.19);skull.quadraticCurveTo(0,.33,.24,.19);
+  skull.lineTo(.22,-.04);skull.quadraticCurveTo(.12,-.23,.10,-.43);
+  skull.lineTo(.06,-.48);skull.lineTo(-.06,-.48);skull.lineTo(-.10,-.43);
+  skull.quadraticCurveTo(-.12,-.23,-.22,-.04);skull.closePath();
+  const head=new THREE.Mesh(new THREE.ExtrudeGeometry(skull,{depth:.18,bevelEnabled:true,
+    bevelThickness:.028,bevelSize:.028,bevelSegments:2,curveSegments:8}),material(0x785037));
+  head.position.z=.045;mount.add(head);
+  const ivory=material(0xe9dbc0,{roughness:.52});
+  for(const direction of [-1,1]){
+    const curve=new THREE.CatmullRomCurve3([[.18,.16,.16],[.42,.12,.22],[.76,.075,.23],
+      [1.07,.15,.18],[1.37,.33,.12],[1.52,.48,.08]].map(([a,b,c])=>new THREE.Vector3(a*direction,b,c)));
+    const segments=24,sides=8,radius=.085;
+    const geometry=new THREE.TubeGeometry(curve,segments,radius,sides);
+    const positions=geometry.attributes.position,point=new THREE.Vector3();
+    for(let i=0;i<=segments;i++){
+      const center=curve.getPointAt(i/segments),scale=1-.96*i/segments;
+      for(let j=0;j<=sides;j++){
+        const index=i*(sides+1)+j;
+        point.fromBufferAttribute(positions,index).sub(center).multiplyScalar(scale).add(center);
+        positions.setXYZ(index,point.x,point.y,point.z);
+      }
+    }
+    geometry.computeVertexNormals();mount.add(new THREE.Mesh(geometry,ivory));
+  }
 }
 
 function buildFlights(scene,shafts,levels){

@@ -38,6 +38,7 @@ const X=m=>(m-1000)*S; let Z=m=>(m-800)*S;
   [556.5,260],[556.5,229],[556.5,195.5],[470,195.5],
   [371,195.5],[339,203],[274,204],[325,230],[306,251],[289,272],[249,287.5],[245,266]
  ];
+ const office176Halls=[];
  // Door centers and hinge ends traced from the plan, in corridor-facing order.
  // The plan has a second entrance to G and a separate storage door at the end of the alcove.
  const OFFICE_176_DOORS=[
@@ -1249,18 +1250,7 @@ function spineDoor(my,label,east){
  wingPlaque(label+'-side-plaque',east?354:310,my+10,east?'w':'e',[label]);
 }
 // 5.322 is now an open, walkable portal.// These three classroom entrances are built last, clear of glazing.
-// Full-height windows with orange piers and a continuous dark safety rail.
-const orangePier=std({color:0xc8754a,roughness:.86}),windowGlass=std({color:0xb4d9e1,transparent:true,opacity:.16,roughness:.12,metalness:.1,side:THREE.DoubleSide,depthWrite:false});
-for(let a=581;a<893;a+=46){
- const b=Math.min(a+37,893),len=(b-a)*S;
- wingPlane('atrium-window',X((a+b)/2),H/2,Z(1045)-.012,len,H-.06,Math.PI,windowGlass);
- for(const xx of [a,b])wingPart('window-mullion',X(xx),H/2,Z(1045)-.02,.045,H,.065,westTrim);
- wingPart('window-rail',X((a+b)/2),.94,Z(1045)-.04,len,.065,.065,westTrim);
- wingPart('window-base',X((a+b)/2),.045,Z(1045)-.02,len,.09,.065,westTrim);
- if(b<893)wingBox('orange-pier',b,1044.3,Math.min(b+9,893),1048,0,H,orangePier,false);
-}
-// Locker I stands against a solid cream pier before the lab glass.
-wingBox('locker-pier',545.25,1045,581,1049,0,H,westCream,false);
+// Locker I stands against the solid west end of the shared atrium window wall.
 wingBox('atrium-east-end-cap',893,1045,893.75,1049,0,H,westCream,false);
 const lockerMat=std({color:0x858578,roughness:.68}),lockerDark=std({color:0x333b36,roughness:.65});
 for(let col=0;col<7;col++)for(let row=0;row<4;row++){
@@ -1840,17 +1830,6 @@ for(const [mx,label,dept]of [[405,'5.324A','Accounting'],[490,'5.324B','Manageme
 }
 wingDoor(425,1428,'5.332','s',{lines:['Classroom','5.332']});
 wingDoor(510,1428,'5.336','s',{lines:['Classroom','5.336']});
-// Tall, narrow atrium windows separated by cream piers and deep sills.
-for(let a=546;a<893;a+=28){
- const b=Math.min(a+16,893),cx=X((a+b)/2),w=(b-a)*S,zz=Z(1428)+.05;
- wingPlane('south-atrium-window',cx,1.50,zz,w,2.65,0,windowGlass);
- for(const xx of [a,b])wingPart('south-window-frame',X(xx),1.50,zz,.045,2.7,.08,westTrim);
- for(const yy of [.16,1.08,2.02,2.83])wingPart('south-window-transom',cx,yy,zz,w,.035,.08,westTrim);
- wingPart('south-window-sill',cx,.16,zz+.10,w+.12,.045,.30,tableCream);
- // Place pier faces behind the brick sill to avoid sharing its depth.
- if(b<893)wingBox('south-cream-window-pier',b,1428,Math.min(a+28,893),1430,0,H,westCream,false);
-}
-// Brick remains visible beyond the windows, below the fifth-floor sill line.
 // Rounded laminate desks tuck under the windows with a scallop at each pier.
 const deskLaminate=std({color:0xdcd0b5,roughness:.48});
 const deskEdge=std({color:0xb7a98d,roughness:.54});
@@ -3061,6 +3040,7 @@ let paintFinanceDirectory;
  carpetRect(branchLeft,branchTop,branchRight,upper,0x456282);
  const blueCorridor=[...upperOfficeWall.slice(0,-1),[branchLeft,branchTop],...officeIsland,
                      ...officeAlcove.slice(1).reverse()];
+ office176Halls.push(blueCorridor,rectangle([branchLeft,branchTop,branchRight,upper]));
  const corridorShape=new THREE.Shape(blueCorridor.map(([x,z])=>new THREE.Vector2(X(x),-Z(z))));
  const corridorCarpet=carpetTex.clone();corridorCarpet.repeat.setScalar(1/1.5);corridorCarpet.needsUpdate=true;
  const corridorCeiling=ceilTex.clone();corridorCeiling.repeat.setScalar(1/1.2);corridorCeiling.needsUpdate=true;
@@ -3741,7 +3721,7 @@ const ATRIUM_DESTINATIONS={
  '5318':{name:'CBA 5.318 · Men',full:'Restroom on the north side of the overlook corridor',dest:[540,1007],beacon:[540,998],tag:'5.318',say:'The restroom door is'},
  '5314':{name:'CBA 5.314 · Women',full:'Restroom toward the GSB connector',dest:[640,1007],beacon:[640,998],tag:'5.314',say:'The restroom door is'},
  'stair5s8':{name:'Stair 5.3S8',full:'Double oak doors with wired-glass windows',dest:[332,1007],beacon:[332,998],tag:'STAIR',say:'The stair doors are'},
- 'atrium':{name:'Atrium overlook',full:'Orange piers, full-height glass and window seating',dest:[705,1020],beacon:[705,1040],tag:'ATRIUM',say:'The atrium overlook is'},
+ 'atrium':{name:'Atrium overlook',full:'Clear atrium windows and window seating',dest:[705,1020],beacon:[705,1040],tag:'ATRIUM',say:'The atrium overlook is'},
  'lockeri':{name:'Locker I',full:'Locker bank beside Projects Labs',dest:[566,1028],beacon:[566,1040],tag:'LOCKER I',say:'Locker I is'},
  '5322':{name:'CBA 5.322 · Study lounge',full:'Study lounge opening at the west end of the atrium corridor',dest:[267,1019],beacon:[245,1019],tag:'5.322',say:'The study lounge is'},
  '5328':{name:'CBA 5.328',full:'Glass door on the west side of the classroom corridor',dest:[332,1270],beacon:[314,1270],tag:'5.328',say:'The 5.328 door is'},
@@ -3875,11 +3855,15 @@ const ENTRANCES=[
  {id:'west',name:'West corridor · rooms 5.102–5.112',pos:[WEST_CORRIDOR_CENTER,900],look:[WEST_CORRIDOR_CENTER,770]},
   {id:'east',name:'East corridor · doors to CBA',pos:[1296,935-14],look:[1296,800]},
 ];
-return {scene,H,colliders,segs:[],camBlockers,point:p=>[X(p[0]),Z(p[1])],zoneAt,ROOM_DB,NODES,ENTRANCES,
-  mapPlan:level5Plan(p=>[X(p[0]),Z(p[1])],{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
-    gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Point,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),
+const point=([x,z])=>[X(x),Z(z)];
+return {scene,H,colliders,segs:[],camBlockers,point,zoneAt,ROOM_DB,NODES,ENTRANCES,
+  atriumWallFinish:westCream,
+  mapPlan:level5Plan(point,{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
+    gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Halls,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),
   floor,floorShape:levelShell([PIT,atriumOpening]),ceiling,ceilingShape:levelShell([atriumOpening]),
-  bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
+  bounds:[point([BOUNDS.x1,BOUNDS.y1]),point([BOUNDS.x2,BOUNDS.y2])],
+  // The modeled office corridor extends north of the original floor rectangle.
+  footprint:[rectangle([BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2]),...office176Halls].map(polygon=>polygon.map(point)),
   atrium:[X(546),Z(1045),X(893),Z(1428)],gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],
   eastAnchor:X(1540),cbaMouth:[X(1262),X(1330)],cbaJunction:[X(1296),Z(1019)],cbaHallStart:[X(1296),Z(806)],
   cbaLoungeRear:[X(PHD_LOUNGE.back),Z(PHD_LOUNGE.end)]};
