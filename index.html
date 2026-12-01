@@ -572,7 +572,7 @@ function campusMap(f,reference){
   const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
   const court=reference.atrium;
   if(f.level!==3)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
-  const shafts=f.level===6?[reference.cba]:[reference.gsb,reference.cba];
+  const shafts=[reference.gsb,reference.cba];
   const study=reference.cbaStudy;
   const [west,top,east,south]=study.bounds;
   const [shaftWest,shaftNorth,shaftEast]=reference.cba;
@@ -581,7 +581,7 @@ function campusMap(f,reference){
       [west,south,study.hammerRight,study.hammerBack],[study.deskLeft,south,east,study.deskBack]])halls.push(rectangle(rect));
   }
   // Locker banks sit across the study area, with space to walk around both ends.
-  if(f.level<=5)cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
+  cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
   for(const r of rooms){
     r.label=labelInterior(r);
     if(!/^\d/.test(r.number))continue;
@@ -9137,7 +9137,8 @@ function registerLevel(model, level, reference) {
     }
     const localOpening=reference.cba.map((n,i)=>(i%2?z:x).local(n));
     cutOpening(model.floor,model.floorShape,localOpening);
-    cutOpening(model.ceiling,model.ceilingShape,localOpening);
+    // Level 5 is the top landing, with a ceiling over the escalator well.
+    if(level<5)cutOpening(model.ceiling,model.ceilingShape,localOpening);
   }
   const galleryWest=gallery?.cuts[0],galleryEast=gallery?.cuts.at(-1);
   const blendAt=depth=>gallery?Math.max(0,Math.min(1,
@@ -9217,14 +9218,13 @@ function registerLevel(model, level, reference) {
 }
 
 const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.83,...extra});
-const plaster=material(0xe5dccf), trim=material(0x323537), orangePier=material(0x995023);
+const plaster=material(0xe5dccf), trim=material(0x323537);
 const darkSteel=material(0x3b4143,{metalness:.36,roughness:.52});
 const metal=material(0xabb2ad,{metalness:.36,roughness:.48});
 const glass=material(0xbeccd0,{side:THREE.DoubleSide,transparent:true,opacity:.15,depthWrite:false,roughness:.21});
 const coolWindow=material(0x6f8994,{emissive:0x455661,emissiveIntensity:.35});
 const lightPanelMat=new THREE.MeshBasicMaterial({color:0xffeed6});
 const yellow=material(0xd8b32a);
-const floorFinish=material(0xa29686);
 function box3(group,w,h,d,x,y,z,mat) {
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   mesh.position.set(x,y,z);
@@ -9238,22 +9238,6 @@ function addWall(f,a,b,height=2.9,mat=plaster) {
   f.walls.push({a,b,h:.07});f.cam.push(mesh);
   return mesh;
 }
-function floorRect(f,rect,finish=floorFinish) {
-  const [a,b,c,d]=rect;
-  box3(f.root,c-a,.13,d-b,(a+c)/2,-.064,(b+d)/2,finish);
-  f.extensions.push(rect);
-}
-function addSign(group,text,x,y,z,angle=0) {
-  const c=document.createElement('canvas');c.width=768;c.height=112;
-  const ctx=c.getContext('2d');
-  ctx.fillStyle='#29211b';ctx.fillRect(0,0,c.width,c.height);
-  ctx.fillStyle='#e9dfcd';ctx.font='600 47px Rubik,sans-serif';
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,c.width/2,c.height/2,c.width-32);
-  const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.55,.38),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
-  sign.position.set(x,y,z);sign.rotation.y=angle;group.add(sign);
-}
-
 function addCbaLanding(f,reference) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
@@ -9346,51 +9330,18 @@ function addCbaLanding(f,reference) {
     studyFloor.some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
 }
 
-function buildOverlook(atrium,cba) {
-  const [w,n,e,s]=atrium;
-  const [sw,sn,se,ss]=cba;
-  const f={level:6,y:elevation(6),root:new THREE.Group(),boxes:[],walls:[],cam:[],rooms:new Map(),lightSpots:[],
-    nodes:[],entrances:[],extensions:[],bounds:[[w-1,n-4],[se+4,ss+2]],footprint:[],zoneAt:()=> 'CBA atrium overlook'};
-  f.root.position.y=f.y;
-  const hall=[w-1,n-3.5,sw-1.5,n];
-  const turn=[sw-3.6,n-3.5,sw-1.1,sn-1.5];
-  floorRect(f,hall);floorRect(f,turn);
-  for(const rect of [[sw-3.6,sn-2.7,se+3.4,sn],[sw-3.6,sn,sw,ss+1.1],[se,sn,se+3.4,ss+1.1]])floorRect(f,rect);
-  addWall(f,[w-1,n-3.5],[sw-1.1,n-3.5]);
-  addWall(f,[w-1,n],[w-1,n-3.5]);
-  addWall(f,[e,n],[sw-3.6,n]);
-  addWall(f,[sw-3.6,n],[sw-3.6,sn]);
-  addWall(f,[sw-3.6,ss+1.1],[se+3.4,ss+1.1]);
-  addWall(f,[se+3.4,ss+1.1],[se+3.4,sn-2.7]);
-  addWall(f,[sw-1.1,sn-2.7],[se+3.4,sn-2.7]);
-  const overlook=[(w+e)/2,n-1.2];
-  f.nodes.push(overlook,[sw-2.25,n-1.65],[sw-2.25,sn-1.5],[se+2,sn-1.5]);
-  f.entrances.push({id:'overlook',name:'CBA atrium overlook',pos:overlook,look:[overlook[0],s-4]});
-  f.rooms.set('overlook',{level:6,name:'CBA Atrium Overlook',full:'Level 6',dest:overlook,beacon:overlook,tag:'ATRIUM',say:'The atrium overlook is'});
-  addSign(f.root,'CBA  ·  ATRIUM OVERLOOK',overlook[0],2.48,n-2.65);
-  for(const fraction of [.08,.36,.64,.92]){
-    const x=THREE.MathUtils.lerp(w,e,fraction);
-    const pier=box3(f.root,.34,2.9,.41,x,1.45,n-.19,orangePier);
-    f.cam.push(pier);
-    f.boxes.push({minX:x-.17,maxX:x+.17,minZ:n-.40,maxZ:n+.02});
+function closeCbaTop(f,shaft,flights) {
+  const [,north,,south]=shaft;
+  const center=(north+south)/2;
+  for(const flight of flights){
+    if(flight.name!=='CBA')continue;
+    const end=flight.endpoints.find(end=>end.level===f.level);
+    if(!end)continue;
+    // Enclose the unused half of each landing and leave the Level 4 lane open.
+    const edge=flight.z<center?south:north;
+    addWall(f,[end.x,center],[end.x,edge],f.model.H);
+    box3(f.root,.163,.10,Math.abs(edge-center),end.x,.05,(edge+center)/2,trim);
   }
-  const upholstery=material(0x8f6250);
-  for(const fraction of [.22,.78]){
-    const x=THREE.MathUtils.lerp(w,e,fraction),z=n-.60;
-    box3(f.root,.73,.36,.65,x,.23,z,upholstery);
-    box3(f.root,.73,.54,.15,x,.60,z+.26,upholstery);
-    for(const side of [-1,1])box3(f.root,.12,.27,.64,x+side*.34,.53,z,upholstery);
-    f.boxes.push({minX:x-.41,maxX:x+.41,minZ:z-.34,maxZ:z+.34});
-  }
-  for(let x=w+1;x<sw-2;x+=3.7){
-    box3(f.root,1.15,.04,.55,x,2.86,n-1.8,lightPanelMat);
-    f.lightSpots.push({pos:[x,f.y+2.7,n-1.5],color:new THREE.Color(0xffecda),intensity:.7,range:10});
-  }
-  for(const rect of [hall,turn]){
-    const [a,b,c,d]=rect;
-    box3(f.root,c-a,.13,d-b,(a+c)/2,3,(b+d)/2,plaster);
-  }
-  return f;
 }
 
 function atriumArchitecture(court,atr,levels) {
@@ -9504,8 +9455,6 @@ function atriumArchitecture(court,atr,levels) {
     }
   }
   addAtriumLonghorn(court,cx,elevation(3)+3.73,s-.08);
-  const six=levels.get(6);
-  six.walls.push({a:[w,n],b:[e,n],h:.12});
   const eave=elevation(6)+3.05,peak=eave+2.05,inset=2.6;
   const A=[w,eave,n],B=[e,eave,n],C=[e,eave,s],D=[w,eave,s];
   const R=[cx,peak,n+inset],S=[cx,peak,s-inset];
@@ -9757,7 +9706,6 @@ await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve
 const middle=await buildLevel4(ANISO);
 const models=await Promise.all([buildLevel3(ANISO,CHARACTER_SCALE),buildLevel5(ANISO)]);
 const levels=new Map([[3,registerLevel(models[0],3,middle)],[4,registerLevel(middle,4,middle)],[5,registerLevel(models[1],5,middle)]]);
-levels.set(6,buildOverlook(middle.atrium,middle.cba));
 for(const f of levels.values())scene.add(f.root);
 for(const id of [3,4,5])addCbaLanding(levels.get(id),middle);
 const court=new THREE.Group();
@@ -9768,7 +9716,8 @@ court.attach(models[0].courtFurniture);
 
 const shaftModels=new THREE.Group();
 scene.add(shaftModels);
-const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,top:5},{name:'CBA',rect:middle.cba,top:6}],levels);
+const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,top:5},{name:'CBA',rect:middle.cba,top:5}],levels);
+closeCbaTop(levels.get(5),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
 batchArchitecture(shaftModels);

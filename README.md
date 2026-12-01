@@ -1,6 +1,6 @@
 # McCombs Map
 
-Walk through GSB and CBA Levels 3, 4 and 5 in one 3D game. Both escalator banks connect the floors. The CBA escalators also reach the Level 6 atrium overlook. Use your movement controls to walk across the animated treads. The minimap follows you and switches floors on the slope.
+Walk through GSB and CBA Levels 3, 4 and 5 in one 3D game. Both escalator banks connect the floors. The atrium extends up to Level 6. Use your movement controls to walk across the animated treads. The minimap follows you and switches floors on the slope.
 
 ## Play
 
@@ -22,7 +22,7 @@ Use **Find a room** to get stable directions across floors. For example, search 
 The campus uses the detailed Level 3 model from `third-floor`, the Level 4 model from `4th-floor`, and the Level 5 model from `feature/fifth-floor`. The Level 4 plan supplies the common world coordinates for the atrium and both escalator banks. The shared atrium keeps the Level 3 furniture. Its upper windows, glazing, and skylight follow the atrium photo and the upper-floor models.
 
 - `models/level3.js`, `models/level4.js`, and `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
-- `campus-layout.js` aligns the floors and builds the shared atrium, escalators, and Level 6 overlook.
+- `campus-layout.js` aligns the floors and builds the shared atrium and escalators.
 - `campus-map.js` draws the rooms, shared walls, and walkable corridors, with room numbers centered inside their outlines.
 - `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.
 

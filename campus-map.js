@@ -310,7 +310,7 @@ function campusMap(f,reference){
   const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
   const court=reference.atrium;
   if(f.level!==3)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
-  const shafts=f.level===6?[reference.cba]:[reference.gsb,reference.cba];
+  const shafts=[reference.gsb,reference.cba];
   const study=reference.cbaStudy;
   const [west,top,east,south]=study.bounds;
   const [shaftWest,shaftNorth,shaftEast]=reference.cba;
@@ -319,7 +319,7 @@ function campusMap(f,reference){
       [west,south,study.hammerRight,study.hammerBack],[study.deskLeft,south,east,study.deskBack]])halls.push(rectangle(rect));
   }
   // Locker banks sit across the study area, with space to walk around both ends.
-  if(f.level<=5)cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
+  cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
   for(const r of rooms){
     r.label=labelInterior(r);
     if(!/^\d/.test(r.number))continue;

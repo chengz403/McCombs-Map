@@ -19,7 +19,6 @@ await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve
 const middle=await buildLevel4(ANISO);
 const models=await Promise.all([buildLevel3(ANISO,CHARACTER_SCALE),buildLevel5(ANISO)]);
 const levels=new Map([[3,registerLevel(models[0],3,middle)],[4,registerLevel(middle,4,middle)],[5,registerLevel(models[1],5,middle)]]);
-levels.set(6,buildOverlook(middle.atrium,middle.cba));
 for(const f of levels.values())scene.add(f.root);
 for(const id of [3,4,5])addCbaLanding(levels.get(id),middle);
 const court=new THREE.Group();
@@ -30,7 +29,8 @@ court.attach(models[0].courtFurniture);
 
 const shaftModels=new THREE.Group();
 scene.add(shaftModels);
-const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,top:5},{name:'CBA',rect:middle.cba,top:6}],levels);
+const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,top:5},{name:'CBA',rect:middle.cba,top:5}],levels);
+closeCbaTop(levels.get(5),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
 batchArchitecture(shaftModels);
