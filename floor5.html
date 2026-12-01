@@ -3143,8 +3143,10 @@ let paintFinanceDirectory;
  for(const side of [-1,1])wingPart('development-sign-hanger',sign.position.x+side*.56,2.79,sign.position.z,.018,.23,.018,westHardware);
  for(const dir of ['n','s'])graphic('development-hanging-label-'+dir,center,495,dir,1.31,.31,2.49,ctx=>{
   ctx.fillStyle='#f4f0e4';ctx.fillRect(0,0,1000,600);
-  ctx.fillStyle='#292724';ctx.font='bold 132px Arial';ctx.textAlign='center';
-  ctx.fillText('Development &',500,243);ctx.fillText('External Relations',500,435);
+  ctx.scale(1000/131,600/31);
+  ctx.fillStyle='#292724';ctx.font='600 10px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('Development &',65.5,10,115);
+  ctx.fillText('External Relations',65.5,21,115);
  },.03);
 
  const {upper,lower,bend,mural:muralWest,threshold,branchLeft,branchRight,branchTop,returnBottom,
