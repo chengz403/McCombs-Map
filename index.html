@@ -269,6 +269,7 @@ const VOID=[OX(600),OY(925),OX(835),OY(1060)];            // open stair along th
 const VOIDPOLY=[[600,925],[835,925],[835,1060],[600,1060]];
 const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
 {const p=new THREE.Path();rectPath(p,...PIT);shape.holes.push(p)}
+{const p=new THREE.Path();rectPath(p,OX(1325),OY(1282),OX(1395),OY(1392));shape.holes.push(p)}
 {const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
 const fg=new THREE.ShapeGeometry(shape);fg.rotateX(-Math.PI/2);
 scene.add(new THREE.Mesh(fg,M.floor));
@@ -330,7 +331,7 @@ OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
 // between the buildings + CBA south strip (rooms facing the CBA corridor)
 OB(780,1060,852,1141,0,H,M.wall,{mm:MMC.cba});
 OB(518,1085,780,1141,0,H,M.wall,{mm:MMC.cba});
-OB(884,1063,1276,1141,0,H,M.wall,{mm:MMC.cba});
+OB(884,1063,940,1141,0,H,M.wall,{mm:MMC.cba});OB(940,1063,985,1100,0,H,M.wall,{mm:MMC.cba});OB(985,1063,1030,1141,0,H,M.wall,{mm:MMC.cba});OB(1030,1063,1080,1118,0,H,M.wall,{mm:MMC.cba});OB(1080,1063,1276,1141,0,H,M.wall,{mm:MMC.cba});
 // CBA rooms south of the corridor, and its west end (rest of CBA not built yet)
 // soffit over the escalators
 box(1000,1122,1290,1195,2.55,H,M.wall,{collide:false});
@@ -448,8 +449,7 @@ const DOORS=[
   [1300,893,'s',{tex:CORPT,h:2.2,label:'CORPORATE & FOUNDATION',sub:'Relations · 3.126'}],
   [1305,1095,'w',{tex:GLASST,w:1.1,h:2.3,label:'FINANCIAL EDUCATION',sub:'& Research Center · 3.120'}],
   // CBA south strip (doors face the corridor)
-  [898,1141,'s',{label:'3.312'}],[925,1141,'s',{label:'3.310'}],[960,1141,'s',{label:'3.308'}],[1005,1141,'s',{label:'3.306'}],
-  [1050,1141,'s',{tex:ELEVT,w:1.3,elev:true,label:'ELEVATOR',sub:'CBA'}],
+  [898,1141,'s',{label:'3.312'}],[925,1141,'s',{label:'3.310'}],[1005,1141,'s',{label:'Custodial',sub:'3.306'}],
   [1100,1141,'s',{tex:STAIRT,label:'STAIR',sub:'CBA'}],
   [830,1141,'s',{label:'WOMEN',sub:'Restroom'}],[763,1141,'s',{w:.8,label:'3.324'}],[728,1141,'s',{label:'MEN',sub:'Restroom'}],
   [668,1141,'s',{label:'3.330'}],[580,1141,'s',{tex:STAIRT,label:'STAIR',sub:'CBA'}],
@@ -1104,7 +1104,7 @@ OB(710,1495,1000,1660,0,H,M.wall,{mm:MMC.cba});
  x.fillStyle='#1d1f22';x.fillRect(1440,96,80,160);x.fillStyle='#55626b';x.fillRect(1450,106,60,90);
  OD(856.5,1495,'n',(OX(997)-OX(716))*S,H,H/2,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
 // east side: CBA Events Room behind glass with white curtains
-OB(1000,1182,1310,1500,0,H,M.wall,{mm:MMC.cba});
+OB(1000,1182,1262,1500,0,H,M.wall,{mm:MMC.cba});
 {const [c,x]=cvs(2048,256);x.fillStyle='#f2f0ea';x.fillRect(0,0,2048,256);for(let i=0;i<2048;i+=10){x.fillStyle=i%20?'rgba(0,0,0,.05)':'rgba(255,255,255,.4)';x.fillRect(i,0,5,256)}
  OD(1000,1340,'w',(OY(1495)-OY(1190))*S,2.6,1.3,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
 glassRunY(997,1194,1495,[]);
@@ -1324,6 +1324,7 @@ const ZONES=[
   [[835,988,893,1141],'West connector · GSB ↔ CBA'],
   [[975,988,1043,1013],'Restrooms · 3.108'],
   [[718,1188,1000,1500],'CBA atrium · 3.400'],[[562,1478,712,1548],"O's Campus Café · 3.318"],[[568,1188,712,1478],'CBA lounge · 3.328'],[[520,1182,568,1548],'West corridor · Frito-Lay Center'],
+  [[1262,1182,1420,1405],'Escalators · Legacy Events Room'],[[1240,1141,1305,1182],'Schwab Financial Planning Lab'],[[940,1100,985,1141],'Vending · 3.308'],[[1030,1118,1080,1141],'CBA elevator'],
   [[470,1141,1305,1190],'CBA · south corridor'],
   [[1108,600,1145,912],'Side corridor · 3.130 & 3.128'],[[1050,545,1170,660],'Technology Services Help Desk · 3.132'],[[893,440,950,548],'West entrance'],[[853,545,1050,590],'North corridor · UT Copy Centers'],[[745,545,893,640],'MBA Legacy wall'],[[762,640,800,860],'West corridor · Collaboration Center'],
   [[760,850,880,988],'West end · open stair & windows'],
@@ -1383,6 +1384,10 @@ const ROOM_DB={
   '3116':RM('GSB 3.116','Room by the restrooms',[1289,1048],'3.116','The 3.116 door is'),
   'elevator':RM('GSB elevators','3.1EA · 3.1EB',[945,976],'ELEV','The elevators are'),
   'restroom':RM('GSB restrooms','Men · Women',[1030,1000],'WC','The restroom door is'),
+  '3308':RM('Vending','CBA 3.308 · Pepsi machines',[962,1150],'3.308','The vending machines are'),
+  'cbaelevator':RM('CBA elevator','CBA',[1055,1150],'ELEV','The CBA elevator is'),
+  'schwab':RM('Charles Schwab Financial Planning Lab','Financial Education and Research Center',[1290,1162],'3.120','The lab sign is'),
+  'escalatorhall':RM('Escalators to Legacy Events Room','McCombs Wellness Center · Faculty Offices',[1360,1262],'ESC','The escalators are'),
   '3302':RM('Global Sustainability Leadership Institute','CBA 3.302',[1216,1172],'3.302','The 3.302 doors are'),
   '3304':RM('CBA Events Room','CBA 3.304',[1048,1172],'3.304','The Events Room doors are'),
   '3400':RM('CBA Atrium','CBA 3.400',[856,1215],'3.400','The atrium is'),
@@ -1405,8 +1410,8 @@ const ROOM_DB={
   '3140':RM('MBA Student Leadership Center','Carpenter Family · GSB 3.140',[883,550],'3.140','The 3.140 door is'),
   'exit':RM('North exit','Doors to outside',[1424,846],'EXIT','The exit doors are'),
 };
-const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','schwab':'3120','3120a':'3120','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
-  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
+const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3120a':'3120','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
+  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','vending':'3308','pepsi':'3308','escalators':'escalatorhall','legacyeventsroom':'escalatorhall','wellness':'escalatorhall','facultyoffices':'escalatorhall','planninglab':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
 const KNOWN=['3122','3332','3318','3402','3404','3406','3408','3410','3412','3414','3416','3418','3420','3422','3424','3426','3428','3430','3432','3434','3436','3438','3440','3442','3444','3446','3448'];
 const nav={active:false,arrived:false,room:null,goal:null,goalVis:[],path:[],len:0,lastCalc:-1};
@@ -1422,7 +1427,7 @@ function drawTag(t){bcx.clearRect(0,0,256,96);bcx.fillStyle='rgba(255,122,42,.92
 beacon.visible=false;beacon.userData.dyn=true;scene.add(beacon);
 
 // walkable waypoints (map px) used to route around the pit, benches, column and walls
-const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162]].map(([a,b])=>W_(a,b));
+const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1283,1200],[1300,1240],[1345,1255],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
 function los(a,b,r=.26){const dx=b[0]-a[0],dz=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dz)/.25);for(let i=1;i<n;i++){const t=i/n;if(blocked(a[0]+dx*t,a[1]+dz*t,r))return false}return true}
 const NL=NODES.map(a=>NODES.map(b=>a===b?false:los(a,b)));
 window.__mcm={los,NODES,W_,IX,IY,blocked,S,scene,renderer,tp:(a,b,c,d)=>{ENTRANCES.push({id:'_dbg',pos:[a,b],look:[c,d]});teleport('_dbg');ENTRANCES.pop()},
@@ -1470,6 +1475,7 @@ const ENTRANCES=[
   {id:'west',name:'GSB west entrance',pos:[921.5,537],look:[921.5,620]},
   {id:'hall',name:'GSB escalator hallway · photo spot',pos:[1265,945],look:[900,945]},
   {id:'cba',name:'CBA south corridor · from the CBA side',pos:[1000,1162],look:[868,1162]},
+  {id:'esc',name:'CBA east escalators · by the balcony',pos:[1345,1255],look:[1283,1200]},
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
 ];
 const entSel=$('entrance');ENTRANCES.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.name;entSel.appendChild(o)});
@@ -1597,6 +1603,96 @@ let lpT=1;
 function updateLightProxies(dt){lpT+=dt;if(lpT<.25)return;lpT=0;
   const near=LPOOL.map(q=>[(q.x-P.x)**2+(q.z-P.z)**2,q]).sort((a,b)=>a[0]-b[0]);
   LPROX.forEach((l,k)=>{const q=near[k]&&near[k][1];if(!q){l.intensity=0;return}l.position.set(q.x,q.y,q.z);l.color.copy(q.c);l.intensity=q.i;l.distance=q.d;l.decay=q.dec})}
+// ---------- CBA east corridor, Schwab lab end, escalator hall (photos 30-38) ----------
+{const steel=(()=>{const [c,x]=cvs(256,512);const g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'#8e9296');g.addColorStop(.5,'#c7cbce');g.addColorStop(1,'#8a8e92');x.fillStyle=g;x.fillRect(0,0,256,512);
+   for(let i=0;i<400;i++){x.fillStyle=`rgba(255,255,255,${rnd()*.1})`;x.fillRect(0,rnd()*512,256,1)}x.fillStyle='#55595d';x.fillRect(126,0,4,512);return tex(c)})();
+ // vending alcove 3.308 with Pepsi machines
+ for(const [ox,col] of [[952,0x1c1d1f],[972,0x1a2a4a]]){const [x_,z_]=W_(ox,1110),m=new THREE.Mesh(new THREE.BoxGeometry(.95,1.85,.8),std({color:col,roughness:.4}));m.position.set(x_,.93,z_);scene.add(m);addCollider(x_-.48,z_-.4,x_+.48,z_+.4)}
+ {const [c,x]=cvs(256,512);x.fillStyle='#d8eef8';x.fillRect(0,0,256,512);for(let r=0;r<8;r++)for(let k=0;k<5;k++){x.fillStyle=['#1d4fa8','#e23b2e','#2a8a3a','#f2c230'][(r+k)%4];x.fillRect(14+k*42,20+r*52,26,40)}
+  x.fillStyle='#111';x.fillRect(0,420,256,92);x.fillStyle='#fff';x.font='700 54px Rubik,sans-serif';x.fillText('PEPSI',40,488);
+  OD(972,1114,'s',.8,1.7,.95,new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false}),.02);}
+ OD(985,1100,'w',.3,.3,1.55,new THREE.MeshBasicMaterial({map:plaqueTex('Vending','3.308')}),.02);
+ // elevator alcove: recessed, steel doors, call panel, "3", orange poster, downlights
+ doorO(1055,1118,'s',{tex:steel,w:1.15,h:2.2});
+ OD(1043,1118,'s',.12,.4,1.25,std({color:0xb9bcbf,roughness:.3,metalness:.6}),.02);
+ {const [c,x]=cvs(256,320);x.fillStyle='#e8571f';x.fillRect(0,0,256,320);x.fillStyle='#fff';x.font=`700 46px ${SIGNF}`;x.textAlign='center';['ADVANCING','THE WORLD,','TOGETHER.'].forEach((l,i)=>x.fillText(l,128,120+i*50));
+  OD(1069,1118,'s',.55,.7,1.6,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
+ OD(1082,1141,'s',.14,.14,1.6,new THREE.MeshBasicMaterial({map:plaqueTex('3')}),.02);
+ for(const ox of [1045,1068]){const [x_,z_]=W_(ox,1130),d=new THREE.Mesh(new THREE.CircleGeometry(.09,16),M.light);d.rotation.x=Math.PI/2;d.position.set(x_,2.55,z_);scene.add(d)}
+ for(const [ox,col] of [[1095,0xc2c6c4],[1101,0x1f4fa0]]){const [bx,bz]=W_(ox,1146),b=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.8,18),std({color:col,roughness:.5}));b.position.set(bx,.4,bz);scene.add(b);addCollider(bx-.25,bz-.25,bx+.25,bz+.25)}
+ // CBA Events Room: lettering over the double doors + a wall TV
+ {const [c,x]=cvs(512,96);x.clearRect(0,0,512,96);x.fillStyle='#1e1e1e';x.font='700 54px Georgia,serif';x.textAlign='center';x.fillText('CBA EVENTS ROOM',256,66);
+  OD(1048,1182,'n',2.3,.43,2.6,new THREE.MeshBasicMaterial({map:tex(c),transparent:true}),.02);}
+ OD(1080,1182,'n',1.3,.75,2.25,std({color:0x111214,roughness:.2,metalness:.3}),.04);
+ // teal benches along the north wall
+ tealBenchO(1150,1141,1172,1147);tealBenchO(1176,1141,1198,1147);tealBenchO(1202,1141,1224,1147);tealBenchO(1228,1141,1250,1147);
+ {const [c,x]=cvs(160,200);x.fillStyle='#1d1d1f';x.fillRect(0,0,160,200);for(let i=0;i<40;i++){x.fillStyle=['#ee6c24','#1e8fd0','#e9b26a'][i%3];x.fillRect(14+rnd()*120,20+rnd()*150,6+rnd()*16,6+rnd()*14)}
+  OD(1190,1141,'s',.42,.52,1.6,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
+ // Global Sustainability Leadership Institute: glass storefront with its graphics
+ {const [c,x]=cvs(1024,256);x.fillStyle='#bfe1de';x.fillRect(0,0,1024,256);x.fillStyle='#4a5a5c';x.fillRect(0,200,1024,56);
+  for(const [px,w] of [[120,140],[520,170]]){x.fillStyle='#f4f1ea';x.fillRect(px,20,w,200);x.fillStyle='#c0392b';x.font='600 9px Rubik,sans-serif';for(let r=0;r<18;r++)x.fillText('GLOBAL SUSTAINABILITY LEADERSHIP INSTITUTE ·'.slice(0,w/5),px+4,32+r*10)}
+  x.fillStyle='#222';x.font='700 18px Rubik,sans-serif';x.fillText('GLOBAL',360,90);x.fillText('SUSTAINABILITY',360,112);x.fillText('LEADERSHIP',360,134);x.fillText('INSTITUTE',360,156);
+  x.fillStyle='#f2c230';x.fillRect(820,150,40,60);x.fillStyle='#2b2d30';for(let k=0;k<=8;k++)x.fillRect(k*128-6,0,12,256);
+  OD(1200,1182,'n',(OX(1258)-OX(1140))*S,2.6,1.3,std({map:tex(c),roughness:.15,metalness:.1}),.02);}
+ {const [c,x]=cvs(256,640);x.fillStyle='#1d3f7a';x.fillRect(0,0,256,640);x.fillStyle='#fff';x.font='600 22px Georgia,serif';x.fillText('The University of Texas',20,50);x.font='700 26px Georgia,serif';x.fillText('Global Sustainability',14,90);x.fillText('Leadership',14,122);
+  x.fillStyle='#e8571f';x.beginPath();x.arc(128,250,70,0,7);x.fill();x.fillStyle='#fff';x.font='700 30px Rubik,sans-serif';x.fillText('WHERE PROFITS',18,400);x.fillText('MEET PURPOSE',22,436);
+  const [x_,z_]=W_(1250,1176),p=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.9),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide}));p.position.set(x_,.98,z_);p.rotation.y=-Math.PI/2+.3;scene.add(p);addCollider(x_-.2,z_-.2,x_+.2,z_+.2)}
+ // Schwab lab end: brushed signs, black wainscot, the big pivot door standing open
+ const plate=(top,bot)=>{const [c,x]=cvs(1024,180);x.fillStyle='#111';x.fillRect(0,0,1024,180);x.fillStyle='#cfd2d4';x.fillRect(10,10,1004,160);x.fillStyle='#1d1d1f';x.font='600 42px Georgia,serif';x.textAlign='center';x.fillText(top,512,72);x.font='600 54px Georgia,serif';x.fillText(bot,512,140);return new THREE.MeshBasicMaterial({map:tex(c)})};
+ OD(1305,1162,'w',3.1,.55,1.95,plate('FINANCIAL EDUCATION AND RESEARCH CENTER','CHARLES SCHWAB FOUNDATION FINANCIAL PLANNING LAB'),.02);
+ OD(1305,1110,'w',3.4,.6,2.05,plate('FINANCIAL EDUCATION AND RESEARCH CENTER','CHARLES SCHWAB FOUNDATION FINANCIAL PLANNING LAB'),.02);
+ const wains=std({color:0x121214,roughness:.15,metalness:.2});
+ for(const [oy0,oy1] of [[1065,1141],[1141,1182]]){const L=(OY(oy1)-OY(oy0))*S;OD(1305,(oy0+oy1)/2,'w',L,.95,.6,wains,.015)}
+ OD(1290,1062,'s',.4,.26,2.55,new THREE.MeshBasicMaterial({map:plaqueTex('STAIR 7','Floor 3')}),.02);
+ {const [c,x]=cvs(512,128);x.fillStyle='#2b2d30';x.fillRect(0,0,512,128);x.fillStyle='#f4f2ee';x.fillRect(8,8,496,112);x.fillStyle='#2b2d30';x.font='500 34px Rubik,sans-serif';x.fillText('Financial Education',24,56);x.fillText('and Research Center  →',24,100);
+  const m=new THREE.MeshBasicMaterial({map:tex(c)}),[sx,sz]=W_(1290,1080),s=new THREE.Mesh(new THREE.BoxGeometry(1.6,.4,.05),[M.dark,M.dark,M.dark,M.dark,m,m]);s.position.set(sx,2.8,sz);scene.add(s)}
+ fountainO(1276,1078,'e');
+ // pivot door, propped open into the passage
+ {const [hx,hz]=W_(1262,1186),d=new THREE.Mesh(new THREE.BoxGeometry(.06,2.5,1.35),new THREE.MeshStandardMaterial({map:DOORLEAF,roughness:.55}));d.position.set(hx+.04,1.25,hz+.68);scene.add(d);
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,1.0),M.steel);bar.position.set(hx+.1,1.0,hz+.68);scene.add(bar);addCollider(hx,hz,hx+.1,hz+1.36)}
+ OD(1283.5,1182,'n',.0001,.0001,0,M.dark);
+ {const g=new THREE.Mesh(new THREE.PlaneGeometry(.7,.26),exitMat);const [x_,z_]=W_(1283.5,1186);g.position.set(x_,2.75,z_);scene.add(g)}
+
+ // escalator hall: lockers, orange column, two escalators down, slat wall, glass to the balcony
+ OB(1262,1215,1270,1405,0,H,M.wall,{mm:MMC.cba});OB(1420,1215,1470,1405,0,H,M.wall,{mm:MMC.cba});
+ {const [c,x]=cvs(512,512);x.fillStyle='#1c1c1e';x.fillRect(0,0,512,512);x.strokeStyle='#c98f4a';x.lineWidth=6;for(let k=0;k<4;k++){x.strokeRect(k*128+3,3,122,506);x.beginPath();x.moveTo(k*128,256);x.lineTo(k*128+128,256);x.stroke()}
+  x.fillStyle='#9a9ea2';for(let k=0;k<4;k++){x.fillRect(k*128+20,80,10,40);x.fillRect(k*128+20,330,10,40);x.fillStyle='#fff';x.fillRect(k*128+60,40,40,24);x.fillStyle='#9a9ea2'}
+  OD(1270,1240,'e',(OY(1268)-OY(1220))*S,2.1,1.05,std({map:tex(c),roughness:.5}),.15);addCollider(X(OX(1270)),Z(OY(1220)),X(OX(1275)),Z(OY(1268)))}
+ OB(1290,1268,1300,1278,0,H,M.orange,{mm:'#b9461a'});
+ {const [c,x]=cvs(256,512);x.fillStyle='#141416';x.fillRect(0,0,256,512);for(let k=0;k<256;k+=10){x.fillStyle='#2b2c30';x.fillRect(k,0,4,512)}
+  OD(1420,1300,'w',(OY(1330)-OY(1270))*S,H,H/2,std({map:tex(c),roughness:.6}),.012);}
+ const EH=[1325,1282,1395,1392],[ex0,ez0]=W_(EH[0],EH[1]),[ex1,ez1]=W_(EH[2],EH[3]);
+ addCollider(ex0,ez0,ex1,ez1);
+ railing(ex0,ez0,ex0,ez1);railing(ex1,ez0,ex1,ez1);
+ {const stepM=std({color:0x2a2b2e,roughness:.5,metalness:.4}),dz=ez1-ez0-1.2,a=Math.atan2(4.6,dz),L=Math.hypot(4.6,dz);
+  for(const k of [0,1]){const xc=ex0+(ex1-ex0)*(k?.72:.28),g=new THREE.Group();g.position.set(xc,-2.3,ez0+.6+dz/2);g.rotation.x=a;
+   const tr=new THREE.Mesh(new THREE.BoxGeometry(1.0,.05,L),stepM);g.add(tr);
+   const bd=new THREE.Mesh(new THREE.BoxGeometry(1.4,.8,L),std({color:0x3a3530,roughness:.5}));bd.position.y=-.43;g.add(bd);
+   for(const s of [-1,1]){const gl=new THREE.Mesh(new THREE.PlaneGeometry(L,.9),M.glass);gl.rotation.y=Math.PI/2;gl.position.set(s*.62,.48,0);g.add(gl);
+     const hr=new THREE.Mesh(new THREE.BoxGeometry(.1,.09,L),M.black);hr.position.set(s*.62,.95,0);g.add(hr)}
+   scene.add(g);
+   for(const s of [-1,1]){const nw=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.1,18,1,false,0,Math.PI),M.black);nw.rotation.z=Math.PI/2;nw.rotation.y=Math.PI;nw.position.set(xc+s*.62,.48,ez0+.15);scene.add(nw)}
+   const cp=new THREE.Mesh(new THREE.BoxGeometry(1.1,.04,1.0),M.steel);cp.position.set(xc,.02,ez0-.3);scene.add(cp)}}
+ {const [c,x]=cvs(512,96);x.fillStyle='#3a3430';x.fillRect(0,0,512,96);x.fillStyle='#c7c2bb';x.font='700 40px Rubik,sans-serif';x.fillText('ESCALATOR',150,62);
+  OD(1360,1282,'n',1.6,.3,1.05,new THREE.MeshBasicMaterial({map:tex(c)}),.6);}
+ {const [c,x]=cvs(640,200);x.fillStyle='#2b2d30';x.fillRect(0,0,640,200);x.fillStyle='#f4f2ee';x.fillRect(8,8,624,184);x.fillStyle='#2b2d30';x.font='500 40px Rubik,sans-serif';
+  x.fillText('← Legacy Events Room',24,62);x.fillText('   McCombs Wellness Center',24,108);x.fillText('→ Faculty Offices',24,168);
+  const m=new THREE.MeshBasicMaterial({map:tex(c)}),[sx,sz]=W_(1345,1236),s=new THREE.Mesh(new THREE.BoxGeometry(2.2,.68,.05),[M.dark,M.dark,M.dark,M.dark,m,m]);s.position.set(sx,2.7,sz);scene.add(s)}
+ {const g=new THREE.Mesh(new THREE.PlaneGeometry(.7,.26),exitMat);const [x_,z_]=W_(1395,1300);g.position.set(x_,3.0,z_);g.rotation.y=Math.PI;scene.add(g)}
+ // glass vestibule to the outdoor balcony
+ {const [c,x]=cvs(1024,512);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#cfe4ef');g.addColorStop(1,'#e8ddcc');x.fillStyle=g;x.fillRect(0,0,1024,512);
+  x.fillStyle='#c98a5a';x.fillRect(560,40,464,300);for(let k=0;k<4;k++){x.fillStyle='#6b4a3a';x.beginPath();x.arc(640+k*100,170,34,Math.PI,0);x.fill();x.fillRect(606+k*100,170,68,120)}
+  for(let i=0;i<14;i++){x.fillStyle='#5f7f4a';x.beginPath();x.arc(rnd()*520,180+rnd()*120,30+rnd()*30,0,7);x.fill()}
+  x.fillStyle='#8a7a6a';x.fillRect(0,380,1024,132);x.fillStyle='#bdbdbd';x.fillRect(0,330,1024,8);
+  x.fillStyle='#1d1f22';for(let k=0;k<=4;k++)x.fillRect(k*256-8,0,16,512);x.fillRect(0,0,1024,16);x.fillRect(0,496,1024,16);
+  OD(1345,1405,'n',(OX(1420)-OX(1270))*S,H,H/2,new THREE.MeshBasicMaterial({map:tex(c)}),.01);addCollider(X(OX(1270)),Z(OY(1400)),X(OX(1420)),Z(OY(1405)))}
+ {const [c,x]=cvs(256,200);x.fillStyle='#111';x.fillRect(0,0,256,200);x.fillStyle='#fff';x.font='700 34px Georgia,serif';x.textAlign='center';x.fillText('EXIT ONLY',128,70);x.font='600 22px Georgia,serif';x.fillText('LEGACY EVENTS',128,120);x.fillText('ROOM',128,150);
+  const [x_,z_]=W_(1405,1385),p=new THREE.Mesh(new THREE.PlaneGeometry(.55,.45),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide}));p.position.set(x_,1.1,z_);scene.add(p);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.9,8),M.dark);pole.position.set(x_,.45,z_);scene.add(pole);addCollider(x_-.25,z_-.15,x_+.25,z_+.15)}
+ {const [x_,z_]=W_(1408,1240),b=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.85,16),std({color:0x9ea2a4,roughness:.5}));b.position.set(x_,.43,z_);scene.add(b);addCollider(x_-.23,z_-.23,x_+.23,z_+.23)}
+ for(const [ox,oy] of [[1300,1240],[1360,1240],[1300,1340],[1405,1300],[1150,1162],[1230,1162]])lightO(ox,oy);
+ {const [lx,lz]=W_(1340,1300),l=new THREE.PointLight(0xfff4e2,.6,14,1.4);l.position.set(lx,H-.4,lz);scene.add(l)}}
+
 staticBatch();
 el.focus();
 tick();
