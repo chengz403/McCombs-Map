@@ -36,10 +36,16 @@ const honorsBay=worldRect(secondFloor,second.honorsBay);
 const honorsHall=worldRect(secondFloor,second.honorsHall);
 const honorsEntry=worldRect(secondFloor,second.honorsEntry);
 for(const surface of [third.floor,third.ceiling])clipHorizontalSurfaces(surface,[honorsBay,honorsEntry]);
-const {deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
-const honorsBridge=[deskLeft-1.02,cbaBounds[3],deskLeft];
-for(const id of [3,4,5])addCbaLanding(levels.get(id),middle,id===3?honorsBridge:null);
-const honorsUpper=addHonorsUpperLevel(thirdFloor,secondFloor,honorsBay,honorsBridge,deskBack);
+const {hammerRight,hammerBack,deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
+const honorsBridges={
+  north:cbaBounds[3],
+  west:[hammerRight,hammerRight+1.02],
+  east:[deskLeft-1.02,deskLeft],
+  westLanding:hammerBack,
+  eastLanding:deskBack,
+};
+for(const id of [3,4,5])addCbaLanding(levels.get(id),middle,id===3?honorsBridges:null);
+const honorsUpper=addHonorsUpperLevel(thirdFloor,secondFloor,honorsBay,honorsBridges);
 const court=new THREE.Group();
 court.name='Shared CBA atrium';
 scene.add(court);

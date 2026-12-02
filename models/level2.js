@@ -609,7 +609,7 @@ function plaqueDisplay([x,z], angle, width, heading, columns) {
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(width,1.86),material);
   panel.name=heading;
   panel.rotation.y=angle;
-  const height=2.24;
+  const height=2.52;
   panel.position.set(x,height,z);
   root.add(panel);
   for (const y of [height-1,height+.93]) {
@@ -859,14 +859,14 @@ function lockerParts(sx,sy,sz,material,offsets){
   }
 }
 {
-  const gx=hx(950), back=hx(824.2), zs=hz(217.8), ze=hz(545.3), zm=(zs+ze)/2;
+  const gx=hx(TALLZONE.x2), back=hx(824.2), zs=hz(TALLZONE.y1), ze=hz(TALLZONE.y2), zm=(zs+ze)/2;
   const entry=new THREE.Group();
   entry.name='Hall of Honors glazed entrance';
   root.add(entry);
   const rust=mat(0x632d22,.6);
   const bronze=mat(0x100d0c,.52);
   const pane=new THREE.MeshStandardMaterial({color:0x9fcbd1,transparent:true,opacity:.16,roughness:.12,depthWrite:false});
-  const header=2.25,headerHeight=.37;
+  const header=2.25,headerHeight=.37,transoms=[4.28,5.8,7.3];
   const glazingRun=(x,z,length,angle,sill,top)=>{
     const segments=Math.ceil(length/1.72),pitch=length/segments;
     box(entry,x,z,length,.15,.06,sill-.06,bronze,angle);
@@ -884,13 +884,14 @@ function lockerParts(sx,sy,sz,material,offsets){
   const east=Math.PI/2;
   box(entry,gx,zm,.30,ze-zs,headerHeight,header,rust);
   glazingRun(gx,zm,ze-zs,east,header+headerHeight,TALL-.35);
-  for(const y of [4.28,5.8,7.3])box(entry,gx,zm,.13,ze-zs,.063,y,bronze);
+  for(const y of transoms)box(entry,gx,zm,.13,ze-zs,.063,y,bronze);
   for(const [a,b] of [[zs,d1],[d2,ze]])glazingRun(gx,(a+b)/2,b-a,east,.05,header);
   for(const z of [zs,ze]){
     const x=(back+gx)/2,width=gx-back;
     box(entry,x,z,width,.28,headerHeight,header,rust);
     glazingRun(x,z,width,0,.05,header);
-    glazingRun(x,z,width,0,header+headerHeight,HIGH);
+    glazingRun(x,z,width,0,header+headerHeight,TALL);
+    for(const y of transoms)box(entry,x,z,width,.13,.063,y,bronze);
     box(entry,gx,z,.21,.21,header,0,bronze);
   }
   const pairWidth=(d2-d1)/3,stile=.058,doorHeight=header-.04;
@@ -950,7 +951,7 @@ const honorsDirectory=new THREE.Mesh(new THREE.PlaneGeometry(2.18,1.05),new THRE
 {
   const station=new THREE.Group(),board=new THREE.Group();
   station.name='Hall of Honors campus directory';
-  const [x,z]=hall(859,454);
+  const [x,z]=hall(859,(TALLZONE.y1+TALLZONE.y2)/2);
   station.position.set(x,0,z);
   station.rotation.y=Math.PI/2;
   root.add(station);
@@ -1202,12 +1203,6 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     for(let r=0;r<16;r++)for(let k=0;k<5;k++){ctx.fillStyle=`hsl(${14+random()*8},${38+random()*12}%,${46+random()*10}%)`;ctx.fillRect(k*56+(r%2)*28-28+2,r*16+2,52,13);}});
   brickTex.wrapS=brickTex.wrapT=THREE.RepeatWrapping;
   const brickFor=(w,h)=>{const t=brickTex.clone();t.needsUpdate=true;t.repeat.set(w/1.7,h/.85);return new THREE.MeshStandardMaterial({map:t,roughness:.9});};
-  // Brick lines the upper side returns above the entry glazing.
-  const vw=bx2-vx,bh=TALL-HIGH;
-  for (const [z,ry,off] of [[bz1,0,.075],[bz2,Math.PI,-.075]]) {
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(vw,bh),brickFor(vw,bh));m.position.set((vx+bx2)/2,HIGH+bh/2,z+off);m.rotation.y=ry;root.add(m);
-    const o=new THREE.Mesh(new THREE.PlaneGeometry(vw,bh+.4),brickFor(vw,bh+.4));o.position.set((vx+bx2)/2,HIGH+(bh+.4)/2,z-off*1.05);o.rotation.y=ry+Math.PI;root.add(o);
-  }
   // Outside: brick on the Hall's east wall either side of the vestibule, up to the same height, and a dark coping.
   for (const [za,zb] of [[hz(HP.north),bz1],[bz2,hz(HP.south)]]) {
     const w=zb-za, m=new THREE.Mesh(new THREE.PlaneGeometry(w,TALL+.4),brickFor(w,TALL+.4));

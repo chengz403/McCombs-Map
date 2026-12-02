@@ -238,7 +238,7 @@ function addWall(f,a,b,height=2.9,mat=plaster) {
   f.walls.push({a,b,h:.07});f.cam.push(mesh);
   return mesh;
 }
-function addCbaLanding(f,reference,bridgeMouth) {
+function addCbaLanding(f,reference,bridges) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
   if(f.level===4)return;
@@ -263,7 +263,7 @@ function addCbaLanding(f,reference,bridgeMouth) {
     [[west,north],[west,hammerBack]],
     [[west,hammerBack],[hammerRight,hammerBack]],
     [[hammerRight,hammerBack],[hammerRight,south]],
-    [[hammerRight,south],[bridgeMouth?.[0]??deskLeft,south]],
+    [[bridges?.west[1]??hammerRight,south],[bridges?.east[0]??deskLeft,south]],
     [[deskLeft,south],[deskLeft,deskBack]],
     [[deskLeft,deskBack],[east,deskBack]],
     [[east,deskBack],[east,south]],
@@ -330,12 +330,18 @@ function addCbaLanding(f,reference,bridgeMouth) {
     studyFloor.some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
 }
 
-function addHonorsUpperLevel(f,lower,bay,bridgeMouth,landingEnd){
+function addHonorsUpperLevel(f,lower,bay,layout){
   const [west,north,east,south]=bay;
-  const [mouthWest,bridgeNorth,bridgeEast]=bridgeMouth;
-  const bridgeWest=bridgeEast-2.18,bridgeStep=landingEnd+.12;
-  const room=[west+3.15,south,bridgeEast,south+7.4];
+  const {north:bridgeNorth,west:[westMouth,westInner],east:[eastInner,eastMouth]}=layout;
+  const room=[westMouth,south,eastMouth,south+7.4];
   const [roomWest,roomNorth,roomEast,roomSouth]=room;
+  const deckWidth=2.18,westStep=layout.westLanding+.12,eastStep=layout.eastLanding+.12;
+  const bridges=[
+    {side:'west',approach:[westMouth,bridgeNorth,westInner,westStep],
+      deck:[westMouth,westStep,westMouth+deckWidth,roomNorth+.07]},
+    {side:'east',approach:[eastInner,bridgeNorth,eastMouth,eastStep],
+      deck:[eastMouth-deckWidth,eastStep,eastMouth,roomNorth+.07]},
+  ];
   const ceilingY=f.model.H-.045,lowerCeiling=-.25;
   const paleStone=material(0xd1c6b4),beam=material(0x44413d);
   const frosted=new THREE.MeshBasicMaterial({color:0xcde1e8,toneMapped:false});
@@ -358,7 +364,10 @@ function addHonorsUpperLevel(f,lower,bay,bridgeMouth,landingEnd){
   for(let x=west+.2;x<east;x+=1.56){
     panel([x,north],[x,south],ceilingY-.28,ceilingY-.09,.072,paleStone);
   }
-  for(const [a,b] of [[[west,north],[mouthWest,north]],[[bridgeEast,north],[east,north]],
+  for(let z=north+2.08;z<south;z+=1.68){
+    panel([west,z],[east,z],ceilingY-.28,ceilingY-.09,.072,paleStone);
+  }
+  for(const [a,b] of [[[west,north],[westMouth,north]],[[westInner,north],[eastInner,north]],[[eastMouth,north],[east,north]],
     [[west,north],[west,south]],[[east,north],[east,south]]])panel(a,b,lowerCeiling,ceilingY,.16,paleStone);
   panel([west,south],[east,south],lowerCeiling,.24,.19,beam);
   for(const [a,b] of [[[west,south],[roomWest,south]],[[roomEast,south],[east,south]]]){
@@ -372,12 +381,6 @@ function addHonorsUpperLevel(f,lower,bay,bridgeMouth,landingEnd){
     group.add(column);
   }
 
-  const bridgeRects=[[mouthWest,bridgeNorth,bridgeEast,bridgeStep],[bridgeWest,bridgeStep,bridgeEast,roomNorth+.07]];
-  for(const deck of bridgeRects){
-    const slabMesh=slab(deck,-.24,.018,beam);
-    slabMesh.name='Hall of Honors skybridge deck';
-    slab(deck,.017,.032,paleStone);
-  }
   const rail=(a,b)=>{
     const railWidth=meters(a,b);
     panel(a,b,.10,.97,.033,glass);
@@ -389,23 +392,40 @@ function addHonorsUpperLevel(f,lower,bay,bridgeMouth,landingEnd){
     }
     f.walls.push({a,b,h:.035});
   };
-  rail([mouthWest,bridgeNorth],[mouthWest,bridgeStep]);
-  rail([mouthWest,bridgeStep],[bridgeWest,bridgeStep]);
-  rail([bridgeWest,bridgeStep],[bridgeWest,roomNorth]);
-  rail([bridgeEast,bridgeStep],[bridgeEast,roomNorth]);
+  const bridgeRects=[];
+  for(const {side,approach,deck} of bridges){
+    const [left,,right,step]=approach,[deckLeft,,deckRight]=deck;
+    const [narrowEdge,wideEdge]=side==='west'?[right,deckRight]:[left,deckLeft];
+    for(const section of [approach,deck]){
+      const slabMesh=slab(section,-.24,.018,beam);
+      slabMesh.name='Hall of Honors '+side+' skybridge deck';
+      slab(section,.017,.032,paleStone);
+      bridgeRects.push(section);
+    }
+    rail([narrowEdge,bridgeNorth],[narrowEdge,step]);
+    rail([narrowEdge,step],[wideEdge,step]);
+    rail([deckLeft,step],[deckLeft,roomNorth]);
+    rail([deckRight,step],[deckRight,roomNorth]);
+    const approachCenter=(left+right)/2,deckCenter=(deckLeft+deckRight)/2;
+    const dest=[deckCenter,(step+roomNorth)/2],key='hallofhonors'+side+'skybridge';
+    f.nodes.push([approachCenter,bridgeNorth-.56],[approachCenter,bridgeNorth+.36],[approachCenter,step+.58],
+      dest,[deckCenter,roomNorth+.6],[approachCenter,roomNorth+1]);
+    f.rooms.set(key,{key,level:f.level,name:'Hall of Honors '+side+' skybridge',full:'Level 3',dest,beacon:dest});
+  }
 
   slab(room,-.14,.038,carpet);
   const roomWalls=[[[roomWest,roomNorth],[roomWest,roomSouth]],[[roomWest,roomSouth],[roomEast,roomSouth]],
     [[roomEast,roomSouth],[roomEast,roomNorth]]];
   for(const [a,b] of roomWalls)addWall(f,a,b,ceilingY);
-  const front=[roomWest,roomNorth],jamb=[bridgeWest,roomNorth];
+  const glazingWest=bridges[0].deck[2],glazingEast=bridges[1].deck[0];
+  const front=[glazingWest,roomNorth],jamb=[glazingEast,roomNorth];
   addWall(f,front,jamb,.68);
   panel(front,jamb,.68,ceilingY-.33,.05,glass);
-  panel(front,[roomEast,roomNorth],ceilingY-.33,ceilingY,.14,beam);
-  for(let x=roomWest;x<=bridgeWest+.04;x+= (bridgeWest-roomWest)/5){
+  panel([roomWest,roomNorth],[roomEast,roomNorth],ceilingY-.33,ceilingY,.14,beam);
+  for(let x=glazingWest;x<=glazingEast+.04;x+=(glazingEast-glazingWest)/5){
     box3(group,.08,ceilingY-.66,.13,x,(ceilingY+.66)/2,roomNorth,beam);
   }
-  box3(group,.08,ceilingY,.14,roomEast,ceilingY/2,roomNorth,beam);
+  for(const x of [roomWest,roomEast])box3(group,.08,ceilingY,.14,x,ceilingY/2,roomNorth,beam);
   slab(room,ceilingY-.05,ceilingY,plaster);
   const board=box3(group,4.45,1.04,.05,(roomWest+roomEast)/2,1.63,roomSouth-.10,material(0xecece4));
   board.name='Upper Hall of Honors classroom whiteboard';
@@ -424,10 +444,7 @@ function addHonorsUpperLevel(f,lower,bay,bridgeMouth,landingEnd){
     box3(group,1.58,.023,.49,x,ceilingY-.068,roomNorth+2.55,lightPanelMat);
   }
 
-  const bridgeCenter=(mouthWest+bridgeEast)/2;
   f.extensions.push(...bridgeRects,room);
-  f.nodes.push([bridgeCenter,bridgeNorth-.56],[bridgeCenter,bridgeNorth+.36],
-    [bridgeCenter,bridgeStep+.58],[bridgeCenter,roomNorth+.6],[bridgeCenter,roomSouth-.65]);
   const zoneAt=f.zoneAt;
   f.zoneAt=p=>insideRect(p,room)?'Hall of Honors · upper classroom':
     bridgeRects.some(rect=>insideRect(p,rect))?'Hall of Honors · skybridge':zoneAt(p);
