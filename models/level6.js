@@ -293,7 +293,7 @@ for(const R of ROOMS){
   const paleOak=label==='6.426C'||inR([1095,290,1345,460],dx,dy)||inR([1255,140,1430,329],dx,dy);
   const kind=stair9?'stair9':label==='6.432J'?'paleVision':label==='6.402'?'oakwin':(label==='STAIR'&&(x1===1135||x1===205))?'double':label==='STAIR'?'steel':label==='ELEVATOR'?'elev':paleOak?'paleOak':suite?'suite':label==='6.498'?'yellow':(label==='6.494'||label==='6.499')?'yellowwin':opt&&opt.walk?'tan':'oak';
   const dw=label==='ELEVATOR'?1.25:kind==='double'?1.9:.98;
-  decal(dx,dy,side,dw,2.24,1.12,doorMats[kind],.014);
+  if(label!=='ELEVATOR')decal(dx,dy,side,dw,2.24,1.12,doorMats[kind],.014);
   const rt=[n[1],-n[0]];// viewer's right
   if(kind==='paleVision'){
     const pocket=new THREE.Group();
@@ -487,8 +487,7 @@ for(const mx of [598,714,830,946])box(mx-7,773,mx+7,787,0,H,M.copper);
  x.fillText(line,1872,y);
  decal(1085,787,'s',5.45,1.957,1.48,new THREE.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false}),.018);
 }
-// ---------- elevator alcove (floor plan + photo): recessed lobby with a lowered soffit, two downlights, stainless door and frame,
-// call buttons, fire sign and position indicator on the east side, the Ethics Unwrapped poster on the west side ----------
+// ---------- elevator alcove: retain the soffit and lighting; campus installs the shared Level 4 set ----------
 {const eg=std({color:EGG_HEX,roughness:.6});eg.color.convertSRGBToLinear();
  box(410,855,474,857,2.38,H,M.cream,{collide:false});            // header over the opening
  box(410,857,474,882,2.36,2.4,eg,{collide:false});                // soffit
@@ -496,24 +495,6 @@ for(const mx of [598,714,830,946])box(mx-7,773,mx+7,787,0,H,M.copper);
  for(const mx of [430,455]){const c=new THREE.Mesh(new THREE.CircleGeometry(.07,18),dl);c.rotation.x=Math.PI/2;c.position.set(X(mx),2.355,Z(868));scene.add(c)}
  {const l=new THREE.PointLight(0xffe9c8,.5,6,1.6);l.position.set(X(442),2.2,Z(870));scene.add(l)}
  {const sp=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.05,10),stdS(0xb8933c,{roughness:.4,metalness:.7}));sp.position.set(X(446),2.33,Z(866));scene.add(sp)}
- // stainless frame around the doors
- const fr=stdS(0xb7babd,{roughness:.3,metalness:.75}),z=Z(882);
- boxM(X(442)-.66,z-.05,X(442)-.58,z,0,2.3,fr,{collide:false,cam:false});boxM(X(442)+.58,z-.05,X(442)+.66,z,0,2.3,fr,{collide:false,cam:false});
- boxM(X(442)-.66,z-.05,X(442)+.66,z,2.22,2.3,fr,{collide:false,cam:false});
- // position indicator, fire sign and call button, east of the doors
- {const [c,x]=cvs(64,128);x.fillStyle='#c4c7ca';x.fillRect(0,0,64,128);x.fillStyle='#5f6366';x.beginPath();x.moveTo(20,50);x.lineTo(44,50);x.lineTo(32,70);x.fill();x.fillRect(28,90,8,8);
-  decal(462,882,'n',.08,.2,2.02,new THREE.MeshStandardMaterial({map:tex(c),roughness:.3,metalness:.6}),.012);}
- {const [c,x]=cvs(96,256);x.fillStyle='#c4c7ca';x.fillRect(0,0,96,256);x.fillStyle='#f4f1ea';x.fillRect(8,8,80,120);
-  x.fillStyle='#c0281f';x.beginPath();x.moveTo(48,24);x.quadraticCurveTo(76,60,60,96);x.quadraticCurveTo(48,108,36,96);x.quadraticCurveTo(20,60,48,24);x.fill();
-  x.fillStyle='#222';x.font='600 11px sans-serif';x.textAlign='center';x.fillText('IN CASE OF FIRE',48,116);
-  x.fillStyle='#8d9194';x.beginPath();x.arc(48,190,14,0,7);x.fill();x.fillStyle='#e9ecee';x.beginPath();x.arc(48,190,8,0,7);x.fill();
-  decal(462,882,'n',.11,.3,1.28,new THREE.MeshStandardMaterial({map:tex(c),roughness:.3,metalness:.4}),.012);}
- // Ethics Unwrapped poster, west of the doors
- {const [c,x]=cvs(192,288);x.fillStyle='#1c1b1d';x.fillRect(0,0,192,288);x.fillStyle='#b7312c';x.beginPath();x.arc(96,48,26,0,7);x.fill();
-  x.fillStyle='#f2ede4';x.font='600 22px Georgia,serif';x.textAlign='center';x.fillText('The science',96,116);x.fillText('of conscience',96,144);
-  x.fillStyle='#8d8a86';for(let i=0;i<3;i++)x.fillRect(32,168+i*10,128,4);
-  x.fillStyle='#b7312c';x.fillRect(40,214,24,40);x.fillStyle='#f2ede4';x.font='700 26px sans-serif';x.textAlign='left';x.fillText('ETHICS',72,236);x.font='500 12px sans-serif';x.fillText('UNWRAPPED',74,252);
-  decal(421,882,'n',.36,.54,1.55,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
 }
 // ---------- 6.402 door (floor plan + photo): set back in a recess beside the atrium's corner column ----------
 {// glass-fronted bulletin case on the recess's west wall
@@ -1644,6 +1625,7 @@ const NODES=[...corridorNodes,...DOORS.map(door=>door.dest)]
 const localRect=([west,north,east,south])=>[X(west),Z(north),X(east),Z(south)];
 return {
   scene,H,colliders,segs,camBlockers,point,zoneAt,ROOM_DB,NODES,ENTRANCES,
+  cbaElevatorMount:{pos:point([442,882]),rotation:Math.PI,edges:[point([410,882]),point([474,882])],height:2.36},
   atriumWallFinish:M.cream,
   floor,floorShape,ceiling,ceilingShape,
   bounds:[point([wu(165),BOUNDS[1]]),point([BOUNDS[2],BOUNDS[3]])],

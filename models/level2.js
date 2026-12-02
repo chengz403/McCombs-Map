@@ -3159,42 +3159,12 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
   awardGallery('ENDOWED SCHOLARSHIPS',39.99,11,4,plates(false));
 
   const lift=facing('Recessed CBA elevator and call station',cbaElevator.x+.073,cbaElevator.z,1);
-  const opening=1.18,leafTop=2.17,guardDepth=west-lift.position.x+.073;
-  box(lift,0,.025,opening+.151,.058,leafTop+.087,0,steel);
+  // The shared Level 4 door and hardware are installed after floor alignment.
+  const guardDepth=west-lift.position.x+.073;
   for(const side of [-1,1]){
-    box(lift,side*.297,.057,.583,.025,leafTop-.042,.024,elevatorSteel);
-    box(lift,side*.620,.082,.051,.058,leafTop+.025,0,steel);
-    box(lift,side*.662,.084,.034,.038,1.37,.035,honeyOak);
     box(lift,side*1.365,guardDepth,.086,.058,2.10,.018,black);
     for(const y of [.17,1.98])box(lift,side*1.365,guardDepth+.032,.012,.011,.015,y,steel);
   }
-  box(lift,0,.086,opening+.10,.058,.066,leafTop,steel);
-  box(lift,0,.109,opening,.129,.022,.003,steel);
-  for(let i=0;i<4;i++)box(lift,0,.078+i*.021,opening,.007,.005,.023,black);
-  box(lift,0,.041,.43,.028,.114,2.37,steel);
-  localFace(lift,.38,.080,panelTexture(244,52,ctx=>{
-    ctx.fillStyle='#66645e';ctx.fillRect(0,0,244,52);
-    ctx.font='24px Arial';ctx.textAlign='center';ctx.fillStyle='#292a27';ctx.fillText('1   2   3   4   5',122,35);
-  }),0,2.426,.057);
-  box(lift,-.874,.042,.31,.062,.76,.69,black);
-  box(lift,-.874,.083,.171,.021,.476,.915,steel);
-  for(const y of [1.038,1.109,1.18]){
-    const button=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.015,14),y===1.18?light:steel);
-    button.rotation.x=Math.PI/2;button.position.set(-.874,y,.100);lift.add(button);
-  }
-  localFace(lift,.125,.114,panelTexture(110,101,ctx=>{
-    ctx.fillStyle='#bcb1a1';ctx.fillRect(0,0,110,101);ctx.strokeStyle='#963333';ctx.lineWidth=7;
-    ctx.beginPath();ctx.moveTo(54,81);ctx.bezierCurveTo(19,61,36,38,47,28);ctx.lineTo(48,48);
-    ctx.quadraticCurveTo(71,39,60,14);ctx.bezierCurveTo(89,44,89,64,54,81);ctx.stroke();
-  }),-.874,1.315,.100);
-  box(lift,-.809,.038,.134,.037,.299,2.02,steel);
-  box(lift,.947,.038,.45,.039,.67,1.43,steel);
-  localFace(lift,.409,.626,panelTexture(180,275,ctx=>{
-    ctx.fillStyle='#b85124';ctx.fillRect(0,0,180,275);ctx.strokeStyle='#e7d6ba';ctx.lineWidth=3;
-    ctx.strokeRect(7,7,166,261);ctx.textAlign='center';ctx.fillStyle='#f7e9da';ctx.font='bold 12px Arial';
-    ctx.fillText('TEXAS McCOMBS',90,37);ctx.font='bold 23px Arial';
-    ['ADVANCING','THE WORLD,','TOGETHER.'].forEach((line,i)=>ctx.fillText(line,90,102+i*34));
-  }),.947,1.765,.060);
   box(lift,0,.63,2.54,1.27,.19,LOW-.19,cream);
   for(const x of [-.58,.59]){
     const trim=new THREE.Mesh(new THREE.CylinderGeometry(.118,.118,.021,28),steel);
@@ -3633,7 +3603,8 @@ const elevatorFace=[2.41,-2.41].map(offset=>point([
   mainElevator.x+offset*mainElevator.tx+.13*mainElevator.nx,
   mainElevator.z+offset*mainElevator.tz+.13*mainElevator.nz,
 ]));
-return {scene,H:LOW,point,colliders,segs,camBlockers:[...wallMeshes,...cameraBlockers,...solidMeshes.filter(m=>m.visible)],
+return {scene,H:LOW,point,colliders,
+  cbaElevatorMount:{pos:point([cbaElevator.x+.073,cbaElevator.z]),rotation:0,edges:[-1.27,1.27].map(d=>point([cbaElevator.x+.073,cbaElevator.z+d])),height:LOW-.19},segs,camBlockers:[...wallMeshes,...cameraBlockers,...solidMeshes.filter(m=>m.visible)],
   ceiling,ceilingFixtures,honorsHall,honorsBay,honorsEntry,honorsBayColumns:HP.columns.slice(0,2).map(p=>hall(...p)),honorsDirectory,
   honorsColumnFinish:travertine,elevatorBulletin,
   footprint,holes,bounds,mapPlan,ROOM_DB,ENTRANCES,zoneAt,crossCenter,

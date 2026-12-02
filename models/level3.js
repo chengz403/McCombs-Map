@@ -759,14 +759,7 @@ if(!sharedPlaza){const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,5
 OB(893,988,895,1018,0,H,M.wall,{mm:MMC.core});
 OB(973,988,975,1018,0,H,M.wall,{mm:MMC.core});
 OB(893,1018,975,1063,0,H,M.wall,{mm:MMC.core});
-let cbaElevator;
-function updateCbaElevator(dt,[px,pz]){
-  const e=cbaElevator,target=Math.hypot(px-e.fx,pz-e.fz-.6)<2.8?1:0;
-  e.open+=(target-e.open)*Math.min(1,dt*(target?2.2:1.6));
-  const offset=e.open*e.hw*.98;
-  e.leaves[0].position.x=e.fx-e.hw/2-offset;
-  e.leaves[1].position.x=e.fx+e.hw/2+offset;
-}
+// CBA elevator hardware uses the shared Level 4 set.
 
 // ---------- lights ----------
 scene.add(new THREE.HemisphereLight(0xfffaf0,0x6b4a3c,.62));
@@ -1058,30 +1051,12 @@ const staff=avatar({shirt:0x2f3a4a,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111
   x.fillStyle='#111';x.fillRect(0,420,256,92);x.fillStyle='#fff';x.font='700 54px Rubik,sans-serif';x.fillText('PEPSI',40,488);
   OD(972,1114,'s',.8,1.7,.95,new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false}),.02);}
  OD(985,1100,'w',.3,.3,1.55,new THREE.MeshBasicMaterial({map:plaqueTex('Vending','3.308')}),.02);
- // elevator alcove: recessed, steel doors, call panel, "3", orange poster, downlights
- // CBA elevator: recessed opening, sliding steel doors and a lit cab, same as the GSB pair
- {const cx=1055,ow=11.5,frameM=std({color:0x8e9296,roughness:.28,metalness:.75}),leafM=std({map:steel,roughness:.3,metalness:.6});
+ // Preserve the recessed opening; campus installs the shared Level 4 door and controls.
+ {const cx=1055,ow=11.5;
   OB(1040,1116,cx-ow/2,1118,0,H,M.wall);OB(cx+ow/2,1116,1070,1118,0,H,M.wall);OB(cx-ow/2,1116,cx+ow/2,1118,2.2,H,M.wall,{collide:false});
   addCollider(X(OX(cx-ow/2)),Z(OY(1116)),X(OX(cx+ow/2)),Z(OY(1118)));
   mmRects.push([1040,1088,1070,1116,'#4a433d']);
-  const [fx,fz]=W_(cx,1118),hw=(OX(cx+ow/2)-OX(cx-ow/2))*S/2;
-  for(const sd of [-1,1]){const j=new THREE.Mesh(new THREE.BoxGeometry(.07,2.22,.1),frameM);j.position.set(fx+sd*(hw+.035),1.11,fz+.02);scene.add(j)}
-  const hd=new THREE.Mesh(new THREE.BoxGeometry(hw*2+.14,.07,.1),frameM);hd.position.set(fx,2.235,fz+.02);scene.add(hd);
-  const sill=new THREE.Mesh(new THREE.BoxGeometry(hw*2,.02,.24),frameM);sill.position.set(fx,.01,fz-.08);scene.add(sill);
-  const leaves=[-1,1].map(sd=>{const lf=new THREE.Mesh(new THREE.BoxGeometry(hw,2.18,.045),leafM);lf.position.set(fx+sd*hw/2,1.09,fz-.1);lf.userData.dyn=true;scene.add(lf);return lf});
-  const cabSteel=std({map:steel,roughness:.3,metalness:.55});
-  const [ax0,az0]=W_(1040,1088),[ax1,az1]=W_(1070,1116),cw=ax1-ax0,cd=az1-az0,ccx=(ax0+ax1)/2,ccz=(az0+az1)/2;
-  const back=new THREE.Mesh(new THREE.PlaneGeometry(cw,2.45),cabSteel);back.position.set(ccx,1.225,az0+.01);scene.add(back);
-  for(const sd of [-1,1]){const sw=new THREE.Mesh(new THREE.PlaneGeometry(cd,2.45),cabSteel);sw.position.set(ccx+sd*(cw/2-.01),1.225,ccz);sw.rotation.y=-sd*Math.PI/2;scene.add(sw)}
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(cw,cd),std({color:0x2a2826,roughness:.7}));fl.rotation.x=-Math.PI/2;fl.position.set(ccx,.012,ccz);scene.add(fl);
-  const cl=new THREE.Mesh(new THREE.PlaneGeometry(cw,cd),new THREE.MeshBasicMaterial({color:0xfff4dc}));cl.rotation.x=Math.PI/2;cl.position.set(ccx,2.45,ccz);scene.add(cl);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(cw-.3,.05,.05),frameM);rail.position.set(ccx,.95,az0+.08);scene.add(rail);
-  cbaElevator={leaves,fx,fz,hw,open:0};
-  const [ic,ix]=cvs(256,96);ix.fillStyle='#0c0c0c';ix.fillRect(0,0,256,96);ix.fillStyle='#ff8a2a';ix.font='700 58px Rubik,sans-serif';ix.textAlign='center';ix.textBaseline='middle';ix.fillText('▲ 3',128,52);
-  OD(cx,1118,'s',.46,.17,2.45,new THREE.MeshBasicMaterial({map:tex(ic),toneMapped:false}),.02);}
- OD(1043,1118,'s',.12,.4,1.25,std({color:0xb9bcbf,roughness:.3,metalness:.6}),.02);
- {const [c,x]=cvs(256,320);x.fillStyle='#e8571f';x.fillRect(0,0,256,320);x.fillStyle='#fff';x.font=`700 46px ${SIGNF}`;x.textAlign='center';['ADVANCING','THE WORLD,','TOGETHER.'].forEach((l,i)=>x.fillText(l,128,120+i*50));
-  OD(1069,1118,'s',.55,.7,1.6,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
+ }
  OD(1082,1141,'s',.14,.14,1.6,new THREE.MeshBasicMaterial({map:plaqueTex('3')}),.02);
  for(const ox of [1045,1068]){const [x_,z_]=W_(ox,1130),d=new THREE.Mesh(new THREE.CircleGeometry(.09,16),M.light);d.rotation.x=Math.PI/2;d.position.set(x_,2.55,z_);scene.add(d)}
  for(const [ox,col] of [[1095,0xc2c6c4],[1101,0x1f4fa0]]){const [bx,bz]=W_(ox,1146),b=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.8,18),std({color:col,roughness:.5}));b.position.set(bx,.4,bz);scene.add(b);addCollider(bx-.25,bz-.25,bx+.25,bz+.25)}
@@ -1183,10 +1158,11 @@ const ENTRANCES=[
   {id:'cba',name:'CBA south corridor · from the CBA side',pos:[1000,1162],look:[868,1162]},
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
 ];
-return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
+return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),
+  cbaElevatorMount:{pos:W_(1055,1118),rotation:0,edges:[W_(1040,1118),W_(1070,1118)],height:2.2},zoneAt,ROOM_DB,
   mapPlan:level3Plan(p=>W_(...p)),
   NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,courtFurniture,
-  animate(dt, time, position){updateLobby(dt);updateCbaElevator(dt,position);},
+  animate(dt, time, position){updateLobby(dt);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
   footprint:sharedPlaza?[floorOutline.map(([x,z])=>[X(x),Z(z)])]:undefined,
   banks:{gsb:W_(934.25,988),cba:W_(1055,1118)},

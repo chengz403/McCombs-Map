@@ -2149,7 +2149,7 @@ const WNC=wall([530,1193],[1280,1193],[800,1212]),WSC=wall([560,1230],[1122,1230
     const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.013,16),M.light);
     lamp.position.set(X(mx),soffit-.007,Z((front+back)/2));scene.add(lamp);
   }
-  const door=grp();door.name='CBA recessed elevator';
+  const door=grp();door.name='CBA recessed elevator';door.userData.dyn=true;
   B(door,1.20,2.19,.062,0,1.095,.031,M.brushed);
   const [c,x]=cvs(256,400),steelShade=x.createLinearGradient(0,0,0,400);
   steelShade.addColorStop(0,'#969791');steelShade.addColorStop(.35,'#bcbcb6');steelShade.addColorStop(.6,'#92938e');steelShade.addColorStop(1,'#5f605c');
@@ -2168,12 +2168,6 @@ const WNC=wall([530,1193],[1280,1193],[800,1212]),WSC=wall([560,1230],[1122,1230
   B(call,.029,.045,.007,0,.103,.029,M.red);call.position.set(-.79,1.17,.01);door.add(call);
   B(door,.093,.254,.027,-.79,2.0,.024,M.brushed);
   const indicator=signObj(plaqueTex('↓','',80,90),.041,.048);indicator.position.set(-.79,1.967,.040);door.add(indicator);
-  const [pc,px]=cvs(250,315);px.fillStyle='#b8654b';px.fillRect(0,0,250,315);
-  px.fillStyle='#f1ece2';px.fillRect(6,6,238,303);px.textAlign='center';px.fillStyle='#302e2a';
-  px.font=`600 13px ${SIGNF}`;px.fillText('WE ARE TEXAS McCOMBS',125,50);
-  px.fillStyle='#ae4b30';fitText(px,'FOR THE CURIOUS.',210,30,700,SIGNF);
-  px.fillText('A LABORATORY',125,142);px.fillText('FOR THE CURIOUS.',125,177);
-  const poster=signObj(tex(pc),.48,.61);poster.position.set(.94,1.65,.026);door.add(poster);
   alcove.put(door,.5);
  }
 

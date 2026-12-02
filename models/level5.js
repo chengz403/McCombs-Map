@@ -404,12 +404,8 @@ function blackVm(){const [c,x]=cvs(200,340);x.fillStyle='#0f0f10';x.fillRect(0,0
  box(821,950,832,964,0,1.9,redM);box(821,964,832,978,0,1.9,redM);box(853,957,863,972,0,1.9,blkM);   // machines face each other across a narrow aisle (about 1.5 m)
  decal(832,957,'e',.95,1.7,.98,coke(),.012);decal(832,971,'e',.95,1.7,.98,coke(),.012);decal(853,964.5,'w',.95,1.7,.98,blackVm(),.012);
  const vl=new THREE.PointLight(0xcfe8ff,.7,6,1.5);vl.position.set(X(841),1.8,Z(965));scene.add(vl)}
-// CBA elevator in a small recess ("5" plates, poster, black corner guards)
-faceOf('s',935,975,973,0,(x,u)=>{
-  const w=1.1/S*K,l=u(953-.55/S);x.fillStyle='#2a2a2a';x.fillRect(l-8,60,w+16,232);
-  const g=x.createLinearGradient(l,0,l+w,0);g.addColorStop(0,'#7e8283');g.addColorStop(.5,'#b7bbbc');g.addColorStop(1,'#858a8b');x.fillStyle=g;x.fillRect(l,66,w,224);x.fillStyle='#4a4d4e';x.fillRect(l+w/2-1,66,2,224);
-  x.fillStyle='#111';x.fillRect(l+w+14,140,22,22);x.fillRect(l+w+14,168,22,22);x.fillStyle='#fff';x.font=`700 16px ${SIGNF}`;x.fillText('5',l+w+21,156);x.fillText('5',l+w+21,184);
-  const px=u(967)-6;x.fillStyle='#fbf8f2';x.fillRect(px,70,56,82);x.strokeStyle='#e8702a';x.lineWidth=3;x.strokeRect(px,70,56,82);x.fillStyle='#e8702a';x.font=`700 11px ${SIGNF}`;x.fillText('A LAUNCH PAD',px+4,108);x.fillText('FOR BOLD IDEAS.',px+4,120)});
+// Plain recess backing for the shared Level 4 elevator set; keep the corner guards.
+faceOf('s',935,975,973,0,()=>{});
 box(934,991.4,935.2,994,0,1.5,M.black);box(974.8,991.4,976,994,0,1.5,M.black);
 // north side of the corridor: atrium glass (empty atrium behind it on level 5) and the 5.304 wall with lockers
 // Transparent atrium glazing is built in the new wing below.
@@ -3930,7 +3926,8 @@ function alignArchitecture(toWorld){
  return (object,p)=>(maps.get(object)??toWorld)(p);
 }
 
-return {scene,H,colliders,segs:[],camBlockers,point,zoneAt,ROOM_DB,NODES,ENTRANCES,alignArchitecture,
+return {scene,H,colliders,segs:[],camBlockers,point,
+  cbaElevatorMount:{pos:point([955,973]),rotation:0,edges:[point([935,973]),point([975,973])],height:H},zoneAt,ROOM_DB,NODES,ENTRANCES,alignArchitecture,
   atriumWallFinish:westCream,elevatorFace:[point([752,822]),point([875,822])],
   mapPlan:level5Plan(point,{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
     gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Halls,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),

@@ -28,6 +28,20 @@ const levels=new Map([
   [2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],
   [5,registerLevel(fifth,5,middle)],[6,registerLevel(sixth,6,middle)],
 ]);
+// Clone the actual Level 4 assembly after alignment so every floor keeps its dimensions.
+const cbaElevatorTemplate=middle.scene.getObjectByName('CBA recessed elevator');
+for(const f of levels.values()){
+  const mount=f.model.cbaElevatorMount;
+  if(!mount)continue;
+  const set=cbaElevatorTemplate.clone(true),pos=f.toWorld(mount.pos);
+  const outward=f.toWorld([mount.pos[0]+Math.sin(mount.rotation),mount.pos[1]+Math.cos(mount.rotation)]);
+  set.position.set(pos[0],0,pos[1]);
+  set.rotation.set(0,Math.atan2(outward[0]-pos[0],outward[1]-pos[1]),0);
+  set.name='CBA recessed elevator';set.userData.dyn=true;
+  const edges=mount.edges.map(f.toWorld);
+  set.userData.fit={width:meters(...edges),height:mount.height};
+  f.root.add(set);
+}
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
 // Level 2's plaza ceiling already ends at the bulkhead. The upper opening extends inward over that soffit.
@@ -516,6 +530,52 @@ $('spawn').addEventListener('submit',e=>{
   canvas.focus();
 });
 
+// Each bank serves its own registered landings and supported floors.
+const elevatorPanel=$('elevator'),elevatorMenu=$('elevator-floor');
+const elevatorBanks=[
+  {id:'gsb',landings:new Map(Array.from(levels.values()).filter(f=>f.level>=2&&f.level<=5).map(f=>{
+    const pos=f.rooms.get(f.level===2?'gsb-elevators':'elevator').dest;
+    return [f.level,{level:f.level,pos,look:[pos[0],pos[1]+1]}];
+  }))},
+  {id:'cba',landings:new Map(Array.from(levels.values()).map(f=>{
+    const set=f.root.getObjectByName('CBA recessed elevator');
+    const normal=[Math.sin(set.rotation.y),Math.cos(set.rotation.y)];
+    const look=[set.position.x,set.position.z];
+    const pos=[look[0]+normal[0]*.95,look[1]+normal[1]*.95];
+    return [f.level,{level:f.level,pos,look}];
+  }))},
+];
+let activeElevatorBank=null;
+function nearbyElevatorBank(){
+  if(player.ride)return null;
+  const position=[player.x,player.z],floor=levels.get(player.level);
+  return elevatorBanks.find(bank=>{
+    const landing=bank.landings.get(player.level);
+    return landing && meters(position,landing.pos)<=2.8 && floor.los(position,landing.pos);
+  })||null;
+}
+function updateElevatorPanel(){
+  const bank=nearbyElevatorBank();
+  elevatorPanel.hidden=!bank;
+  if(bank!==activeElevatorBank){
+    activeElevatorBank=bank;
+    elevatorMenu.value='';
+    for(const option of elevatorMenu.options){
+      if(!option.value)continue;
+      option.hidden=option.disabled=!bank?.landings.has(Number(option.value));
+    }
+  }
+}
+elevatorPanel.addEventListener('submit',e=>{
+  e.preventDefault();
+  const bank=nearbyElevatorBank();
+  const landing=bank?.landings.get(Number(elevatorMenu.value));
+  if(landing && bank===activeElevatorBank)place(landing);
+  elevatorMenu.value='';
+  updateElevatorPanel();
+  canvas.focus();
+});
+
 const directoryLoads=[];
 for(const f of levels.values()){
   f.mapPlan=campusMap(f,middle);
@@ -606,7 +666,7 @@ function step(dt){
 }
 function tick(){
   const dt=Math.min(clock.getDelta(),.043),time=clock.elapsedTime;
-  step(dt);updateLights(time);
+  step(dt);updateLights(time);updateElevatorPanel();
   for(const flight of flights)flight.animate(time);
   for(const animate of mainElevators)animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
