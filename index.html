@@ -997,6 +997,7 @@ const plan = ([x, z]) => [(x - 11.7) / P + 79.2, (z - 24.7) / P + 589.7];
 const LOW = 3.12, HIGH = 4.45;                 // ceiling heights: aisle and passages, Hall of Honors
 const LB = {SZ:64.55, WX:-11.72, SX:.73, NZ:60.16, EAVE:4.4, EDGE:64.7};
 const deanFront = {start:56.22,end:63.21};
+const careerFront = {start:8.83,end:15.16,z:59.99,opening:[11.42,13.20]};
 const TALL = 8.4;                              // the double-height bay over the Hall of Honors entrance (coffered ceiling)
 const TALLZONE = {x1:730, x2:950, y1:217.8, y2:545.3};   // in Hall-plan units: the vestibule and the bay in front of it
 // GSB plan: north is to the right, 0.0959 m per unit (its door leaves are 9.5 units = 36 in). Rotated so plan x runs
@@ -1298,6 +1299,12 @@ for (const [a,b] of edges) {
       if(t>0&&t<1)breaks.push(t);
     }
   }
+  if(Math.abs(a[1]-careerFront.z)<.31&&Math.abs(b[1]-careerFront.z)<.31&&Math.abs(dx)>.01){
+    for(const x of [careerFront.start,careerFront.end]){
+      const t=(x-a[0])/dx;
+      if(t>0&&t<1)breaks.push(t);
+    }
+  }
   for (const [c,d] of edges) {
     const ex=d[0]-c[0], ez=d[1]-c[1], cx=c[0]-a[0], cz=c[1]-a[1];
     const denom=cross(dx,dz,ex,ez);
@@ -1330,10 +1337,11 @@ for (const [a,b] of edges) {
     // The plaza curtain wall and Dean's Office have their own framed panels. Keep the traced collision boundary.
     const deanSide=x<LB.WX+.48&&z>=deanFront.start&&z<LB.SZ-.17;
     const stoneSide=Math.abs(x-LB.SX)<.07&&z>LB.NZ&&z<LB.SZ;
+    const careerSide=x>careerFront.start&&x<careerFront.end&&Math.abs(z-careerFront.z)<.31&&Math.abs(dx)>4*Math.abs(dz);
     const side = onFloor([x+nx,z+nz]) ? 1 : -1;
     const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) + .03;   // run slightly past the ceiling so no sky shows at the joint
     if(x>41.92&&z>55.9&&z<60.0)continue; // The exterior landing has open sides.
-    wallBetween(p,q,honorsGlazing||plazaGlass||deanSide||stoneSide?null:paint,topOfWall);
+    wallBetween(p,q,honorsGlazing||plazaGlass||deanSide||stoneSide||careerSide?null:paint,topOfWall);
   }
 }
 
@@ -2561,6 +2569,22 @@ function letters(lines, widthM, heightM, {color='#a98040', shadow='rgba(40,25,10
   return new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false, side:THREE.DoubleSide});
 }
 const plane = (w,h,material,x,y,z,ry=0) => { const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material); m.position.set(x,y,z); m.rotation.y=ry; root.add(m); return m; };
+const exitFace=new THREE.MeshBasicMaterial({toneMapped:false,map:finishTexture(320,144,ctx=>{
+  ctx.fillStyle='#490e0b';ctx.fillRect(0,0,320,144);
+  ctx.strokeStyle='#8f2620';ctx.lineWidth=5;ctx.strokeRect(3,3,314,138);
+  ctx.fillStyle='#ff3628';ctx.font='800 108px "Barlow Condensed", sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',160,77,274);
+})});
+function ceilingExit(name,x,z,angle){
+  const g=new THREE.Group();g.name=name;g.position.set(x,LOW,z);g.rotation.y=angle;root.add(g);
+  box(g,0,0,.29,.14,.035,-.028,frame);
+  box(g,0,0,.06,.055,.066,-.082,frame);
+  box(g,0,0,.39,.075,.175,-.25,lmat(0xe0dbcd,.5));
+  for(const side of [-1,1]){
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.356,.145),exitFace);
+    face.position.set(0,-.1625,side*.040);face.rotation.y=side<0?Math.PI:0;g.add(face);
+  }
+}
 // A wall profile in the (z,y) plane: a flat sheet standing at x with its face looking toward +x (facing=1) or -x (facing=-1).
 function profile(x, facing, points, material) {
   const shape=new THREE.Shape(points.map(([z,y])=>new THREE.Vector2(z,y)));
@@ -2608,7 +2632,7 @@ function planter(x,z,s,leaves) {
   glazing(WX,SX,DOOR+.62,EAVE,gz);
   box(root,(WX+SX)/2,gz,SX-WX,.12,.58,DOOR+.04,dark);                                      // continuous fascia at the head-beam height
   for (let x=WX+.35;x<=SX;x+=1.0376) mullion(x,DOOR+.62,EAVE);                              // clerestory mullions, one per roof rafter
-  box(root,(WX+SX)/2,gz,SX-WX,.12,.1,EAVE-.1,dark);                                       // eave beam
+  box(root,(WX+SX)/2,(gz+LB.EDGE)/2,SX-WX+.08,LB.EDGE-gz+.13,.13,EAVE-.09,dark);
   // Stop the orbit camera at the facade, including its transparent door panes.
   const facadeCamera=plane(SX-WX,EAVE,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,visible:false}),
     (WX+SX)/2,EAVE/2,gz);
@@ -2674,6 +2698,10 @@ function planter(x,z,s,leaves) {
   for (let x=WX+.35;x<=SX+.01;x+=1.0376) { const m=rafter.clone(); m.position.set(x,yc,zc); m.rotation.x=tilt; root.add(m);plazaRoofParts.push(m); }
   for (const t of [0,.25,.5,.75,1]) { const m=new THREE.Mesh(new THREE.BoxGeometry(SX-WX,.13,.09),mDark);
     m.position.set((WX+SX)/2,EAVE+(RIDGE-EAVE)*t,EDGE-(EDGE-NZ)*t); m.rotation.x=tilt; root.add(m);plazaRoofParts.push(m); }
+  for(const x of [WX,SX]){
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.15,.19,len+.04),mDark);
+    edge.position.set(x,yc,zc);edge.rotation.x=tilt;root.add(edge);plazaRoofParts.push(edge);
+  }
   // Close the edge under the Level 3 balcony and leave the opening above its floor clear.
   const slabTop=STORY,bulkheadDepth=.14;
   box(root,(WX+SX)/2,NZ-bulkheadDepth/2,SX-WX,bulkheadDepth,slabTop-LOW+.04,LOW-.04,mBlueMetal);
@@ -2911,10 +2939,7 @@ function planter(x,z,s,leaves) {
       x.fillText('Career Management',w-56,hh*.2); x.fillText('→',w-14,hh*.2); x.fillText('BBA Program',w-56,hh*.5); x.fillText('Canfield Business Honors',w-56,hh*.8); });
     for (const rx of [hx0+.3,hx0+1.5,hx0+3.3]) box(root,rx,hz0,.025,.025,top-y0-h+.02,y0+h-.01,lmat(0x3a3a3a,.5));
   }
-  // red EXIT sign hanging at the atrium bulkhead (photos 4, 5)
-  { const ex=letters([['EXIT',90]],.5,.2,{color:'#ffffff',shadow:'rgba(0,0,0,0)',weight:'700'});
-    box(root,-9.4,60.55,.52,.1,.26,2.8,lmat(0xe9e9e6,.5)); box(root,-9.4,60.608,.5,.012,.24,2.81,lmat(0xd11f1f,.4));
-    plane(.5,.2,ex,-9.4,2.93,60.62,0); box(root,-9.4,60.55,.03,.03,.3,3.04,lmat(0x555555,.5)); }
+  ceilingExit('GSB plaza ceiling-mounted exit sign',-9.4,59.86,0);
   // ceiling-mounted speaker-strobe with its red lens, and a smoke detector (photo 4, upper left)
   { const hornBox=box(root,-10.2,57.0,.4,.22,.22,2.88,lmat(0xe9e9e6,.5)); void hornBox;
     box(root,-10.2,57.0,.18,.012,.12,2.93,new THREE.MeshBasicMaterial({color:0xd8423a}));
@@ -2954,50 +2979,56 @@ function planter(x,z,s,leaves) {
   paintAd(0);
   extraTVHooks.push(time=>{ const w=Math.floor(time/9)%2; if (w!==adTex.userData.w) { adTex.userData.w=w; paintAd(w); } });
   plane(.8,.45,new THREE.MeshBasicMaterial({map:adTex,toneMapped:false}),-3.5,2.43,zf+.103,0);
-  // directory TV: dark screen with the second-floor plan in orange and white, six small plan icons and the caption
-  const dirTex=finishTexture(1024,512,(ctx,random)=>{
-    ctx.fillStyle='#0b0c0e'; ctx.fillRect(0,0,1024,512);
-    ctx.fillStyle='#f2f2f2'; ctx.font='500 24px serif'; ctx.fillText('The University of Texas at Austin',64,52); ctx.font='600 36px serif'; ctx.fillText('McCombs School of Business',64,92);
-    ctx.fillStyle='#e8863a';
-    const draw=(rings,tf,col,scale,ox,oy)=>{ ctx.fillStyle=col; for (const ring of rings) { ctx.beginPath(); ring.forEach(([a,b],i)=>{ const [wx,wz]=tf(a,b); const px=ox+(wz-6)*scale, py=oy+(46-wx)*scale; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.closePath(); ctx.fill(); } };
-    draw(GSB_ROOMS,gsb,'#e8863a',3.3,70,112); draw(CBA_ROOMS,cba,'#e8863a',3.3,70,112);
-    ctx.fillStyle='#5a9bd4'; ctx.fillRect(86,260,70,60);                                  // a few classrooms in blue
-    for (let i=0;i<6;i++) { const cx=620+(i%2)*200, cy=150+Math.floor(i/2)*110;
-      ctx.fillStyle='#f2efe6'; ctx.fillRect(cx,cy,70,80); ctx.fillStyle=i%2?'#e8863a':'#4b86c4'; ctx.fillRect(cx+16,cy+14,48,58); }
-    ctx.fillStyle='#d9d9d9'; ctx.font='500 17px sans-serif'; ctx.fillText('CBA/GSB FLOOR PLAN · SECOND FLOOR',70,490);
+  // The black directory uses the photographed campus plans, including the large Level 2 plan.
+  const directory=finishTexture(1280,640,ctx=>{
+    ctx.fillStyle='#151922';ctx.fillRect(0,0,1280,640);
+    ctx.fillStyle='#e8e4dc';ctx.font='27px Georgia';ctx.fillText('The University of Texas at Austin',57,54);
+    ctx.font='600 40px Georgia';ctx.fillText('McCombs School of Business',57,101);
+    ctx.fillStyle='#b76b38';ctx.fillRect(57,120,1165,3);
+    ctx.font='600 18px sans-serif';ctx.fillStyle='#efe8dc';
+    ctx.fillText('CBA / GSB FLOOR PLAN  ·  SECOND FLOOR',57,607);
   });
-  box(root,-3.5,zf+.075,1.9,.07,.98,.98,black);
-  plane(1.78,.9,new THREE.MeshBasicMaterial({map:dirTex,toneMapped:false}),-3.5,1.44,zf+.112,0);
-  // wood bench with two dark stone blocks, a cup on it
-  box(root,-3.5,zf+.35,1.8,.44,.07,.44,honey); for (const x of [-4.05,-2.95]) box(root,x,zf+.33,.4,.34,.44,0,lmat(0x3a3c3e,.8));
-  { const cup=new THREE.Mesh(new THREE.CylinderGeometry(.04,.035,.13,12),white); cup.position.set(-4.05,.57,zf+.3); root.add(cup);
-    const bag=box(root,-3.75,zf+.3,.34,.12,.3,.51,lmat(0xd9d6cf,.7)); bag.rotation.y=.1;
-    const hit=box(root,-3.5,zf+.4,1.9,.55,.5,0,steel); hit.visible=false; solidMeshes.push(hit); }
-  // brown wall with a pair of doors, card reader, pilaster
-  faceBox(-2.5,-.3,3.05,0,brownWall,.05);
-  for (const [x0,x1] of [[-2.15,-1.22],[-1.2,-.27]]) { box(root,(x0+x1)/2,zf+.06,x1-x0,.04,2.15,0,lmat(0x3a2217,.55));
-    box(root,(x0+x1)/2,zf+.085,.14,.02,.3,1.0,lmat(0xa8abae,.4)); }
-  box(root,-1.44,zf+.07,.03,.05,2.17,0,steel);
-  box(root,-2.4,zf+.07,.08,.05,2.2,0,steel); box(root,-.48,zf+.07,.08,.05,2.2,0,steel); box(root,-1.44,zf+.07,1.98,.05,.08,2.15,steel);
-  box(root,-.28,zf+.05,.1,.03,.16,1.1,black); box(root,-.28,zf+.07,.05,.02,.07,1.1,lmat(0xcfd2d4,.4));
-  faceBox(-.3,.3,3.05,0,pilaster,.12);                                  // light-brown pilaster
-  faceBox(.95,1.2,3.05,0,lmat(0x2a1a12,.6),.12);                         // dark pilaster between the two alcoves
-  faceBox(.3,.95,3.05,0,lmat(0x2a1a12,.6),.0);                           // water-fountain alcove: the wall stays back
-  faceBox(1.2,1.5,3.05,0,lmat(0x2a1a12,.6),.0);
-  // A-frame sign stand with a colourful poster in front of the doors
-  { const post=lmat(0x151618,.4); for (const dx of [-.28,.28]) box(root,-1.45+dx,57.0,.025,.025,1.2,0,post);
-    box(root,-1.45,57.0,.6,.025,.025,.1,post);
-    const poster=finishTexture(256,360,(ctx)=>{ ctx.fillStyle='#161617'; ctx.fillRect(0,0,256,360); ctx.fillStyle='#f4d227'; ctx.fillRect(0,230,256,130);
-      ctx.fillStyle='#3a62c8'; ctx.beginPath(); ctx.ellipse(128,226,80,34,0,0,Math.PI); ctx.fill();
-      ctx.fillStyle='#d8362a'; for (let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(80+i*24,196-(i%2)*14,22,0,Math.PI*2); ctx.fill(); }
-      ctx.fillStyle='#f2f2f2'; ctx.font='600 15px sans-serif'; ctx.textAlign='center'; ctx.fillText('Meet the Network',128,60); ctx.fillText('and Explore',128,84); });
-    plane(.55,.72,new THREE.MeshBasicMaterial({map:poster,toneMapped:false}),-1.45,.98,57.012,0); box(root,-1.45,57.0,.58,.04,.75,.6,lmat(0x151618,.5)).renderOrder=-1;
-    const hit=box(root,-1.45,57.0,.6,.2,1.2,0,post); hit.visible=false; solidMeshes.push(hit); }
-  // bottle-filling fountain, trash and recycling bins, a bench on the wall past the doors
-  box(root,.55,zf+.12,.62,.24,.32,.95,lmat(0xb9bcbe,.35)); box(root,.55,zf+.06,.5,.04,.3,.72,lmat(0xb9bcbe,.35));
-  { const g=new THREE.Mesh(new THREE.CylinderGeometry(.2,.19,.82,22),lmat(0x74777a,.45)); g.position.set(.95,.41,zf+.3); root.add(g);
-    const r=box(root,1.28,zf+.32,.4,.36,.92,0,lmat(0x2c4f9a,.55)); const hit=box(root,1.1,zf+.32,.9,.45,.9,0,steel); hit.visible=false; solidMeshes.push(hit); }
-  box(root,.35,zf+.3,.9,.34,.06,.42,honey); for (const x of [.1,.6]) box(root,x,zf+.3,.06,.28,.4,0,steel);
+  const drawPlan=(level,x,y,w,h)=>{
+    const image=new Image();
+    image.onload=()=>{
+      const ctx=directory.image.getContext('2d'),scale=Math.min(w/image.naturalWidth,h/image.naturalHeight);
+      const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+      ctx.drawImage(image,x+(w-width)/2,y+(h-height)/2,width,height);
+      directory.needsUpdate=true;
+    };
+    image.src=CAMPUS_ASSETS['minimap'+level];
+  };
+  drawPlan(2,56,143,660,426);
+  for(const [i,level] of [2,3,4,5].entries()){
+    const x=760+(i%2)*231,y=150+Math.floor(i/2)*219;
+    drawPlan(level,x,y,192,164);
+    const ctx=directory.image.getContext('2d');
+    ctx.font='600 16px sans-serif';ctx.fillStyle='#d1d3d1';ctx.fillText('LEVEL '+level,x+45,y+185);
+  }
+  const display=box(root,-3.5,zf+.083,1.90,.08,.99,.98,black);
+  display.name='GSB lobby floor directory housing';
+  plane(1.79,.895,new THREE.MeshBasicMaterial({map:directory,toneMapped:false}),-3.5,1.475,zf+.127);
+  box(root,-3.5,zf+.29,1.87,.45,.102,.37,restroomDesign.hallwayFixtures.oak);
+  for(const x of [-4.07,-2.93])box(root,x,zf+.26,.31,.33,.37,0,lmat(0x323334,.72));
+  const benchHit=box(root,-3.5,zf+.29,1.88,.46,.48,0,steel);
+  benchHit.visible=false;solidMeshes.push(benchHit);
+  // Flush brown service doors with a shared head rail, centre pulls and wall-mounted controls.
+  faceBox(-2.53,-.29,LOW,0,brownWall,.064);
+  const serviceDoor=new THREE.MeshStandardMaterial({map:doorWood.map,color:0x78543f,roughness:.66});
+  for(const x of [-1.935,-.945]){
+    box(root,x,zf+.070,.974,.037,2.19,.022,serviceDoor);
+    const pullSide=x<-1.5?1:-1;
+    box(root,x+pullSide*.393,zf+.093,.043,.017,.15,.94,steel);
+    box(root,x+pullSide*.386,zf+.116,.028,.035,.10,.965,restroomDesign.hallwayFixtures.metal);
+  }
+  for(const x of [-2.45,-.42])box(root,x,zf+.083,.047,.065,2.24,0,steel);
+  box(root,-1.435,zf+.08,2.08,.066,.056,2.213,steel);
+  box(root,-1.44,zf+.073,.012,.029,2.18,.023,steel);
+  box(root,-.31,zf+.097,.072,.023,.129,1.20,black);
+  box(root,-.31,zf+.111,.025,.008,.020,1.286,new THREE.MeshBasicMaterial({color:0x8eaa71}));
+  faceBox(-.29,.24,LOW,0,pilaster,.12);
+  faceBox(.24,1.54,LOW,0,brownWall,.08);
+  for(const y of [1.13,2.35])box(root,.9,zf+.084,1.28,.009,.008,y,steel);
   // GSB elevators (recoloured dark bronze below), orange banner and bins beside them
   // dark bronze surround of the GSB elevators: flanks beside the two doors (photo 4), orange banner on the right flank
   { const bronze=lmat(0x15110e,.45), xk=-4.915;
@@ -3274,10 +3305,11 @@ function planter(x,z,s,leaves) {
 
 // East hallway: grey polished floor, framed gallery, benches and four glass exit leaves.
 const eastExit={x:41.91652,z:57.92514,leaves:[],open:0};
+const careerDoors=[];
+let careerDoorsOpen=0;
 {
-  const metal=lmat(0x282b29,.38), cream=lmat(0xd1cdb9,.8), wood=lmat(0x8b5d2c,.6), seat=lmat(0x333b38,.65);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(40.35,4.32),lobbyFlooring);floor.rotation.x=-Math.PI/2;floor.position.set(21.675,.009,58.0);
-  floor.geometry.attributes.uv.array.forEach((v,i,uv)=>uv[i]=v*(i%2?4.32:40.35));root.add(floor);
+  const metal=lmat(0x282b29,.38), cream=lmat(0xd1cdb9,.8);
+  surface(rectangle(1.50,55.84,41.85,60.16),.009,flooring,root);
   const {x,z}=eastExit,span=3.743,leafWidth=span/4,height=2.30;
   const glass=new THREE.MeshStandardMaterial({color:0xc0d9db,transparent:true,opacity:.19,roughness:.18,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
   for(const v of [-span/2,0,span/2])solidMeshes.push(box(root,x,z+v,.13,.065,height+.08,0,metal));
@@ -3313,25 +3345,189 @@ const eastExit={x:41.91652,z:57.92514,leaves:[],open:0};
   plane(3.18,.52,new THREE.MeshBasicMaterial({map:guideTexture,side:THREE.DoubleSide}),4.34,2.70,58.0,-Math.PI/2);
   for(const zz of [56.75,59.25])box(root,4.4,zz,.018,.018,.15,2.98,metal);
   sign('Career Management · Corporate Relations',20.4,58,-Math.PI/2,1.95,.26,2.72);
-  // Gallery occupies the left side when walking toward the exit.
-  const gallery=finishTexture(2048,480,(ctx,random)=>{
-    ctx.fillStyle='#d0c8ad';ctx.fillRect(0,0,2048,480);
-    for(let row=0;row<3;row++)for(let col=0;col<24;col++){
-      const xx=9+col*85,yy=9+row*157;ctx.fillStyle='#62462d';ctx.fillRect(xx,yy,77,146);ctx.fillStyle=['#dbd1b4','#cec5a7','#b9b6a4'][col%3];ctx.fillRect(xx+5,yy+5,67,136);
-      ctx.fillStyle='#777a6b';ctx.beginPath();ctx.arc(xx+39,yy+34,14,0,Math.PI*2);ctx.fill();ctx.fillRect(xx+24,yy+47,30,19);
-      ctx.fillStyle='#80765d';for(let k=0;k<6;k++)ctx.fillRect(xx+12,yy+83+k*7,48-(k%2)*8,2);
-    }
-  });
-  box(root,23.0,55.99,24.5,.055,1.63,.83,wood);
-  plane(24.33,1.46,new THREE.MeshStandardMaterial({map:gallery,roughness:.38}),23,1.645,56.028,0);
-  for(const xx of [12.7,21.2,31.5]){
-    box(root,xx,56.39,1.8,.48,.13,.42,seat);for(const dx of [-.85,.85])box(root,xx+dx,56.39,.10,.5,.48,0,wood);
-    const obstacle=box(root,xx,56.39,1.84,.52,.56,0,seat);obstacle.visible=false;solidMeshes.push(obstacle);
+  // The fountain bay, stainless emergency cases and trim at the corridor threshold.
+  const fixtures=restroomDesign.hallwayFixtures,bronze=lmat(0x4e382c,.55),warmWall=restroomDesign.atriumWallFinish;
+  const addFixture=(object,name,x,y,z,angle=0)=>{
+    object.name=name;object.position.set(x,y,z);object.rotation.y=angle;root.add(object);
+    return object;
+  };
+  const obstacle=(x,z,w,d,h)=>{
+    const hit=box(root,x,z,w,d,h,0,metal);
+    hit.visible=false;solidMeshes.push(hit);
+  };
+  box(root,3.82,55.902,3.91,.073,LOW,0,bronze);
+  box(root,1.88,55.965,.11,.16,LOW,0,fixtures.metal);
+  box(root,1.88,59.894,.11,.16,LOW,0,fixtures.metal);
+  box(root,1.88,57.928,.11,3.79,.055,LOW-.065,fixtures.metal);
+  box(root,1.88,57.928,.073,3.80,.012,.011,fixtures.metal);
+  for(const [x,y] of [[2.15,0],[2.75,-.16]]){
+    addFixture(fixtures.makeDrinkingFountain(),'CBA stainless drinking fountain',x,y,55.948);
+    obstacle(x,56.13,.55,.44,1.09+y);
   }
-  // Right-hand entry pier: AED and fire equipment as in the reference.
-  box(root,2.6,59.94,.42,.20,.61,.96,lmat(0xe1e1d6,.6));
-  sign('AED',2.6,59.82,Math.PI,.32,.16,1.95,'#f3f0e6');
-  box(root,3.25,59.96,.29,.13,.41,1.0,lmat(0x992c24,.6));
+  const fillX=2.15;
+  box(root,fillX,55.985,.45,.086,.53,1.29,fixtures.metal);
+  box(root,fillX,56.034,.345,.02,.33,1.312,metal);
+  box(root,fillX,56.063,.068,.029,.028,1.615,fixtures.metal);
+  const fillerDisplay=finishTexture(168,106,ctx=>{
+    ctx.fillStyle='#20262b';ctx.fillRect(0,0,168,106);
+    ctx.fillStyle='#f3f5f1';ctx.textAlign='center';ctx.font='700 23px sans-serif';ctx.fillText('BOTTLE FILLER',84,32,150);
+    ctx.fillStyle='#76bbdc';ctx.fillRect(58,48,52,20);ctx.fillStyle='#e3f5ff';ctx.fillRect(69,54,30,3);
+  });
+  plane(.225,.105,new THREE.MeshBasicMaterial({map:fillerDisplay}),fillX,1.735,56.04);
+  for(const [x,color,label] of [[3.27,0x8a8e92,'LANDFILL'],[3.92,0x1f4fa8,'RECYCLE']]){
+    addFixture(fixtures.makeBin(color,label,true),'CBA '+label.toLowerCase()+' bin',x,0,56.24);
+    obstacle(x,56.24,.56,.56,.90);
+  }
+  const oak=fixtures.oak;
+  for(let i=0;i<5;i++)box(root,4.97,56.089+i*.086,1.46,.080,.068,.39,oak);
+  for(const x of [4.41,5.54])box(root,x,56.26,.16,.37,.39,0,metal);
+  obstacle(4.97,56.26,1.47,.44,.47);
+
+  const emergencyWall=59.881;
+  const aedLabel=finishTexture(192,224,ctx=>{
+    ctx.fillStyle='#f2efe6';ctx.fillRect(0,0,192,224);
+    ctx.fillStyle='#252422';ctx.textAlign='center';ctx.font='900 61px sans-serif';ctx.fillText('AED',96,61);
+    ctx.fillStyle='#b82022';ctx.beginPath();ctx.moveTo(96,190);ctx.bezierCurveTo(18,139,15,93,48,86);
+    ctx.quadraticCurveTo(76,77,96,105);ctx.quadraticCurveTo(120,77,146,86);
+    ctx.bezierCurveTo(178,98,172,144,96,190);ctx.fill();
+    ctx.fillStyle='#fff6e4';ctx.beginPath();ctx.moveTo(119,100);ctx.lineTo(71,145);ctx.lineTo(98,138);
+    ctx.lineTo(83,172);ctx.lineTo(132,123);ctx.lineTo(105,131);ctx.closePath();ctx.fill();
+  });
+  const aedMat=new THREE.MeshBasicMaterial({map:aedLabel});
+  box(root,2.70,emergencyWall-.035,.28,.071,.326,2.06,warmWall);
+  plane(.258,.301,aedMat,2.70,2.218,emergencyWall-.073,Math.PI);
+  box(root,2.58,emergencyWall-.067,.34,.132,.56,.97,warmWall);
+  box(root,2.58,emergencyWall-.136,.235,.026,.28,1.135,metal);
+  plane(.164,.194,aedMat,2.58,1.270,emergencyWall-.152,Math.PI);
+  box(root,2.732,emergencyWall-.153,.023,.031,.158,1.145,fixtures.metal);
+  for(const [x,y,w,h,caption] of [[3.18,1.22,.28,.40,'BLEEDING CONTROL'],[4.82,1.52,.28,.31,'FIRE ALARM']]){
+    box(root,x,emergencyWall-.055,w,.109,h,y,lmat(0xa02b24,.5));
+    sign(caption,x,emergencyWall-.113,Math.PI,w-.035,.09,y+h-.07,'#f6eee0');
+  }
+  const cabinet=fixtures.makeFireCabinet();
+  cabinet.scale.set(1.42,1.9,1);
+  addFixture(cabinet,'CBA recessed fire extinguisher cabinet',4.03,1.29,emergencyWall,Math.PI);
+  for(const [x,y] of [[3.46,1.38],[4.28,1.89],[5.13,1.49]]){
+    box(root,x,emergencyWall-.022,.112,.044,.17,y,warmWall);
+    box(root,x,emergencyWall-.048,.058,.012,.028,y+.108,metal);
+  }
+
+  // Glazed Career Management frontage. The doors follow the existing passage to CBA 2.502.
+  const front=careerFront,panelZ=front.z-.105,doorHeight=2.29,[left,right]=front.opening;
+  const blueGreen=lmat(0x3e5959,.67),interior=lmat(0xd6bf94,.84);
+  const infill=(a,b,base,height,material=blueGreen)=>box(root,(a+b)/2,panelZ+.058,b-a,.116,height,base,material);
+  for(const [a,b] of [[front.start,9.02],[10.91,left],[right,13.44],[14.95,front.end]])infill(a,b,0,LOW);
+  for(const [a,b] of [[front.start,left],[right,front.end]])
+    box(root,(a+b)/2,panelZ-.01,b-a,.035,.075,0,fixtures.base);
+  for(const [a,b] of [[9.02,10.91],[13.44,14.95]]){
+    infill(a,b,0,.69);infill(a,b,2.62,LOW-2.62);
+    for(const edge of [a,b])box(root,edge,panelZ-.038,.068,.076,1.93,.69,metal);
+    for(const y of [.68,1.14,2.59])box(root,(a+b)/2,panelZ-.038,b-a,.076,.055,y,metal);
+    const pane=plane(b-a-.064,1.81,glass,(a+b)/2,1.676,panelZ-.039,Math.PI);
+    cameraBlockers.push(pane);
+    box(root,(a+b)/2,panelZ+.83,b-a,.078,2.81,.04,interior);
+    box(root,(a+b)/2,panelZ+.42,b-a,.8,.05,2.61,interior);
+    box(root,(a+b)/2,panelZ+.42,b-a-.38,.30,.018,2.595,light);
+    box(root,(a+b)/2,panelZ+.51,b-a-.18,.36,.055,1.18,oak);
+    box(root,(a+b)/2,panelZ+.42,b-a-.30,.24,.164,1.13,metal);
+    for(const x of [a+.31,(a+b)/2,b-.31])box(root,x,panelZ+.684,.20,.022,.26,1.56,warmWall);
+  }
+  const portalWood=doorWood;
+  box(root,(left+right)/2,panelZ-.019,right-left+.18,.21,LOW-doorHeight,doorHeight,portalWood);
+  for(const y of [2.43,2.49,2.93,2.99])box(root,(left+right)/2,panelZ-.105,right-left+.23,.047,.035,y,portalWood);
+  for(const x of [left,right])box(root,x,panelZ+.04,.115,.28,doorHeight,0,portalWood);
+  const careerLeafWidth=(right-left-.103)/2;
+  for(const side of [-1,1]){
+    const hinge=new THREE.Group();hinge.name='Career Management glazed door leaf';hinge.userData.noMerge=true;
+    hinge.position.set(side<0?left+.053:right-.053,0,panelZ-.01);root.add(hinge);
+    const inset=-side*careerLeafWidth/2;
+    for(const edge of [Math.sign(inset)*.043,inset*2-Math.sign(inset)*.043])box(hinge,edge,0,.086,.085,doorHeight-.024,.016,portalWood);
+    for(const [y,h] of [[.025,.30],[.91,.091],[2.215,.065]])box(hinge,inset,0,careerLeafWidth,.086,h,y,portalWood);
+    box(hinge,inset,0,careerLeafWidth-.156,.025,1.91,.31,glass);
+    const handle=inset*2-Math.sign(inset)*.133;
+    box(hinge,handle,-.058,.075,.035,.205,.93,metal);
+    box(hinge,handle,-.085,.032,.032,.15,.966,fixtures.metal);
+    for(const y of [.28,1.19,2.04])box(hinge,Math.sign(inset)*.042,-.047,.031,.024,.094,y,metal);
+    careerDoors.push({hinge,side});
+  }
+  sign('CBA 2.564  ·  BIG BEND  →',8.607,60.61,-Math.PI/2,.39,.13,1.43,'#f3ead9');
+  ceilingExit('CBA hall ceiling-mounted exit sign',8.94,59.38,-Math.PI/2);
+  const peerCoach=finishTexture(600,430,ctx=>{
+    ctx.fillStyle='#eee9d8';ctx.fillRect(0,0,600,430);
+    ctx.fillStyle='#c0652c';ctx.fillRect(488,0,112,430);ctx.fillRect(0,266,600,15);
+    ctx.fillStyle='#222321';ctx.fillRect(0,281,488,149);ctx.font='600 20px Georgia';ctx.fillText('TEXAS McCOMBS',26,45);
+    ctx.font='900 86px "Barlow Condensed",sans-serif';ctx.fillText('PEER COACH',24,130,456);
+    ctx.font='900 63px "Barlow Condensed",sans-serif';ctx.fillText('DROP-IN HOURS',24,197,460);
+    ctx.fillStyle='#9d481f';ctx.font='700 23px sans-serif';ctx.fillText('RÉSUMÉ & COVER LETTER REVIEWS',26,240,448);
+    ctx.fillStyle='#f6eddd';ctx.font='700 29px "Barlow Condensed",sans-serif';ctx.fillText('CAREER MANAGEMENT  ·  CBA 2.502',25,331,420);
+    ctx.font='600 22px sans-serif';ctx.fillText('No appointment needed',26,382,410);
+  });
+  const easel=new THREE.Group();
+  easel.name='Peer coach tripod beside Career Management';
+  easel.position.set(10.72,0,59.32);easel.rotation.y=-2.40;root.add(easel);
+  box(easel,0,0,.72,.032,.532,1.10,metal);
+  const peerFace=new THREE.Mesh(new THREE.PlaneGeometry(.70,.501),new THREE.MeshBasicMaterial({map:peerCoach}));
+  peerFace.position.set(0,1.37,.018);easel.add(peerFace);
+  for(const [x,z] of [[-.36,.08],[.36,.08],[0,-.30]]){
+    const foot=new THREE.Vector3(x,.021,z),top=new THREE.Vector3(x*.23,1.22,0);
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,foot.distanceTo(top),10),metal);
+    leg.position.copy(foot).lerp(top,.5);leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),top.sub(foot).normalize());easel.add(leg);
+  }
+  obstacle(10.72,59.32,.61,.38,1.6);
+
+  // Separate frames and brass plaques with the continuous wood trim shown in the scholarship gallery.
+  const galleryZ=55.828,galleryStart=8.95,galleryEnd=34.7,galleryWidth=galleryEnd-galleryStart;
+  const frameWood=new THREE.MeshStandardMaterial({map:portalWood.map,color:0x8d4e2b,roughness:.48});
+  const brassPlates=Array.from({length:6},(_,i)=>new THREE.MeshStandardMaterial({
+    map:finishTexture(256,184,(ctx,random)=>{
+      const gr=ctx.createLinearGradient(0,0,166,198);
+      gr.addColorStop(0,['#bfa66b','#a68e54','#c1a463'][i%3]);gr.addColorStop(1,'#80704c');
+      ctx.fillStyle=gr;ctx.fillRect(0,0,256,184);ctx.strokeStyle='#635339';ctx.strokeRect(3,3,250,178);
+      ctx.strokeStyle='#59492c';ctx.beginPath();ctx.arc(128,36,14,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(128,36,9,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle='#4d3d25';ctx.textAlign='center';ctx.font='700 10px Georgia';
+      ctx.fillText('THE UNIVERSITY OF TEXAS',128,68);
+      for(let l=0;l<7;l++){
+        const w=82+random()*62;ctx.fillRect(128-w/2,81+l*10,w,l===0?3:1.2);
+      }
+      for(const x of [9,247])for(const y of [9,175])ctx.fillRect(x-1,y-1,3,3);
+    }),metalness:.32,roughness:.43
+  }));
+  box(root,(galleryStart+galleryEnd)/2,galleryZ-.012,galleryWidth,.052,1.39,.82,warmWall);
+  for(const y of [.81,2.21]){
+    box(root,(galleryStart+galleryEnd)/2,galleryZ+.022,galleryWidth+.06,.095,.069,y,frameWood);
+    box(root,(galleryStart+galleryEnd)/2,galleryZ+.075,galleryWidth+.065,.017,.013,y+.044,oak);
+  }
+  const columns=50,pitch=galleryWidth/columns;
+  for(let col=0;col<columns;col++)for(let row=0;row<3;row++){
+    const x=galleryStart+(col+.5)*pitch,y=.925+row*.413;
+    box(root,x,galleryZ+.035,pitch-.045,.048,.36,y,frameWood);
+    plane(pitch-.113,.295,brassPlates[(col*7+row*13)%brassPlates.length],x,y+.18,galleryZ+.063);
+  }
+  const label=finishTexture(2048,144,ctx=>{
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 108px sans-serif';
+    ctx.fillStyle='#40291a';ctx.fillText('ENDOWED PRESIDENTIAL SCHOLARSHIPS',1029,79,1990);
+    ctx.fillStyle='#997140';ctx.fillText('ENDOWED PRESIDENTIAL SCHOLARSHIPS',1024,73,1990);
+  });
+  plane(8.6,.45,new THREE.MeshBasicMaterial({map:label,alphaTest:.5}),14.7,2.55,galleryZ+.022);
+  const navy=lmat(0x151c28,.59);
+  for(const x of [11.55,13.16,14.79,21.2,31.5]){
+    box(root,x,56.195,1.45,.43,.366,.035,oak);
+    box(root,x,56.195,1.40,.436,.108,.402,navy);
+    for(const dx of [-.708,.708])box(root,x+dx,56.19,.062,.485,.51,0,oak);
+    obstacle(x,56.19,1.50,.49,.52);
+  }
+  for(const z of [56.38,59.57]){
+    box(root,15.2,z,12.0,.037,.03,LOW-.058,fixtures.metal);
+    for(let x=9.65;x<=20.8;x+=1.04){
+      const head=new THREE.Mesh(new THREE.CylinderGeometry(.034,.043,.088,14),fixtures.metal);
+      head.position.set(x,LOW-.14,z+(z<58?-.032:.032));head.rotation.x=z<58?.47:-.47;root.add(head);
+      box(root,x,z,.029,.029,.07,LOW-.112,metal);
+      const lens=new THREE.Mesh(new THREE.CircleGeometry(.035,14),light);
+      lens.rotation.x=Math.PI/2+head.rotation.x;lens.position.copy(head.position);
+      lens.position.y-=.04;lens.position.z+=z<58?-.021:.021;root.add(lens);
+    }
+  }
   root.userData.eastHallExit={x,z,width:span,outsideX:44.0};
 }
 function updateEastExit(dt,[x,z]){
@@ -3339,6 +3535,10 @@ function updateEastExit(dt,[x,z]){
   eastExit.open+=(Number(nearby)-eastExit.open)*Math.min(1,dt*5);
   eastExit.leaves[1].rotation.y=-eastExit.open*1.3;
   eastExit.leaves[2].rotation.y=eastExit.open*1.3;
+  const [left,right]=careerFront.opening;
+  const passingCareer=Math.abs(x-(left+right)/2)<1.24&&Math.abs(z-careerFront.z)<2.0;
+  careerDoorsOpen+=(Number(passingCareer)-careerDoorsOpen)*Math.min(1,dt*6);
+  for(const {hinge,side} of careerDoors)hinge.rotation.y=side*careerDoorsOpen*1.44;
 }
 
 // Partition between the public locker corridor and BBA Career Management 2.116.
@@ -5157,14 +5357,54 @@ WN.put(doorObj({leaf:std({map:oakTex,color:0xe6c9a0,roughness:.5}),frame:M.wall}
  for(const s of [-1,1]){const d=plane(dw/2-.01,h-.02,dm);d.position.set(s*(dw/4),h/2,.02);g.add(d);
    B(g,.035,.85,.035,s*.12,1.05,.1,M.steel);B(g,.03,.03,.08,s*.12,.65,.06,M.steel);B(g,.03,.03,.08,s*.12,1.45,.06,M.steel)}
  WN.put(g,tOf(WN,[1322,945]));}
-function bin(mx,my,col,label){
+function makeBin(col,label,perforated=false){
   const g=grp();const m=std({color:col,roughness:.45,metalness:.35});
+  if(perforated){
+    const [dots,ctx]=cvs(512,360);
+    ctx.fillStyle='#ece9e2';ctx.fillRect(0,0,512,360);
+    ctx.fillStyle='#353537';
+    for(let row=0;row<26;row++)for(let i=0;i<32;i++){
+      ctx.beginPath();ctx.arc(i*16+(row%2)*8,8+row*13,3.2,0,Math.PI*2);ctx.fill();
+    }
+    m.map=tex(dots);
+  }
   const c=new THREE.Mesh(new THREE.CylinderGeometry(.27,.25,.86,22),m);c.position.y=.43;g.add(c);
-  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.08,22),std({color:col===0x1f4fa8?0xe8e8e4:0x8e9296,roughness:.4,metalness:.4}));lid.position.y=.88;g.add(lid);
+  const lidMaterial=std({color:col===0x1f4fa8?0xe8e8e4:0x8e9296,roughness:.4,metalness:.4});
+  if(perforated){
+    const rim=[[.286,.84],[.292,.89],[.284,.921],[.252,.935],[.207,.927],[.18,.899],[.18,.855]];
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(rim.map(([r,y])=>new THREE.Vector2(r,y)),32),lidMaterial));
+    const opening=new THREE.Mesh(new THREE.CircleGeometry(.192,28),M.black);
+    opening.rotation.x=-Math.PI/2;opening.position.y=.865;g.add(opening);
+  }else{
+    const lid=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.08,22),lidMaterial);lid.position.y=.88;g.add(lid);
+  }
   const [lc,lx]=cvs(128,160);lx.fillStyle='#fff';lx.fillRect(0,0,128,160);lx.fillStyle='#222';lx.font=`700 22px ${SIGNF}`;lx.textAlign='center';lx.fillText(label,64,28);
   for(let i=0;i<9;i++){lx.fillStyle=['#e76f51','#2a9d8f','#264653','#e9c46a','#8ab17d'][i%5];lx.fillRect(14+(i%3)*36,44+(i/3|0)*36,30,30)}
   const p=plane(.3,.38,basic(tex(lc)));p.position.set(0,.55,.275);g.add(p);
+  return g;
+}
+function bin(mx,my,col,label){
+  const g=makeBin(col,label);
   g.position.set(X(mx),0,Z(my));scene.add(g);addCollider(X(mx)-.27,Z(my)-.27,X(mx)+.27,Z(my)+.27);return g;
+}
+function makeDrinkingFountain(){
+  const g=grp();
+  B(g,.59,.69,.025,0,1.03,.015,M.brushed);
+  B(g,.51,.37,.36,0,.80,.204,M.brushed);B(g,.53,.072,.43,0,1.021,.224,M.steel);
+  B(g,.37,.009,.286,0,1.06,.223,M.dark);B(g,.327,.009,.24,0,1.064,.229,M.brushed);
+  B(g,.036,.045,.038,.15,1.09,.14,M.steel);
+  for(let i=0;i<7;i++)B(g,.005,.009,.225,.257,.93-i*.018,.216,M.dark);
+  return g;
+}
+function makeFireCabinet(){
+  const cabinet=grp();
+  B(cabinet,.25,.54,.035,0,0,.018,M.brushed);
+  B(cabinet,.198,.473,.017,0,0,.036,std({color:0x696962,roughness:.6}));
+  const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.038,.042,.23,14),M.red);
+  bottle.position.set(.019,-.069,.049);cabinet.add(bottle);
+  B(cabinet,.057,.048,.024,.018,.069,.052,M.dark);
+  const cover=plane(.191,.467,M.glass);cover.position.z=.075;cabinet.add(cover);
+  return cabinet;
 }
 bin(1414,950.5,0x1f4fa8,'RECYCLE');
 
@@ -6942,21 +7182,10 @@ const WNC=wall([530,1193],[1280,1193],[800,1212]),WSC=wall([560,1230],[1122,1230
   WNC.put(signObj(plaqueTex('STAIR 7','Floor 4',128,180),.108,.19),tOf(WNC,[sx,1193]),1.55,.015);
   hanging(CBA_STAIR7-20,1203,Math.PI/2,exitTex,null,.40,.16,2.63);
  }
- {const mx=1166,g=grp();
-  B(g,.59,.69,.025,0,1.03,.015,M.brushed);
-  B(g,.51,.37,.36,0,.80,.204,M.brushed);B(g,.53,.072,.43,0,1.021,.224,M.steel);
-  B(g,.37,.009,.286,0,1.06,.223,M.dark);B(g,.327,.009,.24,0,1.064,.229,M.brushed);
-  B(g,.036,.045,.038,.15,1.09,.14,M.steel);
-  for(let i=0;i<7;i++)B(g,.005,.009,.225,.257,.93-i*.018,.216,M.dark);
+ {const mx=1166,g=makeDrinkingFountain();
   g.name='Storage drinking fountain';WST2.put(g,tOf(WST2,[mx,1193]));
   addCollider(X(mx)-.28,Z(1193),X(mx)+.28,Z(1193)+.443);
-  const cabinet=grp();B(cabinet,.25,.54,.035,0,0,.018,M.brushed);
-  B(cabinet,.198,.473,.017,0,0,.036,std({color:0x696962,roughness:.6}));
-  const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.038,.042,.23,14),M.red);
-  bottle.position.set(.019,-.069,.049);cabinet.add(bottle);
-  B(cabinet,.057,.048,.024,.018,.069,.052,M.dark);
-  const cover=plane(.191,.467,M.glass);cover.position.z=.075;cabinet.add(cover);
-  WST2.put(cabinet,tOf(WST2,[1176.5,1193]),1.15);
+  WST2.put(makeFireCabinet(),tOf(WST2,[1176.5,1193]),1.15);
  }
  // south side, west of the atrium: classroom 4.322, Locker E, bins, bench
  const WCL=wall([560,1230],[712,1230],[640,1212]);
@@ -8166,6 +8395,7 @@ const mapPlan=level4Plan(V,{
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
   atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,stairHall,
+  hallwayFixtures:{makeBin,makeDrinkingFountain,makeFireCabinet,metal:M.brushed,oak:M.oak,base:M.base},
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],
@@ -12237,16 +12467,18 @@ function connectPlazaRoof(lower,upper){
     positions.needsUpdate=true;geometry.computeVertexNormals();
     geometry.computeBoundingBox();geometry.computeBoundingSphere();
   }
-  // Exterior scenery must start above the glass/ceiling joint, never hang
-  // down through the shared balcony. Crop its UVs along with the geometry.
+  // Seat the exterior brick on the ridge behind the ceiling joint.
+  // Its lower edge stays above the interior ceiling.
   const cutoff=upper.y+upper.model.H+.025;
   for(const mesh of roof.backdrops){
     const bounds=new THREE.Box3().setFromObject(mesh),inverse=mesh.matrixWorld.clone().invert();
     const geometry=mesh.geometry,{position,uv}=geometry.attributes;
     for(let i=0;i<position.count;i++){
       vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
-      if(vertex.y>=cutoff)continue;
-      vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      vertex.x=ceilingX-.025;
+      if(vertex.y<cutoff){
+        vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      }
       vertex.applyMatrix4(inverse);position.setXYZ(i,vertex.x,vertex.y,vertex.z);
     }
     position.needsUpdate=uv.needsUpdate=true;geometry.computeVertexNormals();

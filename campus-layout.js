@@ -192,16 +192,18 @@ function connectPlazaRoof(lower,upper){
     positions.needsUpdate=true;geometry.computeVertexNormals();
     geometry.computeBoundingBox();geometry.computeBoundingSphere();
   }
-  // Exterior scenery must start above the glass/ceiling joint, never hang
-  // down through the shared balcony. Crop its UVs along with the geometry.
+  // Seat the exterior brick on the ridge behind the ceiling joint.
+  // Its lower edge stays above the interior ceiling.
   const cutoff=upper.y+upper.model.H+.025;
   for(const mesh of roof.backdrops){
     const bounds=new THREE.Box3().setFromObject(mesh),inverse=mesh.matrixWorld.clone().invert();
     const geometry=mesh.geometry,{position,uv}=geometry.attributes;
     for(let i=0;i<position.count;i++){
       vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
-      if(vertex.y>=cutoff)continue;
-      vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      vertex.x=ceilingX-.025;
+      if(vertex.y<cutoff){
+        vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      }
       vertex.applyMatrix4(inverse);position.setXYZ(i,vertex.x,vertex.y,vertex.z);
     }
     position.needsUpdate=uv.needsUpdate=true;geometry.computeVertexNormals();

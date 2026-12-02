@@ -396,14 +396,54 @@ WN.put(doorObj({leaf:std({map:oakTex,color:0xe6c9a0,roughness:.5}),frame:M.wall}
  for(const s of [-1,1]){const d=plane(dw/2-.01,h-.02,dm);d.position.set(s*(dw/4),h/2,.02);g.add(d);
    B(g,.035,.85,.035,s*.12,1.05,.1,M.steel);B(g,.03,.03,.08,s*.12,.65,.06,M.steel);B(g,.03,.03,.08,s*.12,1.45,.06,M.steel)}
  WN.put(g,tOf(WN,[1322,945]));}
-function bin(mx,my,col,label){
+function makeBin(col,label,perforated=false){
   const g=grp();const m=std({color:col,roughness:.45,metalness:.35});
+  if(perforated){
+    const [dots,ctx]=cvs(512,360);
+    ctx.fillStyle='#ece9e2';ctx.fillRect(0,0,512,360);
+    ctx.fillStyle='#353537';
+    for(let row=0;row<26;row++)for(let i=0;i<32;i++){
+      ctx.beginPath();ctx.arc(i*16+(row%2)*8,8+row*13,3.2,0,Math.PI*2);ctx.fill();
+    }
+    m.map=tex(dots);
+  }
   const c=new THREE.Mesh(new THREE.CylinderGeometry(.27,.25,.86,22),m);c.position.y=.43;g.add(c);
-  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.08,22),std({color:col===0x1f4fa8?0xe8e8e4:0x8e9296,roughness:.4,metalness:.4}));lid.position.y=.88;g.add(lid);
+  const lidMaterial=std({color:col===0x1f4fa8?0xe8e8e4:0x8e9296,roughness:.4,metalness:.4});
+  if(perforated){
+    const rim=[[.286,.84],[.292,.89],[.284,.921],[.252,.935],[.207,.927],[.18,.899],[.18,.855]];
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(rim.map(([r,y])=>new THREE.Vector2(r,y)),32),lidMaterial));
+    const opening=new THREE.Mesh(new THREE.CircleGeometry(.192,28),M.black);
+    opening.rotation.x=-Math.PI/2;opening.position.y=.865;g.add(opening);
+  }else{
+    const lid=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.08,22),lidMaterial);lid.position.y=.88;g.add(lid);
+  }
   const [lc,lx]=cvs(128,160);lx.fillStyle='#fff';lx.fillRect(0,0,128,160);lx.fillStyle='#222';lx.font=`700 22px ${SIGNF}`;lx.textAlign='center';lx.fillText(label,64,28);
   for(let i=0;i<9;i++){lx.fillStyle=['#e76f51','#2a9d8f','#264653','#e9c46a','#8ab17d'][i%5];lx.fillRect(14+(i%3)*36,44+(i/3|0)*36,30,30)}
   const p=plane(.3,.38,basic(tex(lc)));p.position.set(0,.55,.275);g.add(p);
+  return g;
+}
+function bin(mx,my,col,label){
+  const g=makeBin(col,label);
   g.position.set(X(mx),0,Z(my));scene.add(g);addCollider(X(mx)-.27,Z(my)-.27,X(mx)+.27,Z(my)+.27);return g;
+}
+function makeDrinkingFountain(){
+  const g=grp();
+  B(g,.59,.69,.025,0,1.03,.015,M.brushed);
+  B(g,.51,.37,.36,0,.80,.204,M.brushed);B(g,.53,.072,.43,0,1.021,.224,M.steel);
+  B(g,.37,.009,.286,0,1.06,.223,M.dark);B(g,.327,.009,.24,0,1.064,.229,M.brushed);
+  B(g,.036,.045,.038,.15,1.09,.14,M.steel);
+  for(let i=0;i<7;i++)B(g,.005,.009,.225,.257,.93-i*.018,.216,M.dark);
+  return g;
+}
+function makeFireCabinet(){
+  const cabinet=grp();
+  B(cabinet,.25,.54,.035,0,0,.018,M.brushed);
+  B(cabinet,.198,.473,.017,0,0,.036,std({color:0x696962,roughness:.6}));
+  const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.038,.042,.23,14),M.red);
+  bottle.position.set(.019,-.069,.049);cabinet.add(bottle);
+  B(cabinet,.057,.048,.024,.018,.069,.052,M.dark);
+  const cover=plane(.191,.467,M.glass);cover.position.z=.075;cabinet.add(cover);
+  return cabinet;
 }
 bin(1414,950.5,0x1f4fa8,'RECYCLE');
 
@@ -2181,21 +2221,10 @@ const WNC=wall([530,1193],[1280,1193],[800,1212]),WSC=wall([560,1230],[1122,1230
   WNC.put(signObj(plaqueTex('STAIR 7','Floor 4',128,180),.108,.19),tOf(WNC,[sx,1193]),1.55,.015);
   hanging(CBA_STAIR7-20,1203,Math.PI/2,exitTex,null,.40,.16,2.63);
  }
- {const mx=1166,g=grp();
-  B(g,.59,.69,.025,0,1.03,.015,M.brushed);
-  B(g,.51,.37,.36,0,.80,.204,M.brushed);B(g,.53,.072,.43,0,1.021,.224,M.steel);
-  B(g,.37,.009,.286,0,1.06,.223,M.dark);B(g,.327,.009,.24,0,1.064,.229,M.brushed);
-  B(g,.036,.045,.038,.15,1.09,.14,M.steel);
-  for(let i=0;i<7;i++)B(g,.005,.009,.225,.257,.93-i*.018,.216,M.dark);
+ {const mx=1166,g=makeDrinkingFountain();
   g.name='Storage drinking fountain';WST2.put(g,tOf(WST2,[mx,1193]));
   addCollider(X(mx)-.28,Z(1193),X(mx)+.28,Z(1193)+.443);
-  const cabinet=grp();B(cabinet,.25,.54,.035,0,0,.018,M.brushed);
-  B(cabinet,.198,.473,.017,0,0,.036,std({color:0x696962,roughness:.6}));
-  const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.038,.042,.23,14),M.red);
-  bottle.position.set(.019,-.069,.049);cabinet.add(bottle);
-  B(cabinet,.057,.048,.024,.018,.069,.052,M.dark);
-  const cover=plane(.191,.467,M.glass);cover.position.z=.075;cabinet.add(cover);
-  WST2.put(cabinet,tOf(WST2,[1176.5,1193]),1.15);
+  WST2.put(makeFireCabinet(),tOf(WST2,[1176.5,1193]),1.15);
  }
  // south side, west of the atrium: classroom 4.322, Locker E, bins, bench
  const WCL=wall([560,1230],[712,1230],[640,1212]);
@@ -3405,6 +3434,7 @@ const mapPlan=level4Plan(V,{
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
   atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,stairHall,
+  hallwayFixtures:{makeBin,makeDrinkingFountain,makeFireCabinet,metal:M.brushed,oak:M.oak,base:M.base},
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],
