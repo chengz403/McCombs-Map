@@ -35,6 +35,7 @@ function cutOpening(mesh, shape, [west,north,east,south]) {
 }
 
 function registerLevel(model, level, reference, alignment) {
+  model.layoutSwingDoors?.();
   const {atrium,gsb}=reference;
   const identity={world:x=>x,local:x=>x};
   let x=identity,z=identity;
@@ -148,6 +149,48 @@ function registerLevel(model, level, reference, alignment) {
     entrances:model.ENTRANCES.map(o=>({...o,pos:plan(o.pos),look:plan(o.look)})),
     zoneAt:p=>model.zoneAt(toLocal(p)), extensions:[],
   };
+}
+
+// Register swing thresholds in each model's plan, including diagonal and mirrored portals.
+function makeSwingDoors(){
+  const doors=[];
+  function add(portal,width,leaves,center=0,depth=0){
+    for(const {hinge} of leaves)hinge.userData.noMerge=true;
+    doors.push({portal,width,leaves,center,depth,amount:0,hold:0,direction:1});
+  }
+  function layoutSwingDoors(){
+    for(const door of doors){
+      door.portal.updateWorldMatrix(true,false);
+      const matrix=door.portal.matrixWorld;
+      door.origin=new THREE.Vector3(door.center,0,door.depth).applyMatrix4(matrix);
+      door.normal=new THREE.Vector3(0,0,1).transformDirection(matrix);
+      door.tangent=new THREE.Vector3(1,0,0).transformDirection(matrix);
+    }
+  }
+  const distance=(p,door,axis)=>(p[0]-door.origin.x)*axis.x+(p[1]-door.origin.z)*axis.z;
+  function canPushThroughDoor(from,to){
+    for(const door of doors){
+      const d=distance(from,door,door.normal),next=distance(to,door,door.normal);
+      if(Math.abs(distance(to,door,door.tangent))>=door.width/2||Math.abs(d)>.36||Math.abs(next)>.25||
+        (d!==0&&Math.sign(d)*(next-d)>=0)||next===d)continue;
+      if(door.amount<.08)door.direction=Math.sign(d)||-Math.sign(next);
+      door.hold=.9;
+      if(door.amount<.92)return false;
+    }
+    return true;
+  }
+  function update(dt,position){
+    for(const door of doors){
+      door.hold=Math.max(0,door.hold-dt);
+      const inSwing=door.amount>.1&&Math.abs(distance(position,door,door.normal))<1.12&&
+        Math.abs(distance(position,door,door.tangent))<door.width/2+.12;
+      const target=door.hold>0||inSwing?1:0;
+      door.amount=THREE.MathUtils.lerp(door.amount,target,Math.min(1,dt*(target?13:5)));
+      for(const {hinge,side} of door.leaves)hinge.rotation.y=-side*door.direction*door.amount*1.52;
+    }
+  }
+  return {add,layoutSwingDoors,canPushThroughDoor,update,
+    get pivots(){return doors.flatMap(door=>door.leaves.map(({hinge})=>hinge));}};
 }
 
 function secondFloorAlignment(model, upper, reference) {

@@ -859,7 +859,18 @@ function glassRunY(xc,ya,yb,ops){
   for(const [s0,s1,open] of spans){const z0=Z(OY(s0)),z1=Z(OY(s1)),len=z1-z0,zc=(z0+z1)/2;
     const hb=new THREE.Mesh(new THREE.BoxGeometry(.25,H-2.6,len),M.wall);hb.position.set(cx,(2.6+H)/2,zc);scene.add(hb);
     const tr=new THREE.Mesh(new THREE.BoxGeometry(.1,.08,len),mull);tr.position.set(cx,2.6,zc);scene.add(tr);
-    if(open){for(const zz of [z0,z1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.1,2.6,.08),mull);p.position.set(cx,1.3,zz);scene.add(p)}continue}
+    if(open){
+      const leaf=new THREE.Mesh(new THREE.BoxGeometry(.044,2.39,len-.09),M.glass);
+      leaf.position.set(cx,1.25,zc);scene.add(leaf);camBlockers.push(leaf);
+      for(const zz of [z0,z1]){
+        const jamb=new THREE.Mesh(new THREE.BoxGeometry(.1,2.6,.08),mull);
+        jamb.position.set(cx,1.3,zz);scene.add(jamb);
+      }
+      const pull=new THREE.Mesh(new THREE.BoxGeometry(.063,.31,.047),M.steel);
+      pull.position.set(cx+.055,1.04,z1-.16);scene.add(pull);
+      addCollider(cx-.065,z0,cx+.065,z1);
+      continue;
+    }
     const gl=new THREE.Mesh(new THREE.BoxGeometry(.04,2.6,len),M.glass);gl.position.set(cx,1.3,zc);scene.add(gl);
     const br=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,len),mull);br.position.set(cx,.05,zc);scene.add(br);
     const n=Math.max(1,Math.round(len/1.6));for(let i=0;i<=n;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.09,2.6,.07),mull);m.position.set(cx,1.3,z0+len*i/n);scene.add(m)}
@@ -877,7 +888,7 @@ function tableO(ox,oy,topCol,angles,chairCol){const [x,z]=W_(ox,oy);
 const SEATS=[];
 
 // --- corridor (photos 18, 27, 29) ---
-// lounge north wall with the door opening, orange columns + beam where the atrium opens onto the corridor
+// The lounge's closed door and the open atrium's orange columns.
 OB(562,1182,650,1190,0,H,M.wall,{mm:MMC.cba});OB(676,1182,710,1190,0,H,M.wall,{mm:MMC.cba});OB(650,1182,676,1190,2.3,H,M.wall,{collide:false});
 for(const [a,b,c,d] of [[708,1178,722,1194],[851,1180,863,1192],[986,1178,1000,1194]])OB(a,b,c,d,0,H,M.orange,{mm:'#d9612a'});
 OB(718,1182,995,1186,H-.4,H,M.dark,{collide:false,cam:false});
@@ -890,8 +901,9 @@ OB(718,1182,995,1186,H-.4,H,M.dark,{collide:false,cam:false});
  OD(606,1182,'n',(OX(645)-OX(567))*S,2.5,1.65,new THREE.MeshBasicMaterial({map:tex(c),transparent:true}),.02);}
 tealBenchO(584,1175,600,1181);tealBenchO(606,1175,622,1181);tealBenchO(1066,1175,1082,1181);tealBenchO(1090,1175,1106,1181);
 for(const [ox,oy] of [[641,1176],[646,1176]]){const [bx,bz]=W_(ox,oy),b=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.8,18),std({color:0xc2c6c4,roughness:.5}));b.position.set(bx,.4,bz);scene.add(b);addCollider(bx-.25,bz-.25,bx+.25,bz+.25)}
-// lounge door stands open against the inside wall
-decal(OX(676),OY(1195),'w',1.0,2.2,1.1,new THREE.MeshStandardMaterial({map:DOORLEAF,roughness:.55}),.03);
+// Closed wood leaves across the north lounge opening.
+OB(650,1183,676,1186,0,2.3,M.darkWood);
+for(const x of [656.5,669.5])doorO(x,1183,'n',{w:(OX(663)-OX(650))*S-.021,h:2.26});
 // restrooms side: flags, water fountain, floor map, posters, hanging signs, clock
 pictoFlag(822,1141,'s','W');pictoFlag(720,1141,'s','M');fountainO(810,1141,'s');
 {const [c,x]=cvs(160,200);x.fillStyle='#eef0f2';x.fillRect(0,0,160,200);for(let i=0;i<40;i++){x.fillStyle=['#ee6c24','#1e8fd0','#e9b26a'][i%3];x.fillRect(14+rnd()*120,20+rnd()*150,6+rnd()*16,6+rnd()*14)}x.fillStyle='#333';x.font='600 11px Rubik,sans-serif';x.fillText('CBA/GSB FLOOR PLAN · THIRD FLOOR',8,192);
@@ -1007,9 +1019,8 @@ OD(520,1365,'e',(OY(1548)-OY(1182))*S,H,H/2,M.green,.008);
 const acoustic=(()=>{const [c,x]=cvs(256,256);x.fillStyle='#8f8790';x.fillRect(0,0,256,256);for(let i=0;i<1600;i++){x.fillStyle=['#a79fa8','#7e7680','#c4bcc4','#9b8f84'][i%4];x.fillRect((rnd()*32|0)*8,(rnd()*32|0)*8,8,8)}
   x.fillStyle='rgba(60,50,60,.6)';x.fillRect(0,0,256,3);x.fillRect(0,0,3,256);return tex(c,true)})();
 for(const [a,b] of [[1192,1328],[1492,1545]]){const t=acoustic.clone();t.needsUpdate=true;const L=(OY(b)-OY(a))*S;t.repeat.set(L/1.4,1.6);OD(520,(a+b)/2,'e',L,2.3,1.35,std({map:t,roughness:1}),.02)}
-// 3.332 door standing open
-{OD(520,1345,'e',1.0,2.2,1.1,new THREE.MeshBasicMaterial({color:0xf0ede6}),.015);decal(OX(525.5),OY(1339.5),'s',1.0,2.2,1.1,new THREE.MeshStandardMaterial({map:DOORLEAF,roughness:.55}),.01);
- OD(520,1356,'e',.3,.3,1.55,new THREE.MeshBasicMaterial({map:plaqueTex('3.332')}),.02);}
+doorO(520,1345,'e',{w:1,h:2.2});
+OD(520,1356,'e',.3,.3,1.55,new THREE.MeshBasicMaterial({map:plaqueTex('3.332')}),.02);
 {const [x_,z_]=W_(525,1364),b=new THREE.Mesh(new THREE.BoxGeometry(.5,.85,.45),std({color:0x1f5fbf,roughness:.5}));b.position.set(x_,.425,z_);scene.add(b);addCollider(x_-.27,z_-.25,x_+.27,z_+.25)}
 // frosted Frito-Lay glass, double doors 3.328A with sidelight, "Stair 9 / Floor 3"
 {const [c,x]=cvs(1024,256);x.fillStyle='#c9cfcf';x.fillRect(0,0,1024,256);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(0,0,1024,110);x.fillStyle='rgba(255,255,255,.55)';x.font='italic 700 44px Georgia,serif';x.fillText('fritolay',420,120);
@@ -1182,10 +1193,10 @@ const ROOM_DB={
   '3302':RM('Global Sustainability Leadership Institute','CBA 3.302',[1216,1172],'3.302','The 3.302 doors are'),
   '3304':RM('CBA Events Room','CBA 3.304',[1048,1172],'3.304','The Events Room doors are'),
   '3400':RM('CBA Atrium','CBA 3.400',[856,1215],'3.400','The atrium is'),
-  '3318':RM("O's Campus Café",'CBA 3.318 · in the lounge',[622,1409],"O'S","O's counter is"),
+  '3318':RM("O's Campus Café",'CBA 3.318 · north lounge doors',[663,1169],"O'S","O's counter is"),
   '3328a':RM('Frito Lay Student Leadership Center','CBA 3.328A',[531,1461],'3.328A','The Frito-Lay doors are'),
   '3332':RM('CBA 3.332','Office suite',[531,1345],'3.332','The 3.332 door is'),
-  '3328':RM('CBA Lounge','CBA 3.328',[640,1240],'3.328','The lounge is'),
+  '3328':RM('CBA Lounge','CBA 3.328',[663,1169],'3.328','The lounge is'),
   '3306':RM('CBA 3.306','South corridor',[1005,1151],'3.306','The 3.306 door is'),
   '3308':RM('CBA 3.308','South corridor',[960,1151],'3.308','The 3.308 door is'),
   '3310':RM('CBA 3.310','South corridor',[925,1151],'3.310','The 3.310 door is'),

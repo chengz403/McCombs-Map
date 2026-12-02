@@ -996,19 +996,17 @@ function upholsteryMesh(w,h,d,r,mat){
  wingBox('phd-pier-teal-return',front+2.9,pierA,front+7.8,pierB,0,H,teal);
  wingBox('phd-glass-header',front-.68,start,front+.77,end,2.66,H,westCream,false);
 
- // The black-framed glass leaf opens inward so the lounge can be explored.
- const hinge=Z(doorEnd)-.036,leafWidth=1.035,leafX=fx+.626;
- for(const edge of [leafX-leafWidth*.48,leafX+leafWidth*.48]){
-  part('open-door-stile',edge,1.078,hinge,.060,2.155,.056,black);
+ // The room stays closed behind the original black-framed glass.
+ const leafWidth=(doorEnd-doorStart)*S-.07,leafZ=Z(door);
+ for(const side of [-1,1]){
+  part('door-stile',fx,1.074,leafZ+side*(leafWidth/2-.031),.060,2.148,.062,black);
  }
- for(const [y,h] of [[.113,.22],[.97,.062],[2.12,.080]]){
-  part('open-door-rail',leafX,y,hinge,leafWidth,h,.058,black);
- }
- wingPlane('phd-open-door-glass',leafX,1.17,hinge,leafWidth-.104,1.89,0,glass);
- addCollider(leafX-leafWidth/2,hinge-.037,leafX+leafWidth/2,hinge+.037);
+ for(const [y,h] of [[.113,.220],[.97,.062],[2.12,.080]])part('door-rail',fx,y,leafZ,.058,h,leafWidth,black);
+ plane('door-glass',front,1.17,door,leafWidth-.104,1.89,-Math.PI/2,glass);
+ addCollider(fx-.043,Z(doorStart),fx+.043,Z(doorEnd));
  for(const s of [-1,1]){
-  part('door-pull',leafX+.454,1.02,hinge+s*.076,.028,.299,.026,black);
-  for(const dy of [-.14,.14])part('door-pull-end',leafX+.454,1.02+dy,hinge+s*.052,.028,.031,.073,black);
+  part('door-pull',fx+s*.076,1.02,leafZ-.415,.026,.299,.028,black);
+  for(const dy of [-.14,.14])part('door-pull-end',fx+s*.052,1.02+dy,leafZ-.415,.073,.031,.028,black);
  }
  boxPart('door-head',front,2.635,door,.111,.076,(doorEnd-doorStart)*S,black);
  boxPart('door-transom-rail',front,2.206,door,.105,.062,(doorEnd-doorStart)*S,black);
@@ -1249,7 +1247,7 @@ function spineDoor(my,label,east){
  wingPart(label+'-side-lever',x+sg*.09,.95,z-.25,.05,.028,.16,westHardware);
  wingPlaque(label+'-side-plaque',east?354:310,my+10,east?'w':'e',[label]);
 }
-// 5.322 is now an open, walkable portal.// These three classroom entrances are built last, clear of glazing.
+// These three classroom entrances are built last, clear of glazing.
 // Locker I stands against the solid west end of the shared atrium window wall.
 wingBox('atrium-east-end-cap',893,1045,893.75,1049,0,H,westCream,false);
 const lockerMat=std({color:0x858578,roughness:.68}),lockerDark=std({color:0x333b36,roughness:.65});
@@ -1718,6 +1716,10 @@ wingBox('photo-red-soffit-dark',310,1045,354,1090,2.46,2.50,westTrim,false);
  for(const [name,a,b] of [['column',hallNorth,openingNorth],['return',openingSouth,hallSouth]]){
   wingBox('5322-entry-'+name+'-base',front,a,back,b,0,baseHeight,westTrim,false);
  }
+ const depth=Z(openingSouth)-Z(openingNorth),cx=X(310),cz=(Z(openingNorth)+Z(openingSouth))/2;
+ for(const step of [-1,1])glassLeaf(cx,cz+step*depth/4,.054,depth/2-.018);
+ addCollider(cx-.054,Z(openingNorth),cx+.054,Z(openingSouth));
+ wingBox('5322-portal-head',309.35,openingNorth,310.65,openingSouth,2.11,H,westTrim,false);
  wingBox('5322-threshold',309.05,openingNorth,310.95,openingSouth,.013,.026,labMetal,false);
  wingBox('5322-threshold-seam',309.56,openingNorth,309.69,openingSouth,.026,.028,westTrim,false);
  for(const [z,side] of [[hallNorth+4.7,'wood'],[openingSouth+5.9,'red']]){
@@ -2216,21 +2218,16 @@ for(const [a,b] of [[lo,northJamb],[southJamb,hi]]){
 part('front-head',x,2.29,(lo+hi)/2,.10,.10,hi-lo,black);
 part('carpet-threshold',x,.015,z,.13,.018,doorW-postWidth,seatBlack);
 wingBox('peggy-front-header',1329.5,686,1330.5,814,2.34,H,cream,false);
-for(const s of [-1,1]){
- // Two oak-framed glazed leaves opened inward, keeping the entrance clear.
- const hinge=z+s*doorW/2,cx=x+.54,leafBottom=.016,leafTop=2.14;
- const leafDepth=.055,glassWidth=.76,stileWidth=.10,glassBottom=.34,glassTop=2.02;
- const stileCenter=(glassWidth+stileWidth)/2;
- for(const edge of [-1,1])part('open-oak-door-stile',cx+edge*stileCenter,(leafBottom+leafTop)/2,
-                               hinge,stileWidth,leafTop-leafBottom,leafDepth,oak);
- part('open-oak-door-top',cx,(glassTop+leafTop)/2,hinge,glassWidth,leafTop-glassTop,leafDepth,oak);
- part('open-oak-door-bottom',cx,(leafBottom+glassBottom)/2,hinge,glassWidth,glassBottom-leafBottom,leafDepth,oak);
- panel('open-door-glass',cx,(glassBottom+glassTop)/2,hinge,glassWidth,glassTop-glassBottom,0,glass);
- part('open-door-kickplate',cx,.15,hinge+s*.039,.74,.24,.018,black);
- const pullX=cx+stileCenter;
- part('open-door-pull',pullX,1.03,hinge-s*.08,.035,.31,.035,black);
- for(const y of [.91,1.15])part('open-door-pull-mount',pullX,y,hinge-s*.052,.025,.024,.056,black);
+for(const side of [-1,1]){
+ const mid=z+side*doorW/4,w=doorW/2-.018;
+ for(const edge of [-1,1])part('door-stile',x,1.078,mid+edge*(w/2-.045),.061,2.128,.090,oak);
+ for(const [y,h] of [[.168,.306],[2.063,.148]])part('door-rail',x,y,mid,.061,h,w,oak);
+ panel('door-glass',x,1.162,mid,w-.172,1.68,-Math.PI/2,glass);
+ part('door-kickplate',x-.038,.149,mid,.016,.24,w-.06,black);
+ const pullZ=mid-side*(w/2-.13);
+ for(const depth of [-.076,.076])part('door-pull',x+depth,1.03,pullZ,.035,.31,.035,black);
 }
+addCollider(x-.052,z-doorW/2,x+.052,z+doorW/2);
 lettering('wall-title',x-.045,2.58,z,3.65,.43,-Math.PI/2,['PEGGY DRAKE HOLLAND','STUDENT LOUNGE'],'Georgia');
 wingPlaque('peggy-5130-plaque',1329,planY(z+1.14),'w',['Student','Lounge','5.130'],.21,.43);
 nativeSign('lounge-hanging',1307,785,'s',[['','PEGGY DRAKE HOLLAND','STUDENT LOUNGE']],1.9,.44);
@@ -2780,19 +2777,15 @@ let paintFinanceDirectory;
   return group;
  }
 
- function openLeaf(name,x,z,angle,length){
-  const dx=Math.cos(angle),dz=-Math.sin(angle);
-  oakLeaf(name,x,z,angle,length,.21);
-  for(let i=0;i<5;i++){
-   const a=length*i/5,b=length*(i+1)/5;
-   addCollider(Math.min(x+a*dx,x+b*dx)-.025,z+b*dz-.025,Math.max(x+a*dx,x+b*dx)+.025,z+a*dz+.025);
-  }
+ function closedLeaves(name,left,right,z,count){
+  const span=right-left,width=span/count;
+  for(let i=0;i<count;i++)oakLeaf(name,left+i*width+.008,z,0,width-.016,.24);
+  addCollider(left,z-.05,right,z+.05);
  }
- openLeaf('5142-front-door',X(C142.door-C142.jamb)+.07,Z(front),Math.PI/2,.98);
+ closedLeaves('5142-front-door',X(C142.door-C142.jamb),X(C142.door+C142.jamb),Z(front),1);
  wingPart('5142a-frame-head',X((classWest+innerRight)/2),2.145,Z(partition),insideWidth*S,.065,.11,westTrim);
  for(const mx of [classWest,innerRight])wingPart('5142a-frame-jamb',X(mx),1.07,Z(partition),.071,2.14,.11,westTrim);
- openLeaf('5142a-west-leaf',X(classWest)+.057,Z(partition),Math.PI/2,.98);
- openLeaf('5142a-east-leaf',X(innerRight)-.057,Z(partition),Math.PI*.64,.98);
+ closedLeaves('5142a-leaf',X(classWest)+.03,X(innerRight)-.03,Z(partition),2);
  wingBox('5142-low-cabinet',classWest,672,classWest+7.8,691,0,.65,westTrim);
  wingPart('5142-side-wall-screen',X(classWest)+.048,1.56,Z(681),.086,.57,1.02,westTrim);
  wingPart('5142-side-wall-screen-face',X(classWest)+.094,1.56,Z(681),.007,.50,.95,std({color:0x344149,roughness:.37}));
@@ -3412,9 +3405,9 @@ let paintFinanceDirectory;
           alcoveCeiling,0,H-.006,0).rotation.x=-Math.PI/2;
  wallSpan('classroom-carpet-threshold',seamA,seamB,.002,.014,frontTrim,.027);
 
- function alcoveDoor(number,a,b,offset,{swing,exit=false}={}){
+ function alcoveDoor(number,a,b,offset,{exit=false}={}){
   const face=classroomFace(alcoveP(...a),alcoveP(...b));
-  const u=offset*S,width=exit?1.35:swing?1.25:.92,height=2.12;
+  const u=offset*S,width=exit?1.35:number==='5.154'?1.25:.92,height=2.12;
   const left=u-width/2-.032,right=u+width/2+.032;
   const label=number==='5.154'?['Seminar','Room',number,'25 seated']:['Office',number];
   hallWall(number+'-wall-left',face.at(0),face.at(left));
@@ -3422,27 +3415,11 @@ let paintFinanceDirectory;
   wallSpan(number+'-header',face.at(left),face.at(right),height,H,cream);
   for(const jamb of [left,right])faceBox(face,number+'-jamb',jamb,0,height/2,.058,height,.16,frontTrim);
   faceBox(face,number+'-head',u,.024,height+.015,right-left+.058,.056,.144,frontTrim);
-  if(swing){
-   const [hx,hz]=face.at(right-.04,-.045);
-   const leafAngle=face.angle+Math.PI*.49;
-   const leafEnd=[hx+Math.cos(leafAngle)*(width-.025)/S,hz-Math.sin(leafAngle)*(width-.025)/S];
-   if(swing==='glazed'){
-    oakLeaf(number+'-open-door',X(hx),Z(hz),leafAngle,width-.025,.42,false,1.11);
-    wallSpan(number+'-open-leaf-edge',[hx,hz],leafEnd,.015,.08,westOak,.04,true);
-   }else{
-    wallSpan(number+'-open-door',[hx,hz],leafEnd,0,height-.025,westOak,.057,true);
-    const leaf=classroomFace([hx,hz],leafEnd);
-    for(const side of [-1,1]){
-     faceBox(leaf,number+'-leaf-kick',leaf.length/2,side*.031,.115,leaf.length-.046,.199,.012,frontTrim);
-     faceBox(leaf,number+'-handle',leaf.length-.12,side*.052,.98,.13,.026,.053,westHardware);
-    }
-   }
-  }else{
    wallSpan(number+'-closed-door',face.at(left),face.at(right),0,height,westOak,.056,true);
-   faceBox(face,number+'-leaf-kick',u,.039,.114,width-.024,.22,.018,frontTrim);
-   faceBox(face,number+'-keyhole',u-.35,.044,1.028,.042,.061,.024,westHardware);
-   faceBox(face,number+'-handle',u-.31,.074,.97,.145,.029,.059,westHardware);
-  }
+  faceBox(face,number+'-leaf-kick',u,.039,.114,width-.024,.22,.018,frontTrim);
+  faceBox(face,number+'-keyhole',u-.35,.044,1.028,.042,.061,.024,westHardware);
+  faceBox(face,number+'-handle',u-.31,.074,.97,.145,.029,.059,westHardware);
+
   if(exit){
    faceBox(face,number+'-exit-housing',u,.115,2.48,.40,.192,.066,frontTrim);
    const signPoint=face.at(u,.153);
@@ -3459,7 +3436,7 @@ let paintFinanceDirectory;
   const plaque=wingPlaque(number+'-plaque',px,pz,'s',label,.175,.32);
   plaque.rotation.y=face.angle;plaque.position.set(X(px),1.39,Z(pz));
  }
- alcoveDoor('5.154',[0,0],[0,22],10.5,{swing:'glazed'});
+ alcoveDoor('5.154',[0,0],[0,22],10.5);
  alcoveDoor('5.155',[47,22],[47,57],17);
  alcoveDoor('5.156',[47,57],[68,57],10.5);
  alcoveDoor('5.157',[68,57],[68,0],46.5);
@@ -3494,7 +3471,7 @@ let paintFinanceDirectory;
  hallWall('east-gallery-southwest-exterior',gallerySouthOutline[1],gallerySouthOutline[2]);
  hallWall('east-gallery-southwest-return',gallerySouthOutline[2],gallerySouthOutline[3]);
  alcoveDoor('gallery-to-peggy',[gallery.endDoor,gallery.north],[gallery.endDoor,gallery.south],
-            gallery.north-gallery.center,{swing:'oak',exit:true});
+            gallery.north-gallery.center,{exit:true});
  wallSpan('east-gallery-soffit',alcoveP(112,-5),alcoveP(112,-35),2.31,H,cream,.24);
 
  const officeFloorTex=carpetTex.clone();officeFloorTex.repeat.setScalar(1/1.5);officeFloorTex.needsUpdate=true;
@@ -3698,7 +3675,7 @@ const ROOM_DB={
   '5304':{name:'CBA 5.304',full:'Double door on the north hallway',dest:[1085,1148],beacon:[1080,1148],tag:'5.304',say:'The 5.304 doors are'},
   '5304side':{name:'CBA 5.304 · side door',full:'In the vestibule before the glass doors',dest:[1030,1445],beacon:[1030,1440],tag:'5.304',say:'The 5.304 side door is'},
   '5336a':{name:'Ph.D. Lounge · CBA 5.336A',full:'Black-framed glass entrance beside the north hallway',
-           dest:[1134,PHD_LOUNGE.door],beacon:[PHD_LOUNGE.front,PHD_LOUNGE.door],tag:'5.336A',say:'The Ph.D. Lounge is'},
+           dest:[PHD_LOUNGE.front-13,PHD_LOUNGE.door],beacon:[PHD_LOUNGE.front,PHD_LOUNGE.door],tag:'5.336A',say:'The Ph.D. Lounge is'},
   '5334':{name:'PhD offices',full:'CBA 5.334 · door by the stair landing',dest:[1100,SOUTH_LANDING.suiteDoor],beacon:[1106,SOUTH_LANDING.suiteDoor],tag:'5.334',say:'The 5.334 door is'},
   'glassdoors':{name:'Glass doors',full:'East end of the vestibule',dest:[1010,1453],beacon:[1008,1453],tag:'GLASS',say:'The glass doors are'},
   'modlabeast':{name:'Mod Lab East sign',full:'Double doors at the stair landing',dest:[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-12],beacon:[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-7],tag:'MOD E',say:'The double doors are'},
@@ -3723,7 +3700,7 @@ const ATRIUM_DESTINATIONS={
  'stair5s8':{name:'Stair 5.3S8',full:'Double oak doors with wired-glass windows',dest:[332,1007],beacon:[332,998],tag:'STAIR',say:'The stair doors are'},
  'atrium':{name:'Atrium overlook',full:'Clear atrium windows and window seating',dest:[705,1020],beacon:[705,1040],tag:'ATRIUM',say:'The atrium overlook is'},
  'lockeri':{name:'Locker I',full:'Locker bank beside Projects Labs',dest:[566,1028],beacon:[566,1040],tag:'LOCKER I',say:'Locker I is'},
- '5322':{name:'CBA 5.322 · Study lounge',full:'Study lounge opening at the west end of the atrium corridor',dest:[267,1019],beacon:[245,1019],tag:'5.322',say:'The study lounge is'},
+ '5322':{name:'CBA 5.322 · Study lounge',full:'Glass doors at the west end of the atrium corridor',dest:[322,1019],beacon:[310,1019],tag:'5.322',say:'The study lounge is'},
  '5328':{name:'CBA 5.328',full:'Glass door on the west side of the classroom corridor',dest:[332,1270],beacon:[314,1270],tag:'5.328',say:'The 5.328 door is'},
  '5330':{name:'CBA 5.330',full:'Glass door on the east side of the classroom corridor',dest:[332,1320],beacon:[350,1320],tag:'5.330',say:'The 5.330 door is'}
 };
@@ -3741,13 +3718,13 @@ Object.assign(ROOM_DB,{
  ROOM_DB['5338']={name:'Classroom 5.338',full:'Glass door in the yellow bay before the south turn',dest:[332,1408],beacon:[351,1408],tag:'5.338',say:'The classroom door is'};
 ROOM_DB['5322lounge']={...ROOM_DB['5322']};
  ROOM_DB['5322']={name:'CBA 5.322',full:'Glass door on the west side of the classroom corridor',dest:[332,1100],beacon:[312,1100],tag:'5.322',say:'The 5.322 door is'};
- ROOM_DB['5130']={name:'Peggy Drake Holland Student Lounge · 5.130',full:'Entrances from the escalator landing and the 5.158–5.167 office hallway',dest:[1380,PEGGY_FRONT.door],beacon:[1332,PEGGY_FRONT.door],tag:'5.130',say:'The student lounge is'};
+ ROOM_DB['5130']={name:'Peggy Drake Holland Student Lounge · 5.130',full:'Entrances from the escalator landing and the 5.158–5.167 office hallway',dest:[1313,PEGGY_FRONT.door],beacon:[1332,PEGGY_FRONT.door],tag:'5.130',say:'The student lounge is'};
  ROOM_DB['peggy']=ROOM_DB['peggydrakeholland']=ROOM_DB['studentlounge']=ROOM_DB['5130'];
  ROOM_DB['5118']={name:'GSB 5.118 · Women’s Restroom',full:'Accessible white door around the wood corner',dest:[1283,839],beacon:[1265,839],tag:'5.118',say:'The women’s restroom is'};
  ROOM_DB['5120']={name:'GSB 5.120 · Electrical',full:'White double doors beside the women’s restroom',dest:[1283,859],beacon:[1265,859],tag:'5.120',say:'The electrical door is'};
  ROOM_DB['5122']={name:'GSB 5.122 · Storage',full:'Oak door in the angled wall beside the fountain',dest:[1247,930],beacon:[1233,923],tag:'5.122',say:'The storage door is'};
  Object.assign(ROOM_DB['5142'],{dest:[C142.door,729],beacon:[C142.door,715]});
- Object.assign(ROOM_DB['5142a'],{dest:[C142.west+C142.insideWidth/2,613],beacon:[C142.west+C142.insideWidth/2,645]});
+ Object.assign(ROOM_DB['5142a'],{dest:ROOM_DB['5142'].dest,beacon:ROOM_DB['5142'].beacon});
  for(const [key,label,tag,dest,beacon] of [
   ['5148','GSB 5.148','5.148',[FINANCE_HALL.center,665],[FINANCE_HALL.east-2,665]],
   ['5146','GSB 5.146','5.146',[FINANCE_HALL.center,595],[FINANCE_HALL.east-2,595]],

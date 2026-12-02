@@ -1,6 +1,7 @@
 // Level 4 architecture and room directory. The campus runtime owns input and rendering.
 async function buildLevel4(ANISO) {
 const scene=new THREE.Group();
+const swingDoors=makeSwingDoors();
 const S=0.07, H=2.9;
 const X=m=>(m-1300)*S, Z=m=>(m-980)*S;
 const V=p=>[X(p[0]),Z(p[1])];
@@ -572,18 +573,18 @@ for(let i=0;i<8;i++){
 
 function chairAt(mx,my,rot){const g=grp();const m=std({color:0x4a3c33,roughness:.9});B(g,.5,.08,.5,0,.45,0,m);B(g,.5,.5,.08,0,.78,-.22,m);for(const [a,b] of [[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]])B(g,.03,.45,.03,a,.22,b,M.black);g.position.set(X(mx),0,Z(my));g.rotation.y=rot;scene.add(g);addCollider(X(mx)-.3,Z(my)-.3,X(mx)+.3,Z(my)+.3)}
 // Suite entrances off the CBA passage (Recruiting Operations 4.128, and 4.126 which is laid out the same way):
-// bronze-framed glass, a closed glass door at the north end that you can still walk through, poster on the sidelight.
+// bronze-framed glass, a closed glass door at the north end, poster on the sidelight.
 function suiteEntrance(z0,z1,poster){
   const W_=wall([1342,z0],[1342,z1],[1320,(z0+z1)/2]),g=grp(),w=(z1-z0)*S,dw=1.1;
   B(g,w,.08,.09,0,2.36,0,M.bronze);B(g,.08,2.4,.09,-w/2,1.2,0,M.bronze);B(g,.08,2.4,.09,w/2,1.2,0,M.bronze);B(g,.08,2.4,.09,-w/2+dw,1.2,0,M.bronze);
   const sl=plane(w-dw,2.32,M.glass);sl.position.set(dw/2,1.16,0);g.add(sl);
-  const lf=grp();lf.position.set(-w/2+.05,0,0);g.add(lf);   // the door leaf, shown closed (no collision, so you can walk in)
+  const lf=grp();lf.position.set(-w/2+.05,0,0);g.add(lf);
   const lg=plane(dw-.1,2.28,M.glass);lg.position.set((dw-.1)/2,1.14,0);lf.add(lg);for(const [x,y,ww,hh] of [[(dw-.1)/2,2.26,dw-.1,.06],[(dw-.1)/2,.05,dw-.1,.1],[.02,1.14,.05,2.28],[dw-.12,1.14,.05,2.28]])B(lf,ww,hh,.05,x,y,0,M.bronze);
   B(lf,.03,.6,.03,dw-.2,1.05,.05,M.steel);B(lf,.03,.6,.03,dw-.2,1.05,-.05,M.steel);
   if(poster){const pt=poster();for(const z of [.006,-.006]){const pp=plane(.42,.56,basic(pt));pp.position.set(dw/2+.05,1.35,z);if(z<0)pp.rotation.y=Math.PI;g.add(pp)}}
   const hd=new THREE.Mesh(new THREE.BoxGeometry(w,H-2.4,.2),M.wall);hd.position.y=(H+2.4)/2;g.add(hd);
   W_.put(g,.5);
-  const q1=V([1342,z0+dw/S+1]),q2=V([1342,z1]);segs.push({ax:q1[0],az:q1[1],bx:q2[0],bz:q2[1],h:.05});
+  const q1=V([1342,z0]),q2=V([1342,z1]);segs.push({ax:q1[0],az:q1[1],bx:q2[0],bz:q2[1],h:.05});
 }
 suiteEntrance(1053,1081,()=>{const [c,x]=cvs(300,400);x.fillStyle='#c1561d';x.fillRect(0,0,300,400);x.fillStyle='#fff';x.fillRect(16,18,72,72);x.fillRect(16,104,72,72);x.fillStyle='#222';for(let i=0;i<60;i++){x.fillRect(20+((i*7)%64),22+((i*13)%64),6,6);x.fillRect(20+((i*11)%64),108+((i*5)%64),6,6)}
  x.fillStyle='#fff';x.font=`600 15px ${SIGNF}`;x.fillText('HEADSHOTS AT McCOMBS',100,34);x.fillText('QUESTIONS',100,120);x.font='400 11px Rubik,sans-serif';x.fillText('Book at the Ford Career Center',100,52);x.fillText('Scan to email the team',100,138);
@@ -1003,6 +1004,7 @@ bin(1286,1041,0x8a8e92,'LANDFILL');bin(1276,1041,0x1f4fa8,'RECYCLE');
   const panel=std({map:oakTex,color:0x76533c,roughness:.58});
   const frame=std({color:0x0d0d0d,roughness:.7});
   g.name='NRG Productivity Center portal';
+  const leaves=[];
   for(const side of [-1,1]){
     const x=side*(w/2+.25);
     B(g,.50,2.46,.39,x,1.23,-.025,casing);
@@ -1012,28 +1014,33 @@ bin(1286,1041,0x8a8e92,'LANDFILL');bin(1276,1041,0x1f4fa8,'RECYCLE');
       B(g,width,height,.43,x,y,-.025,casing);
     }
     B(g,.063,h,.075,side*(w/2-.031),h/2,depth,frame);
+    const hinge=grp();hinge.name='NRG main door hinge';g.add(hinge);
     const leaf=side*w/4;
-    B(g,w/2-.055,.205,.064,leaf,.1025,depth,frame);
-    B(g,w/2-.055,.18,.064,leaf,h-.09,depth,frame);
-    B(g,.083,h,.064,side*.046,h/2,depth,frame);
+    B(hinge,w/2-.055,.205,.064,leaf,.1025,depth,frame);
+    B(hinge,w/2-.055,.18,.064,leaf,h-.09,depth,frame);
+    B(hinge,.083,h,.064,side*.046,h/2,depth,frame);
     const pane=plane(w/2-.132,h-.385,M.glass);
     pane.name='NRG entry glass';
-    pane.position.set(leaf,.205+(h-.385)/2,depth);g.add(pane);
-    B(g,.029,.63,.03,side*.075,1.05,depth+.094,M.brushed);
-    for(const y of [.747,1.353])B(g,.032,.033,.084,side*.075,y,depth+.054,M.brushed);
-    B(g,w/2-.09,.055,.059,leaf,1.02,depth-.063,M.brushed);
-    for(const x of [leaf-.29,leaf+.29])B(g,.049,.093,.061,x,1.02,depth-.04,frame);
-    B(g,.22,.052,.06,leaf+side*.21,h-.14,depth-.065,M.brushed);
-    B(g,.21,.014,.022,leaf+side*.13,h-.093,depth-.078,M.steel).rotation.z=.05*side;
+    pane.position.set(leaf,.205+(h-.385)/2,depth);hinge.add(pane);camBlockers.push(pane);
+    B(hinge,.029,.63,.03,side*.075,1.05,depth+.094,M.brushed);
+    for(const y of [.747,1.353])B(hinge,.032,.033,.084,side*.075,y,depth+.054,M.brushed);
+    B(hinge,w/2-.09,.055,.059,leaf,1.02,depth-.063,M.brushed);
+    for(const x of [leaf-.29,leaf+.29])B(hinge,.049,.093,.061,x,1.02,depth-.04,frame);
+    B(hinge,.22,.052,.06,leaf+side*.21,h-.14,depth-.065,M.brushed);
+    B(hinge,.21,.014,.022,leaf+side*.13,h-.093,depth-.078,M.steel).rotation.z=.05*side;
     const [c,xn]=cvs(420,145);xn.fillStyle='#f3f1e9';xn.fillRect(0,0,420,145);
     xn.fillStyle='#333';xn.textAlign='center';xn.font='600 22px Georgia,serif';
     xn.fillText(side<0?'McCombs School of Business':'NRG Productivity Center',210,59);
     xn.font='600 17px Rubik,sans-serif';
     xn.fillText(side<0?'NRG PRODUCTIVITY CENTER':'THE UNIVERSITY OF TEXAS AT AUSTIN',210,94);
     const notice=signObj(tex(c),w/2-.128,.245);
-    notice.position.set(leaf,1.53,depth+.004);g.add(notice);
+    notice.position.set(leaf,1.53,depth+.004);hinge.add(notice);
     const frost=plane(w/2-.128,.245,std({color:0xc1c0b6,roughness:.64}));
-    frost.rotation.y=Math.PI;frost.position.set(leaf,1.53,depth-.004);g.add(frost);
+    frost.rotation.y=Math.PI;frost.position.set(leaf,1.53,depth-.004);hinge.add(frost);
+    const offset=new THREE.Vector3(side*(w/2-.053),0,depth);
+    hinge.position.copy(offset);
+    for(const part of hinge.children)part.position.sub(offset);
+    leaves.push({hinge,side});
   }
   B(g,w+1.02,.19,.41,0,2.46,-.02,casing);
   B(g,w+1.08,.053,.47,0,2.369,-.02,casing);
@@ -1060,6 +1067,7 @@ bin(1286,1041,0x8a8e92,'LANDFILL');bin(1276,1041,0x1f4fa8,'RECYCLE');
   B(g,.067,.093,.037,1.37,2.289,-NRG_FRONT_DEPTH-.018,M.red);
   B(g,.054,.021,.013,1.37,2.302,-NRG_FRONT_DEPTH-.040,M.light);
   WNRG.put(g,NRG_PORTAL);
+  swingDoors.add(g,w-.08,leaves,0,depth);
 
   const [pc,px]=cvs(256,144);px.fillStyle='#ddddd0';px.fillRect(0,0,256,144);
   px.strokeStyle='#f3f2e6';px.lineWidth=7;px.strokeRect(4,4,248,136);
@@ -1443,7 +1451,6 @@ bin(1286,1041,0x8a8e92,'LANDFILL');bin(1276,1041,0x1f4fa8,'RECYCLE');
    }
    const portal=portalModel.clone();portal.scale.x=mirrored;suite.add(portal);
    const leaf=portal.getObjectByName(studyDoorLeaf.name);
-   if(edge===hallRight||edge===hallLeft)leaf.rotation.y=-1.46;
    for(const [label,y] of [[title,1.57],['GSB '+nr,1.487]]){
      const plaque=signObj(plaqueTex(label,'',256,92),.148,.065);
      plaque.name=label;plaque.position.set(.119-hingeX,y,.034);plaque.scale.x=mirrored;leaf.add(plaque);
@@ -1455,6 +1462,7 @@ bin(1286,1041,0x8a8e92,'LANDFILL');bin(1276,1041,0x1f4fa8,'RECYCLE');
    const ceilingLight=plane(.57,1.18,M.light);
    ceilingLight.rotation.x=Math.PI/2;ceilingLight.position.set(0,H-.012,-1.52);suite.add(ceilingLight);
    face.put(suite,t);
+   swingDoors.add(portal,.84,[{hinge:leaf,side:1}],.119);
    NRG_STUDY_ENTRIES.push({number:nr,title,footprint,approach:planPoint(point(mirrored*.119,.95)),
      beacon:planPoint(point(mirrored*.119,.55))});
  }
@@ -2170,6 +2178,16 @@ const WNC=wall([530,1193],[1280,1193],[800,1212]),WSC=wall([560,1230],[1122,1230
   servicePlaque(976.5,['Custodial'],'4.306');
  }
  WNC.put(signObj(plaqueTex('Vending','4.308',128,200),.12,.2),tOf(WNC,[925,1193]),1.55,.012);
+ {const door=grp(),w=(970-928)*S;
+  for(const side of [-1,1]){
+    B(door,w/2-.032,2.24,.074,side*w/4,1.127,0,M.door);
+    B(door,.052,2.24,.081,side*(w/2-.018),1.12,.009,M.bronze);
+    B(door,.052,.32,.044,side*.105,1.09,.06,M.brushed);
+  }
+  B(door,w,.071,.10,0,2.283,0,M.bronze);
+  WNC.put(door,tOf(WNC,[949,1193]));
+  const a=V([928,1193]),b=V([970,1193]);segs.push({ax:a[0],az:a[1],bx:b[0],bz:b[1],h:.049});
+ }
  // The elevator sits at the back of a lit recess with plaster side returns.
  {const {left,right,front,back,soffit}=CBA_ELEVATOR;
   const alcove=wall([left,back],[right,back],[1033,front]);
@@ -2509,26 +2527,32 @@ function seg3(p,q,h0,h1,t,mat,cam){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),ang=M
    front.put(bay,.5);
  }
 
- // Trim and sidelights are solid. The glass leaves stay closed while the avatar crosses either doorway.
+ // The center leaves swing independently of the solid jambs and sidelights.
  const silver=std({color:0xcbcaca,roughness:.45,metalness:.25});
  for(const [side,entry,columnSide] of FORD_ENTRANCES){
    const width=entry.L,leafWidth=.90,sideWidth=width/2-leafWidth,h=2.69,portal=grp();
    portal.name='Ford '+side+' entrance';
    B(portal,width+.04,H-h,.12,0,(H+h)/2,0,frame);
+   const leaves=[];
    for(const s of [-1,1]){
      const x=s*leafWidth/2,sidelightX=s*(width/2-sideWidth/2);
+     const hinge=grp();hinge.name='Ford '+side+' entrance hinge';portal.add(hinge);
      const pane=plane(leafWidth-.188,2.37,storefrontGlass);
-     pane.position.set(x+s*.055,1.33,0);pane.name='Ford door glass';portal.add(pane);
-     B(portal,.078,h,.066,s*(leafWidth-.037),h/2,0,frame);
-     B(portal,.107,h,.066,s*.059,h/2,0,frame);
-     B(portal,.099,h,.012,s*.122,h/2,.039,silver);
-     B(portal,leafWidth-.018,.141,.066,x,.0705,0,frame);
-     B(portal,leafWidth-.018,.180,.066,x,h-.09,0,frame);
-     B(portal,leafWidth-.151,.046,.066,x+s*.057,1.985,0,frame);
+     pane.position.set(x+s*.055,1.33,0);pane.name='Ford door glass';hinge.add(pane);camBlockers.push(pane);
+     B(hinge,.078,h,.066,s*(leafWidth-.037),h/2,0,frame);
+     B(hinge,.107,h,.066,s*.059,h/2,0,frame);
+     B(hinge,.099,h,.012,s*.122,h/2,.039,silver);
+     B(hinge,leafWidth-.018,.141,.066,x,.0705,0,frame);
+     B(hinge,leafWidth-.018,.180,.066,x,h-.09,0,frame);
+     B(hinge,leafWidth-.151,.046,.066,x+s*.057,1.985,0,frame);
      const pull=new THREE.CatmullRomCurve3([
        [.143,.76,.069],[.236,.91,.118],[.258,1.10,.142],[.218,1.31,.12],[.143,1.44,.069]
      ].map(([dx,y,z])=>new THREE.Vector3(s*dx,y,z)));
-     portal.add(new THREE.Mesh(new THREE.TubeGeometry(pull,16,.016,8,false),silver));
+     hinge.add(new THREE.Mesh(new THREE.TubeGeometry(pull,16,.016,8,false),silver));
+     const offset=new THREE.Vector3(s*(leafWidth-.04),0,0);
+     hinge.position.copy(offset);
+     for(const part of hinge.children)part.position.sub(offset);
+     leaves.push({hinge,side:s});
      const fixed=plane(sideWidth-.026,2.37,storefrontGlass);
      fixed.position.set(sidelightX,1.33,0);portal.add(fixed);camBlockers.push(fixed);
      B(portal,sideWidth,.135,.08,sidelightX,.0675,0,frame);
@@ -2536,7 +2560,7 @@ function seg3(p,q,h0,h1,t,mat,cam){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),ang=M
      B(portal,sideWidth,.18,.08,sidelightX,h-.09,0,frame);
      B(portal,.045,h,.09,s*(width/2-.023),h/2,0,frame);
    }
-   B(portal,.036,.067,.027,.035,.936,.043,M.steel);
+   B(leaves[1].hinge,.036,.067,.027,.035-leaves[1].hinge.position.x,.936,.043,M.steel);
    const columnX=columnSide*(width/2+.025);
    const pier=B(portal,.40,H,.40,columnX,H/2,0,M.wall);
    camBlockers.push(pier);
@@ -2548,6 +2572,7 @@ function seg3(p,q,h0,h1,t,mat,cam){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),ang=M
    const plaque=signObj(plaqueTex('4.114','',128,200),.093,.177);
    plaque.position.set(columnX-columnSide*.151,1.49,.208);portal.add(plaque);
    entry.put(portal,.5);
+   swingDoors.add(portal,leafWidth*2,leaves);
 
    const innerEnd=columnSide>0?1:0;
    for(const [start,end] of [[0,sideWidth/width],[1-sideWidth/width,1]]){
@@ -2738,16 +2763,17 @@ function seg3(p,q,h0,h1,t,mat,cam){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),ang=M
  const doorWood=std({map:oakTex,color:0x8a4c32,roughness:.67});
  const chairBlue=std({color:0x556d82,roughness:.77});
  const doorClear=1.28;
- const windowDoor=grp();
- B(windowDoor,.91,2.1,.053,-.143,1.07,-.017,doorWood);
+ const windowDoor=grp(),interviewLeaf=grp(),interviewHinge=-.598;
+ interviewLeaf.name='Ford interview hinge';interviewLeaf.position.x=interviewHinge;windowDoor.add(interviewLeaf);
+ B(interviewLeaf,.91,2.1,.053,-.143-interviewHinge,1.07,-.017,doorWood);
  for(const x of [-.609,.325,.601])B(windowDoor,.058,2.66,.092,x,1.33,0,frame);
  for(const y of [2.167,2.633])B(windowDoor,1.24,.06,.092,0,y,0,frame);
  const sideGlass=plane(.215,.99,bronzeGlass);sideGlass.position.set(.467,1.633,-.005);windowDoor.add(sideGlass);
  const flutedGlass=plane(.215,1.08,ribbedGlass);flutedGlass.position.set(.467,.565,-.007);windowDoor.add(flutedGlass);
  B(windowDoor,.235,.044,.081,.467,1.124,.004,frame);
  const transom=plane(1.16,.423,bronzeGlass);transom.position.set(0,2.406,-.005);windowDoor.add(transom);
- B(windowDoor,.035,.052,.045,.239,1.035,.028,M.brushed);
- B(windowDoor,.111,.024,.033,.195,1.035,.060,M.brushed);
+ B(interviewLeaf,.035,.052,.045,.239-interviewHinge,1.035,.028,M.brushed);
+ B(interviewLeaf,.111,.024,.033,.195-interviewHinge,1.035,.060,M.brushed);
  B(windowDoor,1.24,.014,.11,0,.008,0,M.brushed);
 
  function sittingChair(group,x,z,yaw){
@@ -2843,6 +2869,7 @@ function seg3(p,q,h0,h1,t,mat,cam){const L=Math.hypot(q[0]-p[0],q[1]-p[1]),ang=M
    }
    if(sponsor)portal.add(sponsorCard(sponsor[0],sponsor[1],mirror));
    face.put(portal,t);
+   swingDoors.add(portal,.91,[{hinge:portal.getObjectByName(interviewLeaf.name),side:-1}],-.143);
    const doorAxis=mirror*.143/face.L;
    guard(face.at(t-mirror*halfOpening),face.at(t-mirror*.322/face.L),.036);
    const inside=planPoint(face.at(t+doorAxis,-.38));
@@ -3283,7 +3310,7 @@ const ROOM_DB={
   '4112b':RM('AIM Reading Room','GSB 4.112B',aimPlan(0,-1.18),'4.112B','The AIM Reading Room doors are',aimPlan(0,AIM_SETBACK-.57)),
   '4114':RM('Ford Career Center','GSB 4.114 · front desk',westWingPlan([1030,922]),'4.114','The Ford Career Center front desk is',westWingPlan([1030,916])),
   '4112a':RM('NRG Productivity Center','GSB 4.112A',nrgPoint(NRG_PORTAL,1.4),'NRG','The NRG Productivity Center doors are',nrgPoint(NRG_PORTAL,.65)),
-  '4128':RM('Recruiting Operations','GSB 4.128 · Ford Career Center Recruitment Services',[1372,1067],'4.128','Recruiting Operations is',[1372,1067]),
+  '4128':RM('Recruiting Operations','GSB 4.128 · Ford Career Center Recruitment Services',[1330,1067],'4.128','Recruiting Operations is',[1340,1067]),
   '4120':RM('Women\'s restroom','GSB 4.120',[1310,1063.5],'4.120','The women\'s room is',[1298,1063.5]),
   '4126':RM('GSB 4.126','Offices 4.126A–K',[1325,1193],'4.126','The 4.126 entrance is',[1330,1193]),
   '4128j':RM('GSB 4.128J','Recruiting Operations office',[1490,1067],'4.128J','4.128J is'),
@@ -3314,7 +3341,7 @@ const ROOM_DB={
   'escalators':RM('Escalators','Down to the 3rd floor · board at the west end',ESC_WEST_BOARDING,'ESC','The escalators are'),
   'stair1':RM('Stair 1','Exit stairs · in the hall beside the elevators',[GSB_STAIR1.stairX,GSB_STAIR1.mensZ],'STAIR 1','Stair 1 is',[GSB_STAIR1.stairX,GSB_STAIR1.face-6]),
   'cba':RM('CBA north corridor','By the atrium windows',[845,1212],'CBA','The atrium windows are',[845,1224]),
-  '4308':RM('Vending','CBA 4.308',[949,1172],'4.308','The vending room is'),
+  '4308':RM('Vending','CBA 4.308',[949,1205],'4.308','The vending room is'),
   '4306':RM('Pantry','CBA 4.306 · Custodial',[987,1210],'4.306','The pantry is',[987,1200]),
   '4310':RM('Telephone Equipment','CBA 4.310',[914,1204],'4.310','4.310 is',[914,1200]),
   '4312':RM('Communications','CBA 4.312',[890.5,1210],'4.312','4.312 is',[890.5,1200]),
@@ -3355,6 +3382,9 @@ DOOR100.forEach((mx,i)=>{const L='ABCDEFGH'[i];ROOM_DB['4100'+L.toLowerCase()]=R
 for(const [mx,L,y] of [[1365,'a',1186],[1405,'c',1186],[1445,'e',1186],[1485,'g',1186],[1530,'j',1186],[1365,'b',1200],[1405,'d',1200],[1445,'f',1200],[1485,'h',1200],[1530,'k',1200]])ROOM_DB['4126'+L]=RM('GSB 4.126'+L.toUpperCase(),'4.126 office',[mx,1193],'4.126'+L.toUpperCase(),'4.126'+L.toUpperCase()+' is',[mx,y]);
 for(const [mx,L] of [[1365,'a'],[1405,'c'],[1445,'e'],[1485,'g']])ROOM_DB['4128'+L]=RM('GSB 4.128'+L.toUpperCase(),'Recruiting Operations office',[mx,1063],'4.128'+L.toUpperCase(),'4.128'+L.toUpperCase()+' is');
 for(const [mx,L] of [[1352,'b'],[1432,'d'],[1462,'f'],[1492,'h']])ROOM_DB['4128'+L]=RM('GSB 4.128'+L.toUpperCase(),'Recruiting Operations office',[mx,1071],'4.128'+L.toUpperCase(),'4.128'+L.toUpperCase()+' is');
+for(const [key,room] of Object.entries(ROOM_DB))if(/^4128[a-z]$/.test(key)){
+  room.dest=ROOM_DB['4128'].dest;room.beacon=ROOM_DB['4128'].beacon;
+}
 const ALIAS={mpa:'4112ca',mpaoffice:'4112ca',mpaprogramoffice:'4112ca',aim:'4112b',aimreadingroom:'4112b',readingroom:'4112b',ford:'4114',fordcareercenter:'4114',careercenter:'4114',fcc:'4114',
   nrg:'4112a',nrgproductivitycenter:'4112a',productivitycenter:'4112a',reliant:'4112a',recruiting:'4128',recruitingoperations:'4128',recops:'4128',
   exit:'stair',stairs:'stair',stair2:'stair',balconies:'balcony',outside:'balcony',elevator:'elevators',elev:'elevators',escalator:'escalators',esc:'escalators',
@@ -3434,9 +3464,12 @@ const mapPlan=level4Plan(V,{
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
   atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,stairHall,
+  layoutSwingDoors:swingDoors.layoutSwingDoors,canPushThroughDoor:swingDoors.canPushThroughDoor,
+  animate(dt,time,position){swingDoors.update(dt,position);},
   hallwayFixtures:{makeBin,makeDrinkingFountain,makeFireCabinet,metal:M.brushed,oak:M.oak,base:M.base},
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
-  bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
+  bounds:[[X(350),Z(445)],[X(1620),Z(1612)]],
+  footprint:[INTERIOR,NRG_ROOM,NRG_PRINT_ROOM,...NRG_STUDY_ENTRIES.map(room=>room.footprint),FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],
   gsb:[X(PIT[0]),Z(PIT[1]),X(PIT[2]),Z(PIT[3])],cba:[X(PIT2[0]),Z(PIT2[1]),X(PIT2[2]),Z(PIT2[3])]};
 }
