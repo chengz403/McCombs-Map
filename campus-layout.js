@@ -109,6 +109,15 @@ function registerLevel(model, level, reference, alignment) {
     geom.computeBoundingSphere();
     object.geometry=geom;
   });
+  // Geometry is aligned in world coordinates. Keep swinging hinges on their
+  // aligned jambs so the leaves rotate around the same point after registration.
+  for(const pivot of model.doorPivots??[]){
+    pivot.getWorldPosition(before);
+    const [wx,wz]=toWorld([before.x,before.z]);
+    const shift=pivot.parent.worldToLocal(after.set(wx,before.y,wz)).sub(pivot.position);
+    pivot.position.add(shift);
+    for(const child of pivot.children)child.position.sub(shift);
+  }
   for(const light of sourceLights)light.parent.remove(light);
   model.scene.position.y=y;
   model.scene.name='Level '+level;

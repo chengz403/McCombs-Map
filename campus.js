@@ -250,9 +250,12 @@ function move(vx,vz,dt){
       }
     }
   }
-  if(!f.blocked([player.x+dx,player.z+dz])){player.x+=dx;player.z+=dz;return;}
-  if(!f.blocked([player.x+dx,player.z]))player.x+=dx;
-  if(!f.blocked([player.x,player.z+dz]))player.z+=dz;
+  const destination=[player.x+dx,player.z+dz];
+  if(f.model?.canPushThroughDoor&&(dx||dz)&&
+      !f.model.canPushThroughDoor(f.toLocal([player.x,player.z]),f.toLocal(destination)))return;
+  if(!f.blocked(destination)){player.x+=dx;player.z+=dz;return;}
+  if(!f.blocked([destination[0],player.z]))player.x=destination[0];
+  if(!f.blocked([player.x,destination[1]]))player.z=destination[1];
 }
 function angleLerp(a,b,k){
   const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));
