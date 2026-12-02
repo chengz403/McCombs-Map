@@ -20,7 +20,7 @@ const DIRECTORY_LAYOUTS={
       '2.304':[522,555],'2.312':[527,608],'2.564':[486,904],
     },
     destinations:{
-      'gsb-elevators':[395,657],'cba-elevator':[462,601],
+      'gsb-elevators':[395,657],'cba-elevator':[483,590],outreach:[490,632],
     },
     entrances:{plaza:[380,728],'hall-of-honors':[749,380]},
     points:[
@@ -103,6 +103,11 @@ const DIRECTORY_LAYOUTS={
 
 function directoryLandmarks(layout,f,reference){
   const pairs=layout.points.map(([plan,pixel])=>[f.plan(plan),pixel]);
+  if(f.level===2){
+    const x=f.model.crossCenter;
+    for(const [z,pixel] of [[27.6,[488,460]],[43.9,[487,589]],[55.5,[491,672]]])
+      pairs.push([f.plan([x,z]),pixel]);
+  }
   for(const [number,pixel] of Object.entries(layout.roomCenters)){
     const room=f.mapPlan.rooms.find(r=>r.number===number);
     if(room)pairs.push([[room.label.x,room.label.z],pixel]);
