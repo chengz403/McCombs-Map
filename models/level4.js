@@ -708,6 +708,20 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  }
 }
 
+function stairOneCard(level){
+ const [c,x]=cvs(240,126);x.fillStyle='#181817';x.fillRect(0,0,240,126);
+ x.fillStyle='#eee5cb';x.textAlign='center';x.font='700 37px Georgia,serif';
+ x.fillText('STAIR 1',120,53);x.font='700 28px Georgia,serif';x.fillText('Floor '+level,120,98);
+ return tex(c);
+}
+function stairOneMenPlaque(number){
+ const [c,x]=cvs(164,250);x.fillStyle='#171817';x.fillRect(0,0,164,250);
+ menSymbols(x,40,51,80,'#e5dfcd');wheelchairIcon(x,113,51,75,'#e5dfcd');
+ x.fillStyle='#e5dfcd';x.textAlign='center';x.font='600 31px '+SIGNF;x.fillText(number,82,155);
+ x.fillRect(20,174,124,2);x.fillText('MEN',82,216);
+ return tex(c);
+}
+const stairHallStart=scene.children.length,stairHallBoxes=colliders.length;
 {
  const {left,woodX,front,hallNorth,face,end,stairX,mensZ,custodialX}=GSB_STAIR1;
  const stairFace=wall([left,face],[end,face],[stairX,front]);
@@ -723,17 +737,16 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
    B(stair,.044,.046,.057,s*.114,1.00,.052,brass);
    B(stair,.136,.024,.032,s*.169,1.00,.083,brass);
  }
- const [sc,sx]=cvs(240,126);sx.fillStyle='#181817';sx.fillRect(0,0,240,126);
- sx.fillStyle='#eee5cb';sx.textAlign='center';sx.font='700 37px Georgia,serif';
- sx.fillText('STAIR 1',120,53);sx.font='700 28px Georgia,serif';sx.fillText('Floor 4',120,98);
- const card=signObj(tex(sc),.294,.154);card.position.set(-.44,1.59,.026);stair.add(card);
+ const card=signObj(stairOneCard(4),.294,.154);
+ card.name='Stair 1 door card';card.position.set(-.44,1.59,.026);stair.add(card);
  stairFace.put(stair,tOf(stairFace,[stairX,face]));
  stairFace.put(plane(stairFace.L,.009,M.base),.5,2.367,.013);
  const exit=grp();B(exit,.31,.16,.063,0,0,.032,M.brushed);
  const exitFace=plane(.294,.145,basic(exitTex,{toneMapped:false}));exitFace.position.z=.065;exit.add(exitFace);
  stairFace.put(exit,tOf(stairFace,[stairX,face]),2.61,.015);
  hanging(976,1043,Math.PI/2,exitTex,null,.29,.137,2.756);
- projSign(gsbElevatorReturn,[left,front+3],'Floor 4',2.52,'STAIR 1');
+ const blade=projSign(gsbElevatorReturn,[left,front+3],'Floor 4',2.52,'STAIR 1');
+ blade.children.slice(1).forEach(face=>{face.name='Stair 1 projecting sign face';});
 
  const hose=grp();hose.name='Stair 1 fire hose cabinet';
  B(hose,.634,.84,.026,0,0,.014,M.bronze);
@@ -744,7 +757,7 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  const hoseLabel=signObj(tex(fc),.25,.081);hoseLabel.position.set(0,.208,.046);hose.add(hoseLabel);
  B(hose,.086,.14,.004,0,.078,.047,M.wall);
  stairFace.put(hose,tOf(stairFace,[991.65,face]),1.28,.012);
- stairFace.put(signObj(plaqueTex('Stair','4.1S1',128,200),.108,.205),tOf(stairFace,[985.8,face]),1.43,.011);
+ stairFace.put(signObj(plaqueTex('Stair','4.1S1',128,200),.108,.205),tOf(stairFace,[985.8,face]),1.43,.011).name='Stair 1 wall plaque';
 
  const mens=grp();mens.name="Men's restroom 4.118 door";
  const mw=.87,mh=2.21;
@@ -765,11 +778,7 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  const notice=plane(.136,.182,basic(tex(ac),{transparent:true}));notice.position.set(-.136,1.045,.064);mens.add(notice);
  rear.put(mens,tOf(rear,[end,mensZ]));
  const menLabelZ=1053.7;
- const [mc,mx]=cvs(164,250);mx.fillStyle='#171817';mx.fillRect(0,0,164,250);
- menSymbols(mx,40,51,80,'#e5dfcd');wheelchairIcon(mx,113,51,75,'#e5dfcd');
- mx.fillStyle='#e5dfcd';mx.textAlign='center';mx.font='600 31px '+SIGNF;mx.fillText('4.118',82,155);
- mx.fillRect(20,174,124,2);mx.fillText('MEN',82,216);
- rear.put(signObj(tex(mc),.121,.185),tOf(rear,[end,menLabelZ]),1.45,.021);
+ rear.put(signObj(stairOneMenPlaque('4.118'),.121,.185),tOf(rear,[end,menLabelZ]),1.45,.021).name='Stair 1 men’s plaque';
  const press=grp();
  for(const [r,d,z,mat] of [[.085,.029,.015,M.black],[.054,.017,.035,M.brushed]]){
    const part=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,24),mat);
@@ -780,7 +789,7 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  const closet=doorObj({leaf:ivory,w:.77,h:2.19,hinge:'r'});
  closet.name='Custodial 4.116 closed door';
  stairFace.put(closet,tOf(stairFace,[custodialX,face]));
- stairFace.put(signObj(plaqueTex('Custodial','4.116',140,212),.114,.188),tOf(stairFace,[custodialX-8,face]),1.43,.022);
+ stairFace.put(signObj(plaqueTex('Custodial','4.116',140,212),.114,.188),tOf(stairFace,[custodialX-8,face]),1.43,.022).name='Stair 1 custodial plaque';
  const utilityMetal=std({color:0xa8a7a3,roughness:.57,metalness:.13});
  for(const [x,width,height] of [[1011,.86,1.67],[1027,.66,1.38]]){
    const cab=grp();cab.name='Stair 1 utility cabinet';
@@ -796,6 +805,31 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  bladeSign(WS,[woodX+3,front],tex(bc),2.48,.37,.276);
  lightPanelLater.push([978,1061,H-.012,0],[1009,mensZ,H-.012,0],[1036,mensZ,H-.012,0]);
 }
+const stairHallObjects=grp();
+stairHallObjects.name='Level 4 Stair 1 corridor fixtures';
+stairHallObjects.add(...scene.children.slice(stairHallStart));
+scene.add(stairHallObjects);
+const stairHall={objects:stairHallObjects,boxes:colliders.slice(stairHallBoxes),wall:M.wall,base:M.base,ceiling:M.ceil,
+ mouth:V([GSB_STAIR1.left,GSB_STAIR1.front]),end:V([GSB_STAIR1.end,GSB_STAIR1.face]),
+ insideCorner:V([GSB_STAIR1.woodX,GSB_STAIR1.hallNorth]),stair:V([GSB_STAIR1.stairX,GSB_STAIR1.mensZ]),
+ men:V(GSB_MENS_SPOT),custodial:V([GSB_STAIR1.custodialX,GSB_STAIR1.mensZ]),
+ copy(level){
+   const objects=stairHallObjects.clone();
+   const labels={
+     'Stair 1 door card':stairOneCard(level),
+     'Stair 1 projecting sign face':projectingSignTexture('STAIR 1','Floor '+level),
+     'Stair 1 wall plaque':plaqueTex('Stair 1','Floor '+level,128,200),
+     'Stair 1 men’s plaque':stairOneMenPlaque('FLOOR '+level),
+     'Stair 1 custodial plaque':plaqueTex('Custodial','Floor '+level,140,212),
+   };
+   objects.traverse(mesh=>{
+     if(labels[mesh.name])mesh.material=basic(labels[mesh.name]);
+   });
+   objects.getObjectByName("Men's restroom 4.118 door").name="Men's restroom door";
+   objects.getObjectByName('Custodial 4.116 closed door').name='Custodial closed door';
+   objects.name='Level '+level+' Stair 1 corridor fixtures';
+   return objects;
+ }};
 function menSymbols(x,cx,cy,size,color){
   x.save();x.translate(cx,cy);x.scale(size/64,size/64);x.fillStyle=color;
   x.beginPath();x.arc(0,-23,5.5,0,2*Math.PI);x.fill();
@@ -2279,10 +2313,14 @@ function bladeSign(W,p,texture,y,w,h){
     const face=signObj(texture,w-.02,h-.02);
     face.position.set(side*.022,0,w/2);face.rotation.y=side*Math.PI/2;g.add(face);
   }
-  W.put(g,tOf(W,p),y);
+  return W.put(g,tOf(W,p),y);
 }
-function projSign(W,p,txt,y=2.45,label='Classroom'){const [c,x]=cvs(256,180);x.fillStyle='#f3f1ec';x.fillRect(0,0,256,180);x.fillStyle='#17191b';x.fillRect(0,0,256,10);x.font=`500 46px ${SIGNF}`;x.textBaseline='middle';x.fillText(label,18,64);x.font=`600 46px ${SIGNF}`;x.fillText(txt,18,124);
-  bladeSign(W,p,tex(c),y,.48,.34);
+function projectingSignTexture(label,text){
+  const [c,x]=cvs(256,180);x.fillStyle='#f3f1ec';x.fillRect(0,0,256,180);x.fillStyle='#17191b';x.fillRect(0,0,256,10);x.font=`500 46px ${SIGNF}`;x.textBaseline='middle';x.fillText(label,18,64);x.font=`600 46px ${SIGNF}`;x.fillText(text,18,124);
+  return tex(c);
+}
+function projSign(W,p,txt,y=2.45,label='Classroom'){
+  return bladeSign(W,p,projectingSignTexture(label,txt),y,.48,.34);
 }
 function classDoor(W_,p,num,{plaqueSide=1,...door}={}){
   const t=tOf(W_,p),frameWidth=(door.w||.92)+.12;
@@ -3366,7 +3404,7 @@ const mapPlan=level4Plan(V,{
     ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
-  atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,
+  atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,stairHall,
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],

@@ -26,7 +26,7 @@ const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,m
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
 const lowerCeilingOpenings=[plazaVoid,middle.gsb,middle.cba];
-clipHorizontalSurfaces(second.ceiling,lowerCeilingOpenings);
+clipArchitecture(second.ceiling,lowerCeilingOpenings);
 for(const {pos,housing,panel} of second.ceilingFixtures){
   if(lowerCeilingOpenings.some(rect=>insideRect(secondFloor.plan(pos),rect,.4))){
     housing.parent.remove(housing);panel.parent.remove(panel);
@@ -35,7 +35,12 @@ for(const {pos,housing,panel} of second.ceilingFixtures){
 const honorsBay=worldRect(secondFloor,second.honorsBay);
 const honorsHall=worldRect(secondFloor,second.honorsHall);
 const honorsEntry=worldRect(secondFloor,second.honorsEntry);
-for(const surface of [third.floor,third.ceiling])clipHorizontalSurfaces(surface,[honorsBay,honorsEntry]);
+for(const surface of [third.floor,third.ceiling])clipArchitecture(surface,[honorsBay,honorsEntry]);
+const lowerStairMouth=thirdFloor.plan([975,988]);
+for(const id of [2,3,5]){
+  const level=levels.get(id);
+  addStairOneHall(level,middle,id===5?level.plan([875,822]):lowerStairMouth);
+}
 const {hammerRight,hammerBack,deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
 const honorsBridges={
   north:cbaBounds[3],
@@ -105,7 +110,9 @@ function indexCollisions(f){
     add(wall,[Math.min(x,x1),Math.min(z,z1),Math.max(x,x1),Math.max(z,z1)]);
   }
   const bounds=[...f.bounds[0],...f.bounds[1]];
-  f.walkable=p=>(!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
+  f.walkable=p=>f.stairHall&&insideRect(p,f.stairHall.bounds)?
+    f.stairHall.walkable.some(area=>insideRect(p,area)):
+    (!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
     (f.footprint?f.footprint.some(poly=>polygonContains(p,poly))&&!f.holes?.some(poly=>polygonContains(p,poly)):insideRect(p,bounds)))||
     f.extensions.some(rect=>insideRect(p,rect));
   f.blocked=(p,r=RADIUS)=>{

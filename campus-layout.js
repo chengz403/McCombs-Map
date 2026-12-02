@@ -161,8 +161,8 @@ function worldRect(f,[west,north,east,south]) {
   return [...f.toWorld([west,north]),...f.toWorld([east,south])];
 }
 
-function clipHorizontalSurfaces(group, openings) {
-  // Clip the existing floor or ceiling triangles while keeping the texture coordinates.
+function clipArchitecture(group, openings) {
+  // Cut the intersecting triangles while preserving UVs and material groups.
   function split(poly,axis,limit,side) {
     const inside=[],outside=[];
     let a=poly.at(-1);
@@ -179,38 +179,49 @@ function clipHorizontalSurfaces(group, openings) {
     return [inside,outside];
   }
   group.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3();
   group.traverse(mesh=>{
-    if(!mesh.isMesh)return;
+    if(!mesh.isMesh||!mesh.geometry.attributes.uv)return;
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+    const cuts=openings.filter(([w,n,e,s])=>bounds.max.x>w&&bounds.min.x<e&&bounds.max.z>n&&bounds.min.z<s);
+    if(!cuts.length)return;
     const {position,uv}=mesh.geometry.attributes,index=mesh.geometry.index;
     const vertices=[],texCoords=[];
     const vector=new THREE.Vector3(),inverse=mesh.matrixWorld.clone().invert();
-    for(let i=0;i<(index?.count??position.count);i+=3){
-      let pieces=[[0,1,2].map(offset=>{
-        const k=index?index.getX(i+offset):i+offset;
-        vector.fromBufferAttribute(position,k).applyMatrix4(mesh.matrixWorld);
-        return [vector.x,vector.z,vector.y,uv.getX(k),uv.getY(k)];
-      })];
-      for(const [w,n,e,s] of openings){
-        const kept=[];
-        for(let piece of pieces){
-          for(const [axis,limit,side] of [[0,w,-1],[0,e,1],[1,n,-1],[1,s,1]]){
-            if(piece.length<3)break;
-            const [inside,outside]=split(piece,axis,limit,side);
-            if(outside.length>=3)kept.push(outside);
-            piece=inside;
+    const geometry=new THREE.BufferGeometry();
+    const ranges=Array.isArray(mesh.material)?mesh.geometry.groups:[{start:0,count:index?.count??position.count}];
+    for(const range of ranges){
+      const start=vertices.length/3;
+      for(let i=range.start;i<range.start+range.count;i+=3){
+        let pieces=[[0,1,2].map(offset=>{
+          const k=index?index.getX(i+offset):i+offset;
+          vector.fromBufferAttribute(position,k).applyMatrix4(mesh.matrixWorld);
+          return [vector.x,vector.z,vector.y,uv.getX(k),uv.getY(k)];
+        })];
+        for(const [w,n,e,s] of cuts){
+          const kept=[];
+          for(let piece of pieces){
+            for(const [axis,limit,side] of [[0,w,-1],[0,e,1],[1,n,-1],[1,s,1]]){
+              if(piece.length<3)break;
+              const [inside,outside]=split(piece,axis,limit,side);
+              if(outside.length>=3)kept.push(outside);
+              piece=inside;
+            }
+          }
+          pieces=kept;
+        }
+        for(const p of pieces)for(let j=1;j<p.length-1;j++){
+          for(const [x,z,y,u,v] of [p[0],p[j],p[j+1]]){
+            vector.set(x,y,z).applyMatrix4(inverse);
+            vertices.push(vector.x,vector.y,vector.z);texCoords.push(u,v);
           }
         }
-        pieces=kept;
       }
-      for(const p of pieces)for(let j=1;j<p.length-1;j++){
-        for(const [x,z,y,u,v] of [p[0],p[j],p[j+1]]){
-          vector.set(x,y,z).applyMatrix4(inverse);
-          vertices.push(vector.x,vector.y,vector.z);texCoords.push(u,v);
-        }
-      }
+      if(Array.isArray(mesh.material))geometry.addGroup(start,vertices.length/3-start,range.materialIndex);
     }
     mesh.geometry.dispose();
-    mesh.geometry=new THREE.BufferGeometry();
+    mesh.geometry=geometry;
     mesh.geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     mesh.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(texCoords,2));
     mesh.geometry.computeVertexNormals();
@@ -238,6 +249,109 @@ function addWall(f,a,b,height=2.9,mat=plaster) {
   f.walls.push({a,b,h:.07});f.cam.push(mesh);
   return mesh;
 }
+
+function clearStairHall(f,[w,n,e,s]){
+  clipArchitecture(f.root,[[w,n,e,s]]);
+  f.boxes=f.boxes.flatMap(box=>{
+    const {minX:a,minZ:b,maxX:c,maxZ:d}=box;
+    if(a>=e||c<=w||b>=s||d<=n)return [box];
+    const left=Math.max(a,w),right=Math.min(c,e);
+    return [[a,b,left,d],[right,b,c,d],[left,b,right,Math.min(d,n)],[left,Math.max(b,s),right,d]]
+      .filter(([x,z,u,v])=>u>x&&v>z)
+      .map(([minX,minZ,maxX,maxZ])=>({...box,minX,minZ,maxX,maxZ}));
+  });
+  f.walls=f.walls.flatMap(wall=>{
+    const {a,b}=wall,delta=b.map((value,i)=>value-a[i]);
+    const at=t=>a.map((value,i)=>value+delta[i]*t);
+    const cuts=[0,1];
+    for(const [i,edge] of [[0,w],[0,e],[1,n],[1,s]]){
+      const t=(edge-a[i])/delta[i];
+      if(t>0&&t<1)cuts.push(t);
+    }
+    cuts.sort((x,y)=>x-y);
+    return cuts.slice(1).flatMap((end,i)=>{
+      const start=cuts[i];
+      if(end-start<1e-6||insideRect(at((start+end)/2),[w,n,e,s]))return [];
+      return [{...wall,a:at(start),b:at(end)}];
+    });
+  });
+}
+
+function addStairOneHall(f,reference,[left,front]){
+  const hall=reference.stairHall,[[sourceLeft,sourceFront],[sourceEnd,sourceBack]]=[hall.mouth,hall.end];
+  const right=Math.min(left+sourceEnd-sourceLeft,reference.gsb[0]-.28);
+  const scaleX=(right-left)/(sourceEnd-sourceLeft),dx=left-sourceLeft*scaleX,dz=front-sourceFront;
+  const map=([x,z])=>[dx+x*scaleX,dz+z];
+  const [wood,returnZ]=map(hall.insideCorner),back=sourceBack+dz;
+  const bounds=[left-.048,front-.66,right+.065,Math.max(back+.13,f.level===5?7.88:7.2)];
+  clearStairHall(f,bounds);
+  const [w,n,e]=bounds;
+  const tiledFloor=[w,n,e,back+.10];
+  const walkable=[[w,n,e,front],[left,front,wood,back],[wood,returnZ,right,back]];
+  f.stairHall={bounds,walkable};
+
+  const {H}=f.model;
+  for(const [a,b,finish,ox,oz] of [
+    [[left,front],[left,back],darkSteel,-.07,0],
+    [[left,back],[right,back],hall.wall,0,.07],
+    [[right,back],[right,returnZ],hall.wall,.07,0],
+    [[right,returnZ],[wood,returnZ],hall.wall,0,-.07],
+    [[wood,returnZ],[wood,front],hall.wall,.07,0],
+    [[wood,front],[e,front],hall.wall,0,.07],
+  ]){
+    const wall=addWall(f,a,b,H,finish);
+    // Keep the facing at the template’s plan line so the copied door leaves sit in front of it.
+    wall.position.x+=ox;
+    wall.position.z+=oz;
+    const base=box3(f.root,meters(a,b),.09,.156,wall.position.x,.045,wall.position.z,hall.base);
+    base.rotation.y=wall.rotation.y;
+  }
+  // Put the wood finish on the corridor-facing side of the return.
+  const cladding=new THREE.Mesh(new THREE.PlaneGeometry(e-wood,H),reference.restroomCladding(e-wood,H));
+  cladding.rotation.y=Math.PI;cladding.position.set((wood+e)/2,H/2,front-.008);f.root.add(cladding);
+
+  const [a,b,c,d]=tiledFloor,width=c-a,length=d-b;
+  const surface=new THREE.PlaneGeometry(width,length),uv=surface.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,a+uv.getX(i)*width,uv.getY(i)*length-d);
+  const floor=new THREE.Mesh(surface,reference.floor.material);
+  floor.rotation.x=-Math.PI/2;floor.position.set((a+c)/2,.006,(b+d)/2);f.root.add(floor);
+  const roof=new THREE.Mesh(surface,hall.ceiling);
+  roof.rotation.x=Math.PI/2;roof.scale.y=-1;
+  roof.position.set((a+c)/2,H-.012,(b+d)/2);f.root.add(roof);
+
+  const fixtures=hall.copy(f.level);
+  fixtures.scale.x=scaleX;
+  fixtures.position.set(dx,0,dz);
+  f.root.add(fixtures);
+  f.boxes.push(...hall.boxes.map(({minX,minZ,maxX,maxZ})=>({
+    minX:dx+minX*scaleX,maxX:dx+maxX*scaleX,minZ:minZ+dz,maxZ:maxZ+dz,
+  })));
+  for(const x of [left+.94,wood+.57,right-1.05]){
+    const z=back-.94;
+    box3(f.root,.93,.033,.43,x,H-.041,z,lightPanelMat);
+    f.lightSpots.push({pos:[x,f.y+H-.21,z],color:new THREE.Color(0xffeed6),intensity:.58,range:7.5});
+  }
+
+  const stair=map(hall.stair),mens=map(hall.men),custodial=map(hall.custodial);
+  f.nodes.push([stair[0],front-.78],stair,[wood-.30,back-.87],[wood+.31,back-.87],mens,custodial);
+  for(const [key,name,dest] of [['stair1','Stair 1',stair],['mens','Men’s restroom',mens],
+    ['stair1custodial','Custodial closet by Stair 1',custodial]]){
+    const entry={key,level:f.level,name,full:'Floor '+f.level+' · Beside the GSB elevators',dest,beacon:dest};
+    f.rooms.set(key,entry);
+  }
+  for(const key of ['stair','stairs']){
+    const old=f.rooms.get(key);
+    if(old&&insideRect(old.dest,bounds))f.rooms.set(key,f.rooms.get('stair1'));
+  }
+  // Retain the existing Level 2 service-room search at the new service-door approach.
+  for(const key of ['2106','r106']){
+    const room=f.rooms.get(key);
+    if(room&&insideRect(room.dest,bounds))f.rooms.set(key,{...room,dest:custodial,beacon:custodial});
+  }
+  const zoneAt=f.zoneAt;
+  f.zoneAt=p=>p[1]>front&&walkable.some(area=>insideRect(p,area))?'Stair 1 · Floor '+f.level:zoneAt(p);
+}
+
 function addCbaLanding(f,reference,bridges) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);

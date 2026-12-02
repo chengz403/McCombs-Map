@@ -122,7 +122,7 @@ const honorsEntry=[-hz(TALLZONE.y2),hx(TALLZONE.x1),-hz(TALLZONE.y1),hx(TALLZONE
 const GSB_LOCKER_CORRIDOR={wallX:.5,north:15.2,south:23.0,lockerNorth:15.6,lockerSouth:22.3,
   career:[[.93,12],[5.74,12],[5.74,13.64],[6.32,13.8],[6.32,20.4],[8.95,20.4],[8.95,22.9],[.93,22.9]],
   storage:[[6.48,13.85],[11.60,13.85],[11.60,20.24],[6.48,20.24]]};
-const transitionRestroom={x:3.55,wallZ:26.34,claddingZ:26.253,backZ:26.47,
+const transitionRestroom={x:-3.28,claddingZ:25.74,backZ:25.935,
   ...restroomDesign.makeRestroomBay('2.110','2.112')};
 const restroomLeft=transitionRestroom.x-transitionRestroom.width/2;
 const restroomRight=transitionRestroom.x+transitionRestroom.width/2;
@@ -367,8 +367,7 @@ const seenWall = new Set();
 for (const [a,b] of edges) {
   const dx=b[0]-a[0], dz=b[1]-a[1], length=Math.hypot(dx,dz);
   const breaks=[0,1];
-  for (const [bx,bz] of [[-11.72,54.4],[restroomLeft,transitionRestroom.wallZ],
-    [restroomRight,transitionRestroom.wallZ]]) {
+  for (const [bx,bz] of [[-11.72,54.4]]) {                 // fixed break at the end of the Dean's storefront
     const t=((bx-a[0])*dx+(bz-a[1])*dz)/(length*length), qx=a[0]+dx*t-bx, qz=a[1]+dz*t-bz;
     if (t>0 && t<1 && Math.hypot(qx,qz)<.01) breaks.push(t);
   }
@@ -399,14 +398,13 @@ for (const [a,b] of edges) {
     seenWall.add(key);
     const [planX,planY] = plan([x,z]);
     const honorsGlazing=planX>=824.2 && planY>=217 && planY<=546;
-    const restroomRecess=Math.abs(z-transitionRestroom.wallZ)<.01&&x>restroomLeft&&x<restroomRight;
     const [gpx,gpy] = gsbPlan([x,z]);
     const plazaGlass = Math.abs(gpx-341.5)<3 && gpy>384 && gpy<541;
     const deanGlass = Math.abs(gpy-408.2)<1.6 && gpx>358 && gpx<428.6;      // the Dean's Office storefront, in bronze glass to 3.15 m
     const side = onFloor([x+nx,z+nz]) ? 1 : -1;
     const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) + .03;   // run slightly past the ceiling so no sky shows at the joint
     if(x>41.92&&z>55.9&&z<60.0)continue; // The exterior landing has open sides.
-    wallBetween(p,q,honorsGlazing||restroomRecess?null:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
+    wallBetween(p,q,honorsGlazing?null:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
   }
 }
 
@@ -1311,14 +1309,14 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   };
   const black=mat(0x1b1b1b,.58),steel=new THREE.MeshStandardMaterial({color:0xb9bcbd,metalness:.6,roughness:.35});
   const oakLeaf=mat(0xb89363,.63);
-  const {claddingZ:SOUTH,backZ,x:restroomX,height:doorH,recessed,front:controls,projectingSign}=transitionRestroom;
-  const NORTH=23.13,WESTX=5.91,EASTX=8.57;
+  const {claddingZ,backZ,x:restroomX,height:doorH,recessed,front:controls,projectingSign}=transitionRestroom;
+  const NORTH=23.13,SOUTH=26.27,WESTX=5.91,EASTX=8.57;
   const clad=(w,h,x,y,z,angle)=>decal(w,h,restroomDesign.restroomCladding(w,h),x,y,z,angle);
-  const woodLeft=1.29,woodRight=5.84;
+  const woodLeft=restroomX-2.13,woodRight=restroomX+2.13;
   // Cut the diagonal cladding around the common recessed door assembly.
   const woodWidth=woodRight-woodLeft,woodFront=restroomDesign.restroomCladding(woodWidth,LOW);
   const claddingSection=(left,right,bottom,top)=>{
-    const panel=decal(right-left,top-bottom,woodFront,(left+right)/2,(bottom+top)/2,SOUTH,Math.PI);
+    const panel=decal(right-left,top-bottom,woodFront,(left+right)/2,(bottom+top)/2,claddingZ,Math.PI);
     const uv=panel.geometry.attributes.uv;
     for(let i=0;i<uv.count;i++){
       uv.setXY(i,(woodRight-right+uv.getX(i)*(right-left))/woodWidth,
@@ -1328,18 +1326,23 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   claddingSection(woodLeft,woodRight,doorH,LOW);
   for(const [a,b] of [[woodLeft,restroomLeft],[restroomRight,woodRight]]){
     claddingSection(a,b,0,doorH);
+    wallBetween([a,claddingZ],[b,claddingZ],null);
   }
-  const depth=backZ-SOUTH;
-  clad(depth,doorH,restroomLeft,doorH/2,(SOUTH+backZ)/2,Math.PI/2);
-  clad(depth,doorH,restroomRight,doorH/2,(SOUTH+backZ)/2,-Math.PI/2);
-  clad(1.43,LOW,WESTX+.006,LOW/2,(26.34+27.77)/2,Math.PI/2);
-  box(root,restroomX,(SOUTH+backZ)/2,transitionRestroom.width,depth,.05,doorH,paint);
-  surface(rectangle(restroomLeft,SOUTH,restroomRight,backZ),.007,lobbyFlooring,root);
+  const depth=backZ-claddingZ,recessZ=(claddingZ+backZ)/2;
+  clad(depth,doorH,restroomLeft,doorH/2,recessZ,Math.PI/2);
+  clad(depth,doorH,restroomRight,doorH/2,recessZ,-Math.PI/2);
+  for(const x of [restroomLeft,restroomRight])wallBetween([x,claddingZ],[x,backZ],null);
+  wallBetween([restroomLeft,backZ],[restroomRight,backZ],null);
+  const returnDepth=26.37-claddingZ;
+  clad(returnDepth,LOW,woodLeft,LOW/2,claddingZ+returnDepth/2,-Math.PI/2);
+  clad(returnDepth,LOW,woodRight,LOW/2,claddingZ+returnDepth/2,Math.PI/2);
+  for(const x of [woodLeft,woodRight])wallBetween([x,claddingZ],[x,26.37],null);
+  box(root,restroomX,recessZ,transitionRestroom.width,depth,.05,doorH,paint);
   for(const [group,z,name] of [[recessed,backZ,'Level 2 recessed restroom and electrical doors'],
-    [controls,SOUTH,'Level 2 restroom operator and accessibility controls']]){
+    [controls,claddingZ,'Level 2 restroom operator and accessibility controls']]){
     group.position.set(restroomX,0,z);group.rotation.y=Math.PI;group.name=name;root.add(group);
   }
-  for(const [x,z,angle] of [[1.46,SOUTH,Math.PI],[1.23,26.55,-Math.PI/2]]){
+  for(const [x,z,angle] of [[woodLeft+.13,claddingZ,Math.PI],[woodLeft,26.01,-Math.PI/2]]){
     const marker=projectingSign();marker.position.set(x,2.55,z);marker.rotation.y=angle;root.add(marker);
   }
 
@@ -1349,18 +1352,19 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     lines.forEach((line,i)=>ctx.fillText(line,64,60+i*44,116));
   })}),x,y,z,ry);
 
-  // Fountain on the wood-clad return at the head of the cross corridor.
-  box(root,WESTX+.03,27.05,.055,.66,.79,.42,steel);
-  box(root,WESTX+.22,27.05,.42,.50,.31,.72,steel);
-  box(root,WESTX+.24,27.05,.47,.57,.055,1.03,kickPlate);
-  box(root,WESTX+.25,27.05,.33,.43,.014,1.086,frame);
-  box(root,WESTX+.15,27.20,.042,.043,.07,1.09,steel);
-  const fountainHit=box(root,WESTX+.22,27.05,.47,.62,.95,0,steel);
+  // Fountain at the electrical end of the bay.
+  const fountainX=woodRight+.24;
+  box(root,fountainX,26.03,.56,.07,.79,.42,steel);
+  box(root,fountainX,25.82,.50,.42,.31,.72,steel);
+  box(root,fountainX,25.8,.57,.47,.055,1.03,kickPlate);
+  box(root,fountainX,25.79,.43,.33,.014,1.086,frame);
+  box(root,fountainX-.15,25.89,.042,.043,.07,1.09,steel);
+  const fountainHit=box(root,fountainX,25.82,.59,.47,.95,0,steel);
   fountainHit.visible=false;
   solidMeshes.push(fountainHit);
 
-  // The scholarship display faces the main hallway beside the cross-corridor opening.
-  const displayX=9.87,displayW=2.12,displayY=1.53,displayH=1.25;
+  // The scholarship display occupies the former restroom frontage.
+  const displayX=3.55,displayW=2.38,displayY=1.53,displayH=1.25;
   const display=finishTexture(768,456,(ctx,random)=>{
     ctx.fillStyle='#e3d9c5';ctx.fillRect(0,0,768,456);
     for(let row=0;row<4;row++)for(let column=0;column<12;column++){
@@ -1464,8 +1468,8 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   }
   destination('mss-lounge','MSS Lounge · McCombs Success Scholars · 2.118',
     'Oak-framed entrance on the GSB side of the fire doors.',[loungeX,24.1]);
-  destination('r112','Electrical · 2.112','Double doors beside the women’s restroom at the wood-clad corner.',[4.54,25.36]);
-  destination('wr','Women’s restroom · 2.110','Single accessible door at the wood-clad GSB–CBA corner.',[2.65,25.36]);
+  destination('r112','Electrical · 2.112','Double doors beside the women’s restroom at the wood-clad corner.',[restroomX+1.0,24.86]);
+  destination('wr','Women’s restroom · 2.110','Single accessible door at the wood-clad GSB–CBA corner.',[restroomX-.89,24.86]);
   // Fire doors on the GSB–CBA line, held open: oak leaves on a black frame with closer arms.
   const fx=11.6;
   box(root,fx,(NORTH+SOUTH)/2,.12,SOUTH-NORTH,.12,2.32,black);

@@ -1042,7 +1042,7 @@ const honorsEntry=[-hz(TALLZONE.y2),hx(TALLZONE.x1),-hz(TALLZONE.y1),hx(TALLZONE
 const GSB_LOCKER_CORRIDOR={wallX:.5,north:15.2,south:23.0,lockerNorth:15.6,lockerSouth:22.3,
   career:[[.93,12],[5.74,12],[5.74,13.64],[6.32,13.8],[6.32,20.4],[8.95,20.4],[8.95,22.9],[.93,22.9]],
   storage:[[6.48,13.85],[11.60,13.85],[11.60,20.24],[6.48,20.24]]};
-const transitionRestroom={x:3.55,wallZ:26.34,claddingZ:26.253,backZ:26.47,
+const transitionRestroom={x:-3.28,claddingZ:25.74,backZ:25.935,
   ...restroomDesign.makeRestroomBay('2.110','2.112')};
 const restroomLeft=transitionRestroom.x-transitionRestroom.width/2;
 const restroomRight=transitionRestroom.x+transitionRestroom.width/2;
@@ -1287,8 +1287,7 @@ const seenWall = new Set();
 for (const [a,b] of edges) {
   const dx=b[0]-a[0], dz=b[1]-a[1], length=Math.hypot(dx,dz);
   const breaks=[0,1];
-  for (const [bx,bz] of [[-11.72,54.4],[restroomLeft,transitionRestroom.wallZ],
-    [restroomRight,transitionRestroom.wallZ]]) {
+  for (const [bx,bz] of [[-11.72,54.4]]) {                 // fixed break at the end of the Dean's storefront
     const t=((bx-a[0])*dx+(bz-a[1])*dz)/(length*length), qx=a[0]+dx*t-bx, qz=a[1]+dz*t-bz;
     if (t>0 && t<1 && Math.hypot(qx,qz)<.01) breaks.push(t);
   }
@@ -1319,14 +1318,13 @@ for (const [a,b] of edges) {
     seenWall.add(key);
     const [planX,planY] = plan([x,z]);
     const honorsGlazing=planX>=824.2 && planY>=217 && planY<=546;
-    const restroomRecess=Math.abs(z-transitionRestroom.wallZ)<.01&&x>restroomLeft&&x<restroomRight;
     const [gpx,gpy] = gsbPlan([x,z]);
     const plazaGlass = Math.abs(gpx-341.5)<3 && gpy>384 && gpy<541;
     const deanGlass = Math.abs(gpy-408.2)<1.6 && gpx>358 && gpx<428.6;      // the Dean's Office storefront, in bronze glass to 3.15 m
     const side = onFloor([x+nx,z+nz]) ? 1 : -1;
     const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) + .03;   // run slightly past the ceiling so no sky shows at the joint
     if(x>41.92&&z>55.9&&z<60.0)continue; // The exterior landing has open sides.
-    wallBetween(p,q,honorsGlazing||restroomRecess?null:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
+    wallBetween(p,q,honorsGlazing?null:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
   }
 }
 
@@ -2231,14 +2229,14 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   };
   const black=mat(0x1b1b1b,.58),steel=new THREE.MeshStandardMaterial({color:0xb9bcbd,metalness:.6,roughness:.35});
   const oakLeaf=mat(0xb89363,.63);
-  const {claddingZ:SOUTH,backZ,x:restroomX,height:doorH,recessed,front:controls,projectingSign}=transitionRestroom;
-  const NORTH=23.13,WESTX=5.91,EASTX=8.57;
+  const {claddingZ,backZ,x:restroomX,height:doorH,recessed,front:controls,projectingSign}=transitionRestroom;
+  const NORTH=23.13,SOUTH=26.27,WESTX=5.91,EASTX=8.57;
   const clad=(w,h,x,y,z,angle)=>decal(w,h,restroomDesign.restroomCladding(w,h),x,y,z,angle);
-  const woodLeft=1.29,woodRight=5.84;
+  const woodLeft=restroomX-2.13,woodRight=restroomX+2.13;
   // Cut the diagonal cladding around the common recessed door assembly.
   const woodWidth=woodRight-woodLeft,woodFront=restroomDesign.restroomCladding(woodWidth,LOW);
   const claddingSection=(left,right,bottom,top)=>{
-    const panel=decal(right-left,top-bottom,woodFront,(left+right)/2,(bottom+top)/2,SOUTH,Math.PI);
+    const panel=decal(right-left,top-bottom,woodFront,(left+right)/2,(bottom+top)/2,claddingZ,Math.PI);
     const uv=panel.geometry.attributes.uv;
     for(let i=0;i<uv.count;i++){
       uv.setXY(i,(woodRight-right+uv.getX(i)*(right-left))/woodWidth,
@@ -2248,18 +2246,23 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   claddingSection(woodLeft,woodRight,doorH,LOW);
   for(const [a,b] of [[woodLeft,restroomLeft],[restroomRight,woodRight]]){
     claddingSection(a,b,0,doorH);
+    wallBetween([a,claddingZ],[b,claddingZ],null);
   }
-  const depth=backZ-SOUTH;
-  clad(depth,doorH,restroomLeft,doorH/2,(SOUTH+backZ)/2,Math.PI/2);
-  clad(depth,doorH,restroomRight,doorH/2,(SOUTH+backZ)/2,-Math.PI/2);
-  clad(1.43,LOW,WESTX+.006,LOW/2,(26.34+27.77)/2,Math.PI/2);
-  box(root,restroomX,(SOUTH+backZ)/2,transitionRestroom.width,depth,.05,doorH,paint);
-  surface(rectangle(restroomLeft,SOUTH,restroomRight,backZ),.007,lobbyFlooring,root);
+  const depth=backZ-claddingZ,recessZ=(claddingZ+backZ)/2;
+  clad(depth,doorH,restroomLeft,doorH/2,recessZ,Math.PI/2);
+  clad(depth,doorH,restroomRight,doorH/2,recessZ,-Math.PI/2);
+  for(const x of [restroomLeft,restroomRight])wallBetween([x,claddingZ],[x,backZ],null);
+  wallBetween([restroomLeft,backZ],[restroomRight,backZ],null);
+  const returnDepth=26.37-claddingZ;
+  clad(returnDepth,LOW,woodLeft,LOW/2,claddingZ+returnDepth/2,-Math.PI/2);
+  clad(returnDepth,LOW,woodRight,LOW/2,claddingZ+returnDepth/2,Math.PI/2);
+  for(const x of [woodLeft,woodRight])wallBetween([x,claddingZ],[x,26.37],null);
+  box(root,restroomX,recessZ,transitionRestroom.width,depth,.05,doorH,paint);
   for(const [group,z,name] of [[recessed,backZ,'Level 2 recessed restroom and electrical doors'],
-    [controls,SOUTH,'Level 2 restroom operator and accessibility controls']]){
+    [controls,claddingZ,'Level 2 restroom operator and accessibility controls']]){
     group.position.set(restroomX,0,z);group.rotation.y=Math.PI;group.name=name;root.add(group);
   }
-  for(const [x,z,angle] of [[1.46,SOUTH,Math.PI],[1.23,26.55,-Math.PI/2]]){
+  for(const [x,z,angle] of [[woodLeft+.13,claddingZ,Math.PI],[woodLeft,26.01,-Math.PI/2]]){
     const marker=projectingSign();marker.position.set(x,2.55,z);marker.rotation.y=angle;root.add(marker);
   }
 
@@ -2269,18 +2272,19 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     lines.forEach((line,i)=>ctx.fillText(line,64,60+i*44,116));
   })}),x,y,z,ry);
 
-  // Fountain on the wood-clad return at the head of the cross corridor.
-  box(root,WESTX+.03,27.05,.055,.66,.79,.42,steel);
-  box(root,WESTX+.22,27.05,.42,.50,.31,.72,steel);
-  box(root,WESTX+.24,27.05,.47,.57,.055,1.03,kickPlate);
-  box(root,WESTX+.25,27.05,.33,.43,.014,1.086,frame);
-  box(root,WESTX+.15,27.20,.042,.043,.07,1.09,steel);
-  const fountainHit=box(root,WESTX+.22,27.05,.47,.62,.95,0,steel);
+  // Fountain at the electrical end of the bay.
+  const fountainX=woodRight+.24;
+  box(root,fountainX,26.03,.56,.07,.79,.42,steel);
+  box(root,fountainX,25.82,.50,.42,.31,.72,steel);
+  box(root,fountainX,25.8,.57,.47,.055,1.03,kickPlate);
+  box(root,fountainX,25.79,.43,.33,.014,1.086,frame);
+  box(root,fountainX-.15,25.89,.042,.043,.07,1.09,steel);
+  const fountainHit=box(root,fountainX,25.82,.59,.47,.95,0,steel);
   fountainHit.visible=false;
   solidMeshes.push(fountainHit);
 
-  // The scholarship display faces the main hallway beside the cross-corridor opening.
-  const displayX=9.87,displayW=2.12,displayY=1.53,displayH=1.25;
+  // The scholarship display occupies the former restroom frontage.
+  const displayX=3.55,displayW=2.38,displayY=1.53,displayH=1.25;
   const display=finishTexture(768,456,(ctx,random)=>{
     ctx.fillStyle='#e3d9c5';ctx.fillRect(0,0,768,456);
     for(let row=0;row<4;row++)for(let column=0;column<12;column++){
@@ -2384,8 +2388,8 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   }
   destination('mss-lounge','MSS Lounge · McCombs Success Scholars · 2.118',
     'Oak-framed entrance on the GSB side of the fire doors.',[loungeX,24.1]);
-  destination('r112','Electrical · 2.112','Double doors beside the women’s restroom at the wood-clad corner.',[4.54,25.36]);
-  destination('wr','Women’s restroom · 2.110','Single accessible door at the wood-clad GSB–CBA corner.',[2.65,25.36]);
+  destination('r112','Electrical · 2.112','Double doors beside the women’s restroom at the wood-clad corner.',[restroomX+1.0,24.86]);
+  destination('wr','Women’s restroom · 2.110','Single accessible door at the wood-clad GSB–CBA corner.',[restroomX-.89,24.86]);
   // Fire doors on the GSB–CBA line, held open: oak leaves on a black frame with closer arms.
   const fx=11.6;
   box(root,fx,(NORTH+SOUTH)/2,.12,SOUTH-NORTH,.12,2.32,black);
@@ -5355,6 +5359,20 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  }
 }
 
+function stairOneCard(level){
+ const [c,x]=cvs(240,126);x.fillStyle='#181817';x.fillRect(0,0,240,126);
+ x.fillStyle='#eee5cb';x.textAlign='center';x.font='700 37px Georgia,serif';
+ x.fillText('STAIR 1',120,53);x.font='700 28px Georgia,serif';x.fillText('Floor '+level,120,98);
+ return tex(c);
+}
+function stairOneMenPlaque(number){
+ const [c,x]=cvs(164,250);x.fillStyle='#171817';x.fillRect(0,0,164,250);
+ menSymbols(x,40,51,80,'#e5dfcd');wheelchairIcon(x,113,51,75,'#e5dfcd');
+ x.fillStyle='#e5dfcd';x.textAlign='center';x.font='600 31px '+SIGNF;x.fillText(number,82,155);
+ x.fillRect(20,174,124,2);x.fillText('MEN',82,216);
+ return tex(c);
+}
+const stairHallStart=scene.children.length,stairHallBoxes=colliders.length;
 {
  const {left,woodX,front,hallNorth,face,end,stairX,mensZ,custodialX}=GSB_STAIR1;
  const stairFace=wall([left,face],[end,face],[stairX,front]);
@@ -5370,17 +5388,16 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
    B(stair,.044,.046,.057,s*.114,1.00,.052,brass);
    B(stair,.136,.024,.032,s*.169,1.00,.083,brass);
  }
- const [sc,sx]=cvs(240,126);sx.fillStyle='#181817';sx.fillRect(0,0,240,126);
- sx.fillStyle='#eee5cb';sx.textAlign='center';sx.font='700 37px Georgia,serif';
- sx.fillText('STAIR 1',120,53);sx.font='700 28px Georgia,serif';sx.fillText('Floor 4',120,98);
- const card=signObj(tex(sc),.294,.154);card.position.set(-.44,1.59,.026);stair.add(card);
+ const card=signObj(stairOneCard(4),.294,.154);
+ card.name='Stair 1 door card';card.position.set(-.44,1.59,.026);stair.add(card);
  stairFace.put(stair,tOf(stairFace,[stairX,face]));
  stairFace.put(plane(stairFace.L,.009,M.base),.5,2.367,.013);
  const exit=grp();B(exit,.31,.16,.063,0,0,.032,M.brushed);
  const exitFace=plane(.294,.145,basic(exitTex,{toneMapped:false}));exitFace.position.z=.065;exit.add(exitFace);
  stairFace.put(exit,tOf(stairFace,[stairX,face]),2.61,.015);
  hanging(976,1043,Math.PI/2,exitTex,null,.29,.137,2.756);
- projSign(gsbElevatorReturn,[left,front+3],'Floor 4',2.52,'STAIR 1');
+ const blade=projSign(gsbElevatorReturn,[left,front+3],'Floor 4',2.52,'STAIR 1');
+ blade.children.slice(1).forEach(face=>{face.name='Stair 1 projecting sign face';});
 
  const hose=grp();hose.name='Stair 1 fire hose cabinet';
  B(hose,.634,.84,.026,0,0,.014,M.bronze);
@@ -5391,7 +5408,7 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  const hoseLabel=signObj(tex(fc),.25,.081);hoseLabel.position.set(0,.208,.046);hose.add(hoseLabel);
  B(hose,.086,.14,.004,0,.078,.047,M.wall);
  stairFace.put(hose,tOf(stairFace,[991.65,face]),1.28,.012);
- stairFace.put(signObj(plaqueTex('Stair','4.1S1',128,200),.108,.205),tOf(stairFace,[985.8,face]),1.43,.011);
+ stairFace.put(signObj(plaqueTex('Stair','4.1S1',128,200),.108,.205),tOf(stairFace,[985.8,face]),1.43,.011).name='Stair 1 wall plaque';
 
  const mens=grp();mens.name="Men's restroom 4.118 door";
  const mw=.87,mh=2.21;
@@ -5412,11 +5429,7 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  const notice=plane(.136,.182,basic(tex(ac),{transparent:true}));notice.position.set(-.136,1.045,.064);mens.add(notice);
  rear.put(mens,tOf(rear,[end,mensZ]));
  const menLabelZ=1053.7;
- const [mc,mx]=cvs(164,250);mx.fillStyle='#171817';mx.fillRect(0,0,164,250);
- menSymbols(mx,40,51,80,'#e5dfcd');wheelchairIcon(mx,113,51,75,'#e5dfcd');
- mx.fillStyle='#e5dfcd';mx.textAlign='center';mx.font='600 31px '+SIGNF;mx.fillText('4.118',82,155);
- mx.fillRect(20,174,124,2);mx.fillText('MEN',82,216);
- rear.put(signObj(tex(mc),.121,.185),tOf(rear,[end,menLabelZ]),1.45,.021);
+ rear.put(signObj(stairOneMenPlaque('4.118'),.121,.185),tOf(rear,[end,menLabelZ]),1.45,.021).name='Stair 1 men’s plaque';
  const press=grp();
  for(const [r,d,z,mat] of [[.085,.029,.015,M.black],[.054,.017,.035,M.brushed]]){
    const part=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,24),mat);
@@ -5427,7 +5440,7 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  const closet=doorObj({leaf:ivory,w:.77,h:2.19,hinge:'r'});
  closet.name='Custodial 4.116 closed door';
  stairFace.put(closet,tOf(stairFace,[custodialX,face]));
- stairFace.put(signObj(plaqueTex('Custodial','4.116',140,212),.114,.188),tOf(stairFace,[custodialX-8,face]),1.43,.022);
+ stairFace.put(signObj(plaqueTex('Custodial','4.116',140,212),.114,.188),tOf(stairFace,[custodialX-8,face]),1.43,.022).name='Stair 1 custodial plaque';
  const utilityMetal=std({color:0xa8a7a3,roughness:.57,metalness:.13});
  for(const [x,width,height] of [[1011,.86,1.67],[1027,.66,1.38]]){
    const cab=grp();cab.name='Stair 1 utility cabinet';
@@ -5443,6 +5456,31 @@ const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left
  bladeSign(WS,[woodX+3,front],tex(bc),2.48,.37,.276);
  lightPanelLater.push([978,1061,H-.012,0],[1009,mensZ,H-.012,0],[1036,mensZ,H-.012,0]);
 }
+const stairHallObjects=grp();
+stairHallObjects.name='Level 4 Stair 1 corridor fixtures';
+stairHallObjects.add(...scene.children.slice(stairHallStart));
+scene.add(stairHallObjects);
+const stairHall={objects:stairHallObjects,boxes:colliders.slice(stairHallBoxes),wall:M.wall,base:M.base,ceiling:M.ceil,
+ mouth:V([GSB_STAIR1.left,GSB_STAIR1.front]),end:V([GSB_STAIR1.end,GSB_STAIR1.face]),
+ insideCorner:V([GSB_STAIR1.woodX,GSB_STAIR1.hallNorth]),stair:V([GSB_STAIR1.stairX,GSB_STAIR1.mensZ]),
+ men:V(GSB_MENS_SPOT),custodial:V([GSB_STAIR1.custodialX,GSB_STAIR1.mensZ]),
+ copy(level){
+   const objects=stairHallObjects.clone();
+   const labels={
+     'Stair 1 door card':stairOneCard(level),
+     'Stair 1 projecting sign face':projectingSignTexture('STAIR 1','Floor '+level),
+     'Stair 1 wall plaque':plaqueTex('Stair 1','Floor '+level,128,200),
+     'Stair 1 men’s plaque':stairOneMenPlaque('FLOOR '+level),
+     'Stair 1 custodial plaque':plaqueTex('Custodial','Floor '+level,140,212),
+   };
+   objects.traverse(mesh=>{
+     if(labels[mesh.name])mesh.material=basic(labels[mesh.name]);
+   });
+   objects.getObjectByName("Men's restroom 4.118 door").name="Men's restroom door";
+   objects.getObjectByName('Custodial 4.116 closed door').name='Custodial closed door';
+   objects.name='Level '+level+' Stair 1 corridor fixtures';
+   return objects;
+ }};
 function menSymbols(x,cx,cy,size,color){
   x.save();x.translate(cx,cy);x.scale(size/64,size/64);x.fillStyle=color;
   x.beginPath();x.arc(0,-23,5.5,0,2*Math.PI);x.fill();
@@ -6926,10 +6964,14 @@ function bladeSign(W,p,texture,y,w,h){
     const face=signObj(texture,w-.02,h-.02);
     face.position.set(side*.022,0,w/2);face.rotation.y=side*Math.PI/2;g.add(face);
   }
-  W.put(g,tOf(W,p),y);
+  return W.put(g,tOf(W,p),y);
 }
-function projSign(W,p,txt,y=2.45,label='Classroom'){const [c,x]=cvs(256,180);x.fillStyle='#f3f1ec';x.fillRect(0,0,256,180);x.fillStyle='#17191b';x.fillRect(0,0,256,10);x.font=`500 46px ${SIGNF}`;x.textBaseline='middle';x.fillText(label,18,64);x.font=`600 46px ${SIGNF}`;x.fillText(txt,18,124);
-  bladeSign(W,p,tex(c),y,.48,.34);
+function projectingSignTexture(label,text){
+  const [c,x]=cvs(256,180);x.fillStyle='#f3f1ec';x.fillRect(0,0,256,180);x.fillStyle='#17191b';x.fillRect(0,0,256,10);x.font=`500 46px ${SIGNF}`;x.textBaseline='middle';x.fillText(label,18,64);x.font=`600 46px ${SIGNF}`;x.fillText(text,18,124);
+  return tex(c);
+}
+function projSign(W,p,txt,y=2.45,label='Classroom'){
+  return bladeSign(W,p,projectingSignTexture(label,txt),y,.48,.34);
 }
 function classDoor(W_,p,num,{plaqueSide=1,...door}={}){
   const t=tOf(W_,p),frameWidth=(door.w||.92)+.12;
@@ -8013,7 +8055,7 @@ const mapPlan=level4Plan(V,{
     ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
-  atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,
+  atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,stairHall,
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],
@@ -12054,8 +12096,8 @@ function worldRect(f,[west,north,east,south]) {
   return [...f.toWorld([west,north]),...f.toWorld([east,south])];
 }
 
-function clipHorizontalSurfaces(group, openings) {
-  // Clip the existing floor or ceiling triangles while keeping the texture coordinates.
+function clipArchitecture(group, openings) {
+  // Cut the intersecting triangles while preserving UVs and material groups.
   function split(poly,axis,limit,side) {
     const inside=[],outside=[];
     let a=poly.at(-1);
@@ -12072,38 +12114,49 @@ function clipHorizontalSurfaces(group, openings) {
     return [inside,outside];
   }
   group.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3();
   group.traverse(mesh=>{
-    if(!mesh.isMesh)return;
+    if(!mesh.isMesh||!mesh.geometry.attributes.uv)return;
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+    bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+    const cuts=openings.filter(([w,n,e,s])=>bounds.max.x>w&&bounds.min.x<e&&bounds.max.z>n&&bounds.min.z<s);
+    if(!cuts.length)return;
     const {position,uv}=mesh.geometry.attributes,index=mesh.geometry.index;
     const vertices=[],texCoords=[];
     const vector=new THREE.Vector3(),inverse=mesh.matrixWorld.clone().invert();
-    for(let i=0;i<(index?.count??position.count);i+=3){
-      let pieces=[[0,1,2].map(offset=>{
-        const k=index?index.getX(i+offset):i+offset;
-        vector.fromBufferAttribute(position,k).applyMatrix4(mesh.matrixWorld);
-        return [vector.x,vector.z,vector.y,uv.getX(k),uv.getY(k)];
-      })];
-      for(const [w,n,e,s] of openings){
-        const kept=[];
-        for(let piece of pieces){
-          for(const [axis,limit,side] of [[0,w,-1],[0,e,1],[1,n,-1],[1,s,1]]){
-            if(piece.length<3)break;
-            const [inside,outside]=split(piece,axis,limit,side);
-            if(outside.length>=3)kept.push(outside);
-            piece=inside;
+    const geometry=new THREE.BufferGeometry();
+    const ranges=Array.isArray(mesh.material)?mesh.geometry.groups:[{start:0,count:index?.count??position.count}];
+    for(const range of ranges){
+      const start=vertices.length/3;
+      for(let i=range.start;i<range.start+range.count;i+=3){
+        let pieces=[[0,1,2].map(offset=>{
+          const k=index?index.getX(i+offset):i+offset;
+          vector.fromBufferAttribute(position,k).applyMatrix4(mesh.matrixWorld);
+          return [vector.x,vector.z,vector.y,uv.getX(k),uv.getY(k)];
+        })];
+        for(const [w,n,e,s] of cuts){
+          const kept=[];
+          for(let piece of pieces){
+            for(const [axis,limit,side] of [[0,w,-1],[0,e,1],[1,n,-1],[1,s,1]]){
+              if(piece.length<3)break;
+              const [inside,outside]=split(piece,axis,limit,side);
+              if(outside.length>=3)kept.push(outside);
+              piece=inside;
+            }
+          }
+          pieces=kept;
+        }
+        for(const p of pieces)for(let j=1;j<p.length-1;j++){
+          for(const [x,z,y,u,v] of [p[0],p[j],p[j+1]]){
+            vector.set(x,y,z).applyMatrix4(inverse);
+            vertices.push(vector.x,vector.y,vector.z);texCoords.push(u,v);
           }
         }
-        pieces=kept;
       }
-      for(const p of pieces)for(let j=1;j<p.length-1;j++){
-        for(const [x,z,y,u,v] of [p[0],p[j],p[j+1]]){
-          vector.set(x,y,z).applyMatrix4(inverse);
-          vertices.push(vector.x,vector.y,vector.z);texCoords.push(u,v);
-        }
-      }
+      if(Array.isArray(mesh.material))geometry.addGroup(start,vertices.length/3-start,range.materialIndex);
     }
     mesh.geometry.dispose();
-    mesh.geometry=new THREE.BufferGeometry();
+    mesh.geometry=geometry;
     mesh.geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     mesh.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(texCoords,2));
     mesh.geometry.computeVertexNormals();
@@ -12131,6 +12184,109 @@ function addWall(f,a,b,height=2.9,mat=plaster) {
   f.walls.push({a,b,h:.07});f.cam.push(mesh);
   return mesh;
 }
+
+function clearStairHall(f,[w,n,e,s]){
+  clipArchitecture(f.root,[[w,n,e,s]]);
+  f.boxes=f.boxes.flatMap(box=>{
+    const {minX:a,minZ:b,maxX:c,maxZ:d}=box;
+    if(a>=e||c<=w||b>=s||d<=n)return [box];
+    const left=Math.max(a,w),right=Math.min(c,e);
+    return [[a,b,left,d],[right,b,c,d],[left,b,right,Math.min(d,n)],[left,Math.max(b,s),right,d]]
+      .filter(([x,z,u,v])=>u>x&&v>z)
+      .map(([minX,minZ,maxX,maxZ])=>({...box,minX,minZ,maxX,maxZ}));
+  });
+  f.walls=f.walls.flatMap(wall=>{
+    const {a,b}=wall,delta=b.map((value,i)=>value-a[i]);
+    const at=t=>a.map((value,i)=>value+delta[i]*t);
+    const cuts=[0,1];
+    for(const [i,edge] of [[0,w],[0,e],[1,n],[1,s]]){
+      const t=(edge-a[i])/delta[i];
+      if(t>0&&t<1)cuts.push(t);
+    }
+    cuts.sort((x,y)=>x-y);
+    return cuts.slice(1).flatMap((end,i)=>{
+      const start=cuts[i];
+      if(end-start<1e-6||insideRect(at((start+end)/2),[w,n,e,s]))return [];
+      return [{...wall,a:at(start),b:at(end)}];
+    });
+  });
+}
+
+function addStairOneHall(f,reference,[left,front]){
+  const hall=reference.stairHall,[[sourceLeft,sourceFront],[sourceEnd,sourceBack]]=[hall.mouth,hall.end];
+  const right=Math.min(left+sourceEnd-sourceLeft,reference.gsb[0]-.28);
+  const scaleX=(right-left)/(sourceEnd-sourceLeft),dx=left-sourceLeft*scaleX,dz=front-sourceFront;
+  const map=([x,z])=>[dx+x*scaleX,dz+z];
+  const [wood,returnZ]=map(hall.insideCorner),back=sourceBack+dz;
+  const bounds=[left-.048,front-.66,right+.065,Math.max(back+.13,f.level===5?7.88:7.2)];
+  clearStairHall(f,bounds);
+  const [w,n,e]=bounds;
+  const tiledFloor=[w,n,e,back+.10];
+  const walkable=[[w,n,e,front],[left,front,wood,back],[wood,returnZ,right,back]];
+  f.stairHall={bounds,walkable};
+
+  const {H}=f.model;
+  for(const [a,b,finish,ox,oz] of [
+    [[left,front],[left,back],darkSteel,-.07,0],
+    [[left,back],[right,back],hall.wall,0,.07],
+    [[right,back],[right,returnZ],hall.wall,.07,0],
+    [[right,returnZ],[wood,returnZ],hall.wall,0,-.07],
+    [[wood,returnZ],[wood,front],hall.wall,.07,0],
+    [[wood,front],[e,front],hall.wall,0,.07],
+  ]){
+    const wall=addWall(f,a,b,H,finish);
+    // Keep the facing at the template’s plan line so the copied door leaves sit in front of it.
+    wall.position.x+=ox;
+    wall.position.z+=oz;
+    const base=box3(f.root,meters(a,b),.09,.156,wall.position.x,.045,wall.position.z,hall.base);
+    base.rotation.y=wall.rotation.y;
+  }
+  // Put the wood finish on the corridor-facing side of the return.
+  const cladding=new THREE.Mesh(new THREE.PlaneGeometry(e-wood,H),reference.restroomCladding(e-wood,H));
+  cladding.rotation.y=Math.PI;cladding.position.set((wood+e)/2,H/2,front-.008);f.root.add(cladding);
+
+  const [a,b,c,d]=tiledFloor,width=c-a,length=d-b;
+  const surface=new THREE.PlaneGeometry(width,length),uv=surface.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,a+uv.getX(i)*width,uv.getY(i)*length-d);
+  const floor=new THREE.Mesh(surface,reference.floor.material);
+  floor.rotation.x=-Math.PI/2;floor.position.set((a+c)/2,.006,(b+d)/2);f.root.add(floor);
+  const roof=new THREE.Mesh(surface,hall.ceiling);
+  roof.rotation.x=Math.PI/2;roof.scale.y=-1;
+  roof.position.set((a+c)/2,H-.012,(b+d)/2);f.root.add(roof);
+
+  const fixtures=hall.copy(f.level);
+  fixtures.scale.x=scaleX;
+  fixtures.position.set(dx,0,dz);
+  f.root.add(fixtures);
+  f.boxes.push(...hall.boxes.map(({minX,minZ,maxX,maxZ})=>({
+    minX:dx+minX*scaleX,maxX:dx+maxX*scaleX,minZ:minZ+dz,maxZ:maxZ+dz,
+  })));
+  for(const x of [left+.94,wood+.57,right-1.05]){
+    const z=back-.94;
+    box3(f.root,.93,.033,.43,x,H-.041,z,lightPanelMat);
+    f.lightSpots.push({pos:[x,f.y+H-.21,z],color:new THREE.Color(0xffeed6),intensity:.58,range:7.5});
+  }
+
+  const stair=map(hall.stair),mens=map(hall.men),custodial=map(hall.custodial);
+  f.nodes.push([stair[0],front-.78],stair,[wood-.30,back-.87],[wood+.31,back-.87],mens,custodial);
+  for(const [key,name,dest] of [['stair1','Stair 1',stair],['mens','Men’s restroom',mens],
+    ['stair1custodial','Custodial closet by Stair 1',custodial]]){
+    const entry={key,level:f.level,name,full:'Floor '+f.level+' · Beside the GSB elevators',dest,beacon:dest};
+    f.rooms.set(key,entry);
+  }
+  for(const key of ['stair','stairs']){
+    const old=f.rooms.get(key);
+    if(old&&insideRect(old.dest,bounds))f.rooms.set(key,f.rooms.get('stair1'));
+  }
+  // Retain the existing Level 2 service-room search at the new service-door approach.
+  for(const key of ['2106','r106']){
+    const room=f.rooms.get(key);
+    if(room&&insideRect(room.dest,bounds))f.rooms.set(key,{...room,dest:custodial,beacon:custodial});
+  }
+  const zoneAt=f.zoneAt;
+  f.zoneAt=p=>p[1]>front&&walkable.some(area=>insideRect(p,area))?'Stair 1 · Floor '+f.level:zoneAt(p);
+}
+
 function addCbaLanding(f,reference,bridges) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
@@ -12745,7 +12901,7 @@ const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,m
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
 const lowerCeilingOpenings=[plazaVoid,middle.gsb,middle.cba];
-clipHorizontalSurfaces(second.ceiling,lowerCeilingOpenings);
+clipArchitecture(second.ceiling,lowerCeilingOpenings);
 for(const {pos,housing,panel} of second.ceilingFixtures){
   if(lowerCeilingOpenings.some(rect=>insideRect(secondFloor.plan(pos),rect,.4))){
     housing.parent.remove(housing);panel.parent.remove(panel);
@@ -12754,7 +12910,12 @@ for(const {pos,housing,panel} of second.ceilingFixtures){
 const honorsBay=worldRect(secondFloor,second.honorsBay);
 const honorsHall=worldRect(secondFloor,second.honorsHall);
 const honorsEntry=worldRect(secondFloor,second.honorsEntry);
-for(const surface of [third.floor,third.ceiling])clipHorizontalSurfaces(surface,[honorsBay,honorsEntry]);
+for(const surface of [third.floor,third.ceiling])clipArchitecture(surface,[honorsBay,honorsEntry]);
+const lowerStairMouth=thirdFloor.plan([975,988]);
+for(const id of [2,3,5]){
+  const level=levels.get(id);
+  addStairOneHall(level,middle,id===5?level.plan([875,822]):lowerStairMouth);
+}
 const {hammerRight,hammerBack,deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
 const honorsBridges={
   north:cbaBounds[3],
@@ -12824,7 +12985,9 @@ function indexCollisions(f){
     add(wall,[Math.min(x,x1),Math.min(z,z1),Math.max(x,x1),Math.max(z,z1)]);
   }
   const bounds=[...f.bounds[0],...f.bounds[1]];
-  f.walkable=p=>(!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
+  f.walkable=p=>f.stairHall&&insideRect(p,f.stairHall.bounds)?
+    f.stairHall.walkable.some(area=>insideRect(p,area)):
+    (!(f.cbaPartition&&insideRect(p,f.cbaPartition))&&
     (f.footprint?f.footprint.some(poly=>polygonContains(p,poly))&&!f.holes?.some(poly=>polygonContains(p,poly)):insideRect(p,bounds)))||
     f.extensions.some(rect=>insideRect(p,rect));
   f.blocked=(p,r=RADIUS)=>{
