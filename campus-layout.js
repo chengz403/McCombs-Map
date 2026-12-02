@@ -157,6 +157,82 @@ function secondFloorAlignment(model, upper, reference) {
   };
 }
 
+function clearGsbWoodWall(f,flights){
+  const wall=f.model.escalatorWoodWall;
+  f.root.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3().setFromObject(wall);
+  const rails=flights.filter(flight=>flight.name==='GSB'&&flight.endpoints.some(end=>end.level===f.level))
+    .flatMap(flight=>flight.cameraBlockers);
+  const front=Math.max(bounds.min.z,...rails.map(mesh=>new THREE.Box3().setFromObject(mesh).max.z+.03));
+  if(front<=bounds.min.z)return;
+  const positions=wall.geometry.attributes.position,inverse=wall.matrixWorld.clone().invert();
+  const vertex=new THREE.Vector3();
+  // Recess the wall's existing face and attached side edges; do not add a second skin.
+  for(let i=0;i<positions.count;i++){
+    vertex.fromBufferAttribute(positions,i).applyMatrix4(wall.matrixWorld);
+    if(Math.abs(vertex.z-bounds.min.z)>.001)continue;
+    vertex.z=front;vertex.applyMatrix4(inverse);positions.setXYZ(i,vertex.x,vertex.y,vertex.z);
+  }
+  positions.needsUpdate=true;wall.geometry.computeVertexNormals();
+  wall.geometry.computeBoundingBox();wall.geometry.computeBoundingSphere();
+  for(const box of f.boxes){
+    if(Math.abs(box.minX-bounds.min.x)<.001&&Math.abs(box.maxX-bounds.max.x)<.001&&
+        Math.abs(box.minZ-bounds.min.z)<.001)box.minZ=front;
+  }
+}
+
+function addBalconySoffit(lower,upper){
+  // Reuse the registered floor outline and its openings so the underside meets
+  // the front and side railings without covering the open lobby or escalators.
+  const floor=upper.model.floor;
+  const soffit=new THREE.Mesh(floor.geometry.clone(),upper.model.ceiling.material.clone());
+  soffit.name='Level 3 balcony slab underside';
+  soffit.position.copy(floor.position);soffit.position.y-=.20;
+  soffit.quaternion.copy(floor.quaternion);soffit.scale.copy(floor.scale);
+  soffit.material.side=THREE.DoubleSide;
+  upper.root.add(soffit);
+  upper.cam.push(soffit);lower.cam.push(soffit);
+  upper.balconySoffit=soffit;
+}
+
+function connectPlazaRoof(lower,upper){
+  const roof=lower.model.plazaRoof;
+  const ridgeX=lower.toWorld(roof.innerEdge)[0];
+  const ceilingX=upper.toWorld([upper.model.plazaVoid[2],0])[0];
+  const eaveY=lower.y+roof.eave,ridgeY=lower.y+roof.ridge;
+  // Overlap the ceiling edge slightly so the joint stays closed at grazing angles.
+  const dx=ceilingX+.04-ridgeX,dy=upper.y+upper.model.H+.025-ridgeY;
+  lower.root.updateWorldMatrix(true,true);
+  const vertex=new THREE.Vector3();
+  for(const mesh of roof.parts){
+    const inverse=mesh.matrixWorld.clone().invert();
+    const geometry=mesh.geometry,positions=geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+      const t=Math.max(0,(vertex.y-eaveY)/(ridgeY-eaveY));
+      vertex.x+=dx*t;vertex.y+=dy*t;
+      vertex.applyMatrix4(inverse);positions.setXYZ(i,vertex.x,vertex.y,vertex.z);
+    }
+    positions.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+  // Exterior scenery must start above the glass/ceiling joint, never hang
+  // down through the shared balcony. Crop its UVs along with the geometry.
+  const cutoff=upper.y+upper.model.H+.025;
+  for(const mesh of roof.backdrops){
+    const bounds=new THREE.Box3().setFromObject(mesh),inverse=mesh.matrixWorld.clone().invert();
+    const geometry=mesh.geometry,{position,uv}=geometry.attributes;
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      if(vertex.y>=cutoff)continue;
+      vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      vertex.applyMatrix4(inverse);position.setXYZ(i,vertex.x,vertex.y,vertex.z);
+    }
+    position.needsUpdate=uv.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+}
+
 function worldRect(f,[west,north,east,south]) {
   return [...f.toWorld([west,north]),...f.toWorld([east,south])];
 }
@@ -461,7 +537,7 @@ function atriumArchitecture(court,atr,levels) {
   const positions=new Float32Array([...A,...D,...S,...A,...S,...R,...B,...R,...S,...B,...S,...C,...A,...R,...B,...D,...C,...S]);
   const canopy=new THREE.BufferGeometry();canopy.setAttribute('position',new THREE.BufferAttribute(positions,3));canopy.computeVertexNormals();
   const sky=new THREE.MeshBasicMaterial({color:0xb2c9d3,side:THREE.DoubleSide});
-  court.add(new THREE.Mesh(canopy,sky));
+  const skylight=new THREE.Mesh(canopy,sky);skylight.name='CBA atrium skylight roof';court.add(skylight);
   const beam=(a,b)=>{
     const v=new THREE.Vector3(...a),u=new THREE.Vector3(...b),mid=v.clone().lerp(u,.5);
     const mesh=box3(court,.077,v.distanceTo(u),.09,mid.x,mid.y,mid.z,darkSteel);
@@ -533,6 +609,16 @@ function buildFlights(scene,shafts,levels){
         const y0=elevation(endpoints[0].level),y1=elevation(endpoints[1].level);
         const ascending=Math.sign(y1-y0);
         fitEscalator(group,flight,y0,y1,upLane?ascending:-ascending);
+        for(const end of endpoints){
+          const f=levels.get(end.level);
+          f.cam.push(...flight.cameraBlockers);
+          // The handrail returns project beyond the shaft: keep bodies out of those returns.
+          const a=end.x+end.side*1.07,b=end.x;
+          for(const side of [-1,1])f.boxes.push({
+            minX:Math.min(a,b),maxX:Math.max(a,b),
+            minZ:z+side*.583-.055,maxZ:z+side*.583+.055,
+          });
+        }
       }
     }
     for(let level=shaft.bottom;level<=shaft.top;level++){
@@ -556,6 +642,7 @@ function buildFlights(scene,shafts,levels){
 // Ease the treads into level comb plates at each end. The belt animates separately
 // from the walking surface so stopping on a flight leaves the player in place.
 function fitEscalator(group,flight,y0,y1,beltDirection){
+  flight.cameraBlockers=[];
   const {w,e,z,endpoints}=flight,run=e-w,transition=.92;
   const pitch=run/Math.round(run/.34);
   flight.heightAt=x=>{
@@ -614,7 +701,9 @@ function fitEscalator(group,flight,y0,y1,beltDirection){
       vertices.push(...pt(a,lower),...pt(b,lower),...pt(b,upper),...pt(a,lower),...pt(b,upper),...pt(a,upper));
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    geometry.computeVertexNormals();group.add(new THREE.Mesh(geometry,mat));
+    geometry.computeVertexNormals();
+    const mesh=new THREE.Mesh(geometry,mat);group.add(mesh);
+    flight.cameraBlockers.push(mesh);
   };
   const doubleSided=mat=>{const copy=mat.clone();copy.side=THREE.DoubleSide;return copy;};
   const sideTrim=doubleSided(metal),sideSkirt=doubleSided(skirt),underbody=doubleSided(darkSteel);
@@ -624,11 +713,13 @@ function fitEscalator(group,flight,y0,y1,beltDirection){
     pane(side,.590,x=>railHeight(x)-.087,x=>railHeight(x),sideTrim);
     pane(side,.521,()=>.02,()=>.095,sideTrim);
     const curve=new THREE.CatmullRomCurve3(xs.map(x=>new THREE.Vector3(x,flight.heightAt(x)+railHeight(x),z+side*.583)),false,'centripetal');
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.045,8,false),rubber));
+    const handrail=new THREE.Mesh(new THREE.TubeGeometry(curve,64,.045,8,false),rubber);
+    group.add(handrail);flight.cameraBlockers.push(handrail);
   }
   const center=(y0+y1)/2;
   const chassis=box3(group,Math.hypot(run,STORY)-.85,.22,1.07,(w+e)/2,center-.45,z,darkSteel);
   chassis.rotation.z=Math.atan2(y1-y0,run);
+  flight.cameraBlockers.push(chassis);
   for(const end of endpoints){
     const y=elevation(end.level);
     box3(group,1.1,.045,1.13,end.x+end.side*.55,y+.001,z,metal);

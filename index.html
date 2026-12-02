@@ -818,7 +818,7 @@ function surface(polygon, height, material, parent, holes = []) {
 }
 const ceilings = [];
 const floorHoles = [];           // rooms and furniture blocks standing inside a hall polygon
-function area(transform, polygon, height = LOW, holes = [], roofMesh = true, floorMaterial = flooring) {
+function area(transform, polygon, height = LOW, holes = [], roofMesh = true, floorMaterial = flooring, surfaceOffset = 0) {
   const points = polygon.map(([x,y]) => transform(x,y));
   const cutouts = holes.map(hole => hole.map(([x,y]) => transform(x,y)));
   // A hole smaller than 5.5 m is furniture (a reception counter): low walnut walls and a top, with the floor left whole.
@@ -832,9 +832,9 @@ function area(transform, polygon, height = LOW, holes = [], roofMesh = true, flo
   floorAreas.push(points);
   floorHoles.push(...rooms);
   ceilings.push({points, height});
-  surface(points, 0, floorMaterial, root, rooms);
+  surface(points, surfaceOffset, floorMaterial, root, rooms);
   if (!roofMesh) return;
-  const roof = surface(points, height, ceilingTile, ceiling, rooms);
+  const roof = surface(points, height - surfaceOffset, ceilingTile, ceiling, rooms);
   roof.rotation.x = Math.PI / 2;
   roof.scale.y = -1;
 }
@@ -936,13 +936,13 @@ area(world, rectangle(1.2,56.15,2.4,59.8));
 area(world,rectangle(41.88,56.05364,45.0,59.79664),LOW,[],false,lobbyFlooring);
 // The hallway ends at each closed door. Room destinations stay on the public side.
 const closedFronts = [];
-function alcove(transform, doorway, approach, width) {
+function alcove(transform, doorway, approach, width, surfaceOffset = 0, floorMaterial = flooring) {
   const [x,z] = transform(...doorway), [ax,az] = transform(...approach);
   const length = Math.hypot(ax-x,az-z);
   const nx = (ax-x)/length, nz = (az-z)/length;
   const tx = nz, tz = -nx;
   area(world, [[ax+tx*width/2,az+tz*width/2],[x+tx*width/2,z+tz*width/2],
-    [x-tx*width/2,z-tz*width/2],[ax-tx*width/2,az-tz*width/2]]);
+    [x-tx*width/2,z-tz*width/2],[ax-tx*width/2,az-tz*width/2]],LOW,[],true,floorMaterial,surfaceOffset);
   return {x,z,nx,nz,tx,tz,angle:Math.atan2(nx,nz)};
 }
 function room(transform, id, name, detail, doorway, approach, number) {
@@ -953,11 +953,13 @@ function room(transform, id, name, detail, doorway, approach, number) {
   destination(id,name,detail,[front.x+front.nx*.82,front.z+front.nz*.82]);
 }
 function elevator(transform,id,name,doorway,approach,cars) {
-  const front=alcove(transform,doorway,approach,cars===2?4.3:2.26);
+  // The landing overlaps the traced corridor: separate its finish to prevent z-fighting.
+  const floorMaterial=cars===2?lobbyFlooring:flooring;
+  const front=alcove(transform,doorway,approach,cars===2?4.3:2.26,.006,floorMaterial);
   if (cars===2) {
     const {x,z,nx,nz,tx,tz}=front;
     const cabin=(depth,side)=>[x-nx*depth+tx*side,z-nz*depth+tz*side];
-    area(world,[cabin(-.12,-2.15),cabin(-.12,2.15),cabin(1.48,2.15),cabin(1.48,-2.15)]);
+    area(world,[cabin(-.12,-2.15),cabin(-.12,2.15),cabin(1.48,2.15),cabin(1.48,-2.15)],LOW,[],false,floorMaterial,.012);
   }
   closedFronts.push({...front,type:'elevator',id,cars});
   waypoints.push(transform(...approach));
@@ -1106,7 +1108,7 @@ const elevatorBronze = new THREE.MeshStandardMaterial({map: finishTexture(256, 2
   ctx.fillStyle='#3d3128'; ctx.fillRect(0,0,256,256);
   for (let i=0;i<300;i++) { ctx.fillStyle=i%2?'rgba(255,230,190,.05)':'rgba(0,0,0,.12)'; ctx.fillRect(0,random()*256,256,.7); }
 }), metalness:.55, roughness:.35});
-const elevatorBanks=[];
+const elevatorBanks=[],frontHeaders=[];
 const elevatorGlow = new THREE.MeshBasicMaterial({color:0xffb060, toneMapped:false});
 const darkPanel = mat(0x171a1c, .53);
 
@@ -1122,6 +1124,20 @@ for (const front of closedFronts) {
 
   if (type==='elevator') {
     const bank={id,nx,nz,cars:[]};
+    // Fixed pockets hide the full-width leaves as they slide behind the surround.
+    const surround=id==='gsb-elevators'?elevatorBronze:elevatorSteel;
+    const outer=(cars-1)*1.94/2+1.44;
+    // Seal the space above the cabs behind the indicators and landing sign.
+    const header=trim(0,-.025,2.28,outer*2,LOW-2.28+.025,.14,surround);
+    header.name=id+' solid ceiling header';frontHeaders.push(header);
+    const openings=Array.from({length:cars},(_,i)=>(i-(cars-1)/2)*1.94);
+    let edge=-outer;
+    for(const center of openings){
+      const end=center-.728;
+      trim((edge+end)/2,.23,.02,end-edge,2.30,.08,surround);
+      edge=center+.728;
+    }
+    trim((edge+outer)/2,.23,.02,outer-edge,2.30,.08,surround);
     for (let car=0;car<cars;car++) {
       const center=(car-(cars-1)/2)*1.94;
       const recessed=id==='gsb-elevators';
@@ -1146,7 +1162,7 @@ for (const front of closedFronts) {
       plaque(center,.187,2.61,'▲  2',.37,.16,'#ffb46d');
       const lantern=trim(center-.304,.151,2.59,.045,.045,.027,elevatorGlow);
       lantern.userData.noMerge=true;
-      bank.cars.push({leaves,lantern});
+      bank.cars.push({leaves,lantern,x:x+center*tx,z:z+center*tz,opened:0});
     }
     const offset=cars===2?0:.99;
     trim(offset,.11,.95,.14,.29,.046,kickPlate);
@@ -1171,9 +1187,20 @@ for (const front of closedFronts) {
 
   if (type==='open') {
     const width=.94;
+    if(number==='2.116'){
+      // This entrance is internal to the floor union, so its partition is not
+      // generated by the exterior-wall pass. Build it around the open doorway.
+      const at=offset=>[x+offset*tx,z+offset*tz];
+      const left=(GSB_LOCKER_CORRIDOR.wallX-x)/tx;
+      const right=(Math.max(...GSB_LOCKER_CORRIDOR.career.map(p=>p[0]))-x)/tx;
+      wallBetween(at(left),at(-width/2),paint,LOW);
+      wallBetween(at(width/2),at(right),paint,LOW);
+      const header=trim(0,0,2.315,width+.04,LOW-2.315+.025,.14,paint);
+      header.name='2.116 doorway wall header';frontHeaders.push(header);
+    }
     for (const side of [-1,1]) trim(side*(width/2+.038),.114,0,.076,2.31,.082,frame);
     trim(0,.114,2.23,width+.15,.085,.083,frame);
-    trim(-width/2-.03,-.46,.022,.045,2.2,.9,doorWood);          // the leaf, swung back inside
+    trim(-width/2+(number==='2.116'?.045:-.03),-.46,.022,.045,2.2,.9,doorWood); // leaf swung inside, clear of the jamb
     if (number) plaque(0,.167,2.54,number,.7,.23);
     continue;
   }
@@ -1215,19 +1242,19 @@ for (const front of closedFronts) {
   if (number) plaque(0,.167,2.54,number,.7,.23);
 }
 
-function updateElevators(time) {
+function updateElevators(dt,[px,pz]) {
   for (const bank of elevatorBanks) {
-    for (const [index,car] of bank.cars.entries()) {
-      const phase=(time+10-index*4)%12;
-      const travel=Math.min(1,Math.max(0,Math.min(phase,5.6-phase)/1.15));
-      const opened=travel*travel*(3-2*travel);
+    for (const car of bank.cars) {
+      // Match Level 3: approach within 2.8 m, ease open at 2.2 and closed at 1.6.
+      const distance=Math.hypot(px-(car.x+bank.nx*.6),pz-(car.z+bank.nz*.6));
+      const target=distance<2.8?1:0;
+      car.opened+=(target-car.opened)*Math.min(1,dt*(target?2.2:1.6));
       for (const {side,leaf,closedX,closedZ} of car.leaves) {
-        const offset=side*.358*opened;
+        const offset=side*.716*.98*car.opened;
         leaf.position.x=closedX+bank.nz*offset;
         leaf.position.z=closedZ-bank.nx*offset;
-        leaf.scale.x=Math.max(.02,1-opened);
       }
-      car.lantern.visible=phase>0&&phase<5.6;
+      car.lantern.visible=car.opened>.05;
     }
   }
 }
@@ -1708,6 +1735,8 @@ function plaques(transform,x,y,count,alongX) {
 const lmatCache = new Map();
 const lmat = (color, roughness = .85) => { const key = color+'|'+roughness; if (!lmatCache.has(key)) lmatCache.set(key, mat(color, roughness)); return lmatCache.get(key); };
 const LB = {SZ:64.55, WX:-11.72, SX:.73, NZ:60.16, EAVE:4.4, EDGE:64.7};
+const plazaRoofParts=[];
+const plazaBackdrops=[];
 LB.PITCH = Math.tan(Math.PI/6);                              // the glazed roof rises at 30 degrees toward the north
 LB.roofY = z => LB.EAVE + (LB.EDGE - z) * LB.PITCH;
 LB.RIDGE = LB.roofY(LB.NZ);
@@ -1788,7 +1817,7 @@ function profile(x, facing, points, material, thickness=.1) {
   // rotation.y = +90deg sends local +x (shape x = z)... to world -z, so mirror the shape for facing +x
   if (facing>0) mesh.scale.x=-1;
   mesh.material=material.clone(); mesh.material.side=THREE.DoubleSide;
-  root.add(mesh); return mesh;
+  root.add(mesh); cameraBlockers.push(mesh); return mesh;
 }
 
 function planter(x,z,s,leaves) {
@@ -1824,6 +1853,10 @@ function planter(x,z,s,leaves) {
   box(root,(WX+SX)/2,gz,SX-WX,.12,.58,DOOR+.04,dark);                                      // continuous fascia at the head-beam height
   for (let x=WX+.35;x<=SX;x+=1.0376) mullion(x,DOOR+.62,EAVE);                              // clerestory mullions, one per roof rafter
   box(root,(WX+SX)/2,gz,SX-WX,.12,.1,EAVE-.1,dark);                                       // eave beam
+  // Stop the orbit camera at the facade, including its transparent door panes.
+  const facadeCamera=plane(SX-WX,EAVE,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,visible:false}),
+    (WX+SX)/2,EAVE/2,gz);
+  cameraBlockers.push(facadeCamera);
   // yellow wet-floor sign and the push-button post by the east end of the doors
   const wet=new THREE.Mesh(new THREE.ConeGeometry(.2,.62,4,1),new THREE.MeshStandardMaterial({color:0xf2cf1c,roughness:.5}));
   wet.position.set(-11.0,.31,SZ-.55); wet.rotation.y=Math.PI/4; root.add(wet);
@@ -1852,15 +1885,16 @@ function planter(x,z,s,leaves) {
   });
   const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(60,15),new THREE.MeshBasicMaterial({map:view,toneMapped:false}));
   backdrop.position.set(-6,6.2,SZ+7.5); backdrop.rotation.y=Math.PI; root.add(backdrop);
-  const sky=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshBasicMaterial({color:0x78acea,toneMapped:false}));
-  sky.position.set(-6,16,58); sky.rotation.x=Math.PI/2; root.add(sky);
+  // The shared scene background supplies the sky. An overhead sky sheet here
+  // would cover the CBA atrium roof when Level 2 is visible from Level 3.
   // brick tower rising north of the roof, seen through the glass (photos 5, 6)
   const brick=finishTexture(256,256,(ctx,random)=>{ ctx.fillStyle='#b08a6a'; ctx.fillRect(0,0,256,256);
     for(let i=0;i<500;i++){ ctx.fillStyle=`rgba(${120+random()*60|0},${80+random()*40|0},${60+random()*30|0},.25)`; ctx.fillRect(random()*256,random()*256,10,3); }
     ctx.fillStyle='#4e463f'; for(let r=0;r<4;r++) for(let c=0;c<3;c++) ctx.fillRect(18+c*84,24+r*62,34,40); });
   brick.wrapS=brick.wrapT=THREE.RepeatWrapping; brick.repeat.set(5,3);
   const tower=new THREE.Mesh(new THREE.PlaneGeometry(40,24),new THREE.MeshBasicMaterial({map:brick,toneMapped:false}));
-  tower.position.set(-6,18,NZ-.5); root.add(tower);
+  tower.name='Plaza exterior tower backdrop';
+  tower.position.set(-6,18,NZ-.5); root.add(tower);plazaBackdrops.push(tower);
 }
 // ---- Glazed mono-pitch roof over the atrium (30 degrees, high side north), bulkhead, wall cladding, stone wall (photos 3, 5, 6)
 {
@@ -1868,21 +1902,21 @@ function planter(x,z,s,leaves) {
   const glass=new THREE.BufferGeometry();
   glass.setAttribute('position',new THREE.Float32BufferAttribute([WX,EAVE,EDGE, SX,EAVE,EDGE, SX,RIDGE,NZ, WX,RIDGE,NZ],3));
   glass.setIndex([0,1,2, 0,2,3]); glass.computeVertexNormals();
-  root.add(new THREE.Mesh(glass,mClear));
+  const pane=new THREE.Mesh(glass,mClear);root.add(pane);plazaRoofParts.push(pane);
   const len=Math.hypot(EDGE-NZ,RIDGE-EAVE), tilt=Math.atan2(RIDGE-EAVE,EDGE-NZ), yc=(EAVE+RIDGE)/2, zc=(NZ+EDGE)/2;
   const rafter=new THREE.Mesh(new THREE.BoxGeometry(.075,.13,len),mDark);
-  for (let x=WX+.35;x<=SX+.01;x+=1.0376) { const m=rafter.clone(); m.position.set(x,yc,zc); m.rotation.x=tilt; root.add(m); }
+  for (let x=WX+.35;x<=SX+.01;x+=1.0376) { const m=rafter.clone(); m.position.set(x,yc,zc); m.rotation.x=tilt; root.add(m);plazaRoofParts.push(m); }
   for (const t of [0,.25,.5,.75,1]) { const m=new THREE.Mesh(new THREE.BoxGeometry(SX-WX,.13,.09),mDark);
-    m.position.set((WX+SX)/2,EAVE+(RIDGE-EAVE)*t,EDGE-(EDGE-NZ)*t); m.rotation.x=tilt; root.add(m); }
+    m.position.set((WX+SX)/2,EAVE+(RIDGE-EAVE)*t,EDGE-(EDGE-NZ)*t); m.rotation.x=tilt; root.add(m);plazaRoofParts.push(m); }
   // The lightwell opens toward the Level 3 balcony, with an end return at CBA.
-  box(root,SX+.02,NZ+.6,.14,1.3,RIDGE-3.04,3.12,mBlueMetal);
+  plazaRoofParts.push(box(root,SX+.02,NZ+.6,.14,1.3,RIDGE-3.04,3.12,mBlueMetal));
   // west wall above the storefront: the blue-grey metal panels again (two courses) and pale plaster above, under the roof line
-  const wp=(z0,z1,y0,y1,m)=>profile(WX+.025,1,[[z0,y0],[z1,y0],[z1,Math.min(y1,LB.roofY(z1))],[z0,Math.min(y1,LB.roofY(z0))]],m);
+  const wp=(z0,z1,y0,y1,m)=>plazaRoofParts.push(profile(WX+.025,1,[[z0,y0],[z1,y0],[z1,Math.min(y1,LB.roofY(z1))],[z0,Math.min(y1,LB.roofY(z0))]],m));
   wp(NZ,62.67,3.12,4.45,mBlueMetal); wp(NZ,62.67,4.45,5.8,lmat(0x6b7d96,.4)); wp(NZ,62.67,5.8,9,mUpperWall);
   wp(62.67,SZ,2.95,9,mUpperWall);
   // east: stone Hall of Fame wall, a trapezoid under the sloping glass (travertine courses, bronze lettering, 6 x 4 plaques)
   const z0=60.16, z1=64.35, face=SX-.17;
-  profile(face,-1,[[z0,0],[z1,0],[z1,LB.roofY(z1)],[z0,LB.roofY(z0)]],stone);
+  plazaRoofParts.push(profile(face,-1,[[z0,0],[z1,0],[z1,LB.roofY(z1)],[z0,LB.roofY(z0)]],stone));
   box(root,SX-.08,(z0+z1)/2,.15,z1-z0,LB.roofY(z0)-.2,0,lmat(0xb9ae9a,.8)).visible=false;
   const hf=letters([['McCOMBS SCHOOL',92],['OF BUSINESS',92],['HALL OF FAME',92]],2.2,1.0,{color:'#9b7a3d'});
   plane(2.2,1.0,hf,face-.012,2.78,61.9,-Math.PI/2);
@@ -2199,10 +2233,14 @@ function planter(x,z,s,leaves) {
   const oak=new THREE.MeshStandardMaterial({map:oakTex,roughness:.52,side:THREE.DoubleSide});
   const oakPanel=(w,h,x,y,z,angle)=>{
     const tex=oakTex.clone();tex.repeat.set((angle===Math.PI?-1:1)*w/3.2,h/3.2);tex.needsUpdate=true;
-    return plane(w,h,new THREE.MeshStandardMaterial({map:tex,roughness:.52,side:THREE.DoubleSide}),x,y,z,angle);
+    const panel=plane(w,h,new THREE.MeshStandardMaterial({map:tex,roughness:.52,side:THREE.DoubleSide}),x,y,z,angle);
+    cameraBlockers.push(panel);return panel;
   };
-  const backdrop=plane(10.4,3.05,oak,-4.99,1.525,41.8,-Math.PI/2);
+  // Close the full story behind the flights instead of leaving an exterior gap above the lobby ceiling.
+  const backdrop=plane(10.4,STORY,oak,-4.99,STORY/2,41.8,-Math.PI/2);
+  oakTex.repeat.y=STORY/3.2;
   backdrop.name='gsb-escalator-diagonal-oak';
+  cameraBlockers.push(backdrop);
   box(root,-5.02,41.8,.06,10.4,.09,0,lmat(0x483325,.6));
   // The same diagonal cladding wraps the women's restroom and its long lobby side.
   oakPanel(10.3,LOW,-4.91,LOW/2,31.3,-Math.PI/2);
@@ -2649,13 +2687,14 @@ waypoints.push([.9,58],[2.3,58],...GSB_NODES.map(p=>gsb(...p)),...CBA_NODES.map(
 for(let x=100;x<=930;x+=60)for(let z=145;z<=615;z+=55)waypoints.push(hall(x,z));
 const gsbDoors=elevatorBanks.find(bank=>bank.id==='gsb-elevators').cars.map(({leaves})=>
   -(leaves[0].closedZ+leaves[1].closedZ)/2).sort((a,b)=>a-b);
-return {scene,H:LOW,point,colliders,segs,camBlockers:[...wallMeshes,...cameraBlockers,...solidMeshes.filter(m=>m.visible)],
+return {scene,H:LOW,point,colliders,segs,camBlockers:[...wallMeshes,...cameraBlockers,...frontHeaders,...solidMeshes.filter(m=>m.visible)],
   ceiling,ceilingFixtures,footprint,holes,bounds,mapPlan,ROOM_DB,ENTRANCES,zoneAt,
   NODES:[...waypoints,...Object.values(ROOM_DB).map(r=>r.dest)].map(point),
   banks:{gsb:point(gsb(463.5,481)),cba:point(cba(322.5,581))},gsbDoors,
+  plazaRoof:{parts:plazaRoofParts,backdrops:plazaBackdrops,eave:LB.EAVE,ridge:LB.RIDGE,innerEdge:point([0,LB.NZ])},
   hallStart:-hz(633.6),hallLandings:[-hz(542.5),-hz(220.4)],
   hallWall:point(hall(FW.x1,FW.y1))[1],
-  animate(dt,time,[x,z]){updateLobbyTVs(time);updateElevators(time);updateEastExit(dt,[z,-x]);},
+  animate(dt,time,[x,z]){updateLobbyTVs(time);updateElevators(dt,[z,-x]);updateEastExit(dt,[z,-x]);},
 };
 }
 
@@ -2800,9 +2839,17 @@ function rectPath(p,a,b,c,d){p.moveTo(X(a),-Z(b));p.lineTo(X(c),-Z(b));p.lineTo(
 const PIT=[1005,1130,1285,1192];                          // game grid; matches the official escalator block
 const VOID=[OX(600),OY(925),OX(835),OY(1060)];            // open stair along the west facade (top edge is the diagonal railing)
 const VOIDPOLY=[[600,925],[835,925],[835,1060],[600,1060]];
-const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
+// The shared plaza is an exterior notch, not a hole surrounded by an endless floor.
+// Follow the diagonal white wall into the balcony edge and leave no carpet outside it.
+const floorOutline=sharedPlaza?[
+  [BOUNDS.x1,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y2],[BOUNDS.x1,BOUNDS.y2],
+  [BOUNDS.x1,OY(1060)],[OX(835),OY(1060)],[OX(835),OY(925)],
+  [OX(760),OY(850)],[BOUNDS.x1,OY(850)],
+]:[[BOUNDS.x1,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y2],[BOUNDS.x1,BOUNDS.y2]];
+const shape=new THREE.Shape();
+floorOutline.forEach(([x,z],i)=>{i?shape.lineTo(X(x),-Z(z)):shape.moveTo(X(x),-Z(z));});shape.closePath();
 {const p=new THREE.Path();rectPath(p,...PIT);shape.holes.push(p)}
-{const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
+if(!sharedPlaza){const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
 const fg=new THREE.ShapeGeometry(shape);fg.rotateX(-Math.PI/2);
 const floor=new THREE.Mesh(fg,M.floor);scene.add(floor);
 let ceiling,ceilingShape;
@@ -2859,7 +2906,14 @@ OB(1305,1062,1720,1182,0,H,M.wall,{mm:MMC.cls});
 // GSB south strip: elevators / 3.102 / stair 3.1S1, 3.108, restrooms / 3.114 / 3.116
 OB(880,1028,893,1063,0,H,M.wall,{mm:MMC.core});
 OB(975,1013,1043,1063,0,H,M.wall,{mm:MMC.core});
-OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
+const escalatorWoodWall=OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
+// Finish the actual north face instead of overlaying a partial wood decal.
+// BoxGeometry's last material group is its -Z (north-facing) side.
+const escalatorWoodTexture=woodTex.clone();
+escalatorWoodTexture.repeat.set((OX(1276)-OX(1043))*S/2.6,H/2.6);
+escalatorWoodTexture.needsUpdate=true;
+escalatorWoodWall.material=[M.wall,M.wall,M.wall,M.wall,M.wall,
+  std({map:escalatorWoodTexture,roughness:.6})];
 // between the buildings + CBA south strip (rooms facing the CBA corridor)
 OB(780,1060,852,1141,0,H,M.wall,{mm:MMC.cba});
 OB(518,1085,780,1141,0,H,M.wall,{mm:MMC.cba});
@@ -2960,9 +3014,7 @@ signO(884,1100,'w','CBA  ↓','Events Room · Atrium · Lounge');
 signO(1276,1100,'e','CBA  ↓','South corridor · 3.302 · 3.304');
 
 // ---------- details from the photos ----------
-// wood wall + bulletin board (north face of the women's restroom / 3.114 block)
-{const w=(OX(1276)-OX(1187))*S;const wt=woodTex.clone();wt.needsUpdate=true;wt.repeat.set(w/2.6,H/2.6);
- OD((1187+1276)/2,988,'n',w,H,H/2,std({map:wt,roughness:.6}),.01);}
+// Bulletin board on the continuous wood face of the women's restroom / 3.114 block.
 {const [c,x]=cvs(768,460);
  x.fillStyle='#3a2618';x.fillRect(0,0,768,460);x.fillStyle='#e9e1d3';x.fillRect(16,16,736,428);
  x.fillStyle='#bf5700';x.fillRect(16,16,250,428);
@@ -3352,13 +3404,13 @@ exitBox(781,845,0,2.95);
 // square white column where the passage meets the hall, next to the stair railing
 {const [cx_,cz]=W_(841,929),c=new THREE.Mesh(new THREE.BoxGeometry(.62,H,.62),M.wall);c.position.set(cx_,H/2,cz);scene.add(c);camBlockers.push(c);addCollider(cx_-.31,cz-.31,cx_+.31,cz+.31)}
 
-// sloped curtain-wall glazing over the open stair, brick building + plaza outside, and the stair itself
-{const xi=X(OX(835)),xo=X(OX(752)),z1=Z(OY(925)),z2=Z(OY(1060)),yb=-4.6;
+// The shared Level 2 plaza supplies the outer entrance, vertical glass and roof.
+// Keep the old sloped curtain wall and stair only in the standalone Level 3 model.
+if(!sharedPlaza){const xi=X(OX(835)),xo=X(OX(752)),z1=Z(OY(925)),z2=Z(OY(1060)),yb=-4.6;
  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute([xi,H,z1, xi,H,z2, xo,yb,z2, xo,yb,z1],3));gg.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));gg.setIndex([0,1,2,0,2,3]);gg.computeVertexNormals();
  const [c,x]=cvs(1024,512);x.clearRect(0,0,1024,512);x.fillStyle='rgba(200,215,220,.12)';x.fillRect(0,0,1024,512);
  x.strokeStyle='#3d4044';x.lineWidth=14;for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*102,0);x.lineTo(i*102,512);x.stroke()}x.lineWidth=10;for(let j=0;j<=5;j++){x.beginPath();x.moveTo(0,j*102);x.lineTo(1024,j*102);x.stroke()}
  {const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex(c),transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.1,metalness:.3}));scene.add(gm);camBlockers.push(gm)}
- if(!sharedPlaza){
  // outside: orange-brick building and stone plaza (unlit so it reads as daylight)
  const [bc,bx]=cvs(1024,512);bx.fillStyle='#bfe0f2';bx.fillRect(0,0,1024,512);bx.fillStyle='#d88c4e';bx.fillRect(0,40,1024,330);
  for(let r=0;r<40;r++){bx.fillStyle='rgba(120,60,25,.25)';bx.fillRect(0,40+r*8,1024,1)}for(let k=0;k<9;k++){bx.fillStyle='#5a3a26';bx.fillRect(40+k*112,90,34,96);bx.fillRect(40+k*112,230,34,96);bx.fillStyle='#c9b48e';bx.fillRect(44+k*112,94,26,88);bx.fillRect(44+k*112,234,26,88)}
@@ -3369,18 +3421,19 @@ exitBox(781,845,0,2.95);
  // straight flight down to the 2nd floor
  const sx0=X(OX(790)),sx1=X(OX(828)),za=Z(OY(935)),zb=Z(OY(1052)),n=24,stepM=std({color:0x8b7f74,roughness:.7});
  for(let i=0;i<n;i++){const z=za+(zb-za)*(i+.5)/n,y=-(i+.5)*4.6/n,st=new THREE.Mesh(new THREE.BoxGeometry(sx1-sx0,4.6/n,(zb-za)/n+.02),stepM);st.position.set((sx0+sx1)/2,y,z);scene.add(st)}
- const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}}
+ const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}
 
-// travertine end walls closing the balcony under the sloped glass (north one carries the Hall of Fame lettering)
+// Legacy balcony end walls; the shared plaza replaces the north Hall of Fame wall.
 {const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,512,512);for(let i=0;i<700;i++){x.fillStyle=`rgba(150,125,90,${rnd()*.16})`;x.fillRect(0,rnd()*512,512,1)}
  x.fillStyle='rgba(120,100,70,.35)';for(let r=0;r<6;r++){x.fillRect(0,r*86,512,2);x.fillRect((r%2)*170+40,r*86,2,86);x.fillRect((r%2)*170+300,r*86,2,86)}
  const st=tex(c,true);st.repeat.set(2,2.5);const stone=std({map:st,roughness:.65});
- box(OX(752),OY(919),OX(835),OY(925),-4.6,H,stone,{collide:false});
+ if(!sharedPlaza)box(OX(752),OY(919),OX(835),OY(925),-4.6,H,stone,{collide:false});
  box(OX(752),OY(1060),OX(835),OY(1066),-4.6,H,stone,{collide:false});
+ if(!sharedPlaza){
  const [hc,hx]=cvs(1024,420);hx.clearRect(0,0,1024,420);hx.fillStyle='#6b5a3a';hx.font='600 54px Georgia,serif';hx.textAlign='center';
  hx.fillText('McCOMBS SCHOOL',512,70);hx.fillText('OF BUSINESS',512,134);hx.font='600 64px Georgia,serif';hx.fillText('HALL OF FAME',512,212);
  for(let r=0;r<2;r++)for(let k=0;k<9;k++){const g=hx.createLinearGradient(0,0,80,0);g.addColorStop(0,'#cfae66');g.addColorStop(1,'#a8873f');hx.fillStyle=g;hx.fillRect(140+k*84,250+r*80,70,64);hx.fillStyle='#5a4320';hx.fillRect(152+k*84,266+r*80,46,3);hx.fillRect(152+k*84,276+r*80,34,3)}
- OD(793.5,925,'s',(OX(835)-OX(752))*S-.4,3.3,-.6,new THREE.MeshBasicMaterial({map:tex(hc),transparent:true}),.02);}
+ OD(793.5,925,'s',(OX(835)-OX(752))*S-.4,3.3,-.6,new THREE.MeshBasicMaterial({map:tex(hc),transparent:true}),.02);}}
 
 // elevator lobby: "Leading on the edge of disruption" poster and a perforated bin
 {const [c,x]=cvs(256,320);x.fillStyle='#e8571f';x.fillRect(0,0,256,320);x.fillStyle='#fff';x.font='600 12px Rubik,sans-serif';x.fillText('WE ARE TEXAS McCOMBS.',62,34);
@@ -3867,11 +3920,12 @@ const ENTRANCES=[
   {id:'cba',name:'CBA south corridor · from the CBA side',pos:[1000,1162],look:[868,1162]},
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
 ];
-return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
+return {scene,H,colliders,segs,camBlockers,escalatorWoodWall,point:p=>W_(...p),zoneAt,ROOM_DB,
   mapPlan:level3Plan(p=>W_(...p)),
   NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,courtFurniture,
   animate(dt, time, position){updateLobby(dt);updateElevators(dt,position);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
+  footprint:sharedPlaza?[floorOutline.map(([x,z])=>[X(x),Z(z)])]:undefined,
   banks:{gsb:W_(934.25,988),cba:W_(1055,1118)},
   gsbDoors:[W_(913.5,988),W_(955,988)],
   plazaVoid:[X(VOID[0]),Z(VOID[1]),X(VOID[2]),Z(VOID[3])],
@@ -11249,6 +11303,82 @@ function secondFloorAlignment(model, upper, reference) {
   };
 }
 
+function clearGsbWoodWall(f,flights){
+  const wall=f.model.escalatorWoodWall;
+  f.root.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3().setFromObject(wall);
+  const rails=flights.filter(flight=>flight.name==='GSB'&&flight.endpoints.some(end=>end.level===f.level))
+    .flatMap(flight=>flight.cameraBlockers);
+  const front=Math.max(bounds.min.z,...rails.map(mesh=>new THREE.Box3().setFromObject(mesh).max.z+.03));
+  if(front<=bounds.min.z)return;
+  const positions=wall.geometry.attributes.position,inverse=wall.matrixWorld.clone().invert();
+  const vertex=new THREE.Vector3();
+  // Recess the wall's existing face and attached side edges; do not add a second skin.
+  for(let i=0;i<positions.count;i++){
+    vertex.fromBufferAttribute(positions,i).applyMatrix4(wall.matrixWorld);
+    if(Math.abs(vertex.z-bounds.min.z)>.001)continue;
+    vertex.z=front;vertex.applyMatrix4(inverse);positions.setXYZ(i,vertex.x,vertex.y,vertex.z);
+  }
+  positions.needsUpdate=true;wall.geometry.computeVertexNormals();
+  wall.geometry.computeBoundingBox();wall.geometry.computeBoundingSphere();
+  for(const box of f.boxes){
+    if(Math.abs(box.minX-bounds.min.x)<.001&&Math.abs(box.maxX-bounds.max.x)<.001&&
+        Math.abs(box.minZ-bounds.min.z)<.001)box.minZ=front;
+  }
+}
+
+function addBalconySoffit(lower,upper){
+  // Reuse the registered floor outline and its openings so the underside meets
+  // the front and side railings without covering the open lobby or escalators.
+  const floor=upper.model.floor;
+  const soffit=new THREE.Mesh(floor.geometry.clone(),upper.model.ceiling.material.clone());
+  soffit.name='Level 3 balcony slab underside';
+  soffit.position.copy(floor.position);soffit.position.y-=.20;
+  soffit.quaternion.copy(floor.quaternion);soffit.scale.copy(floor.scale);
+  soffit.material.side=THREE.DoubleSide;
+  upper.root.add(soffit);
+  upper.cam.push(soffit);lower.cam.push(soffit);
+  upper.balconySoffit=soffit;
+}
+
+function connectPlazaRoof(lower,upper){
+  const roof=lower.model.plazaRoof;
+  const ridgeX=lower.toWorld(roof.innerEdge)[0];
+  const ceilingX=upper.toWorld([upper.model.plazaVoid[2],0])[0];
+  const eaveY=lower.y+roof.eave,ridgeY=lower.y+roof.ridge;
+  // Overlap the ceiling edge slightly so the joint stays closed at grazing angles.
+  const dx=ceilingX+.04-ridgeX,dy=upper.y+upper.model.H+.025-ridgeY;
+  lower.root.updateWorldMatrix(true,true);
+  const vertex=new THREE.Vector3();
+  for(const mesh of roof.parts){
+    const inverse=mesh.matrixWorld.clone().invert();
+    const geometry=mesh.geometry,positions=geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+      const t=Math.max(0,(vertex.y-eaveY)/(ridgeY-eaveY));
+      vertex.x+=dx*t;vertex.y+=dy*t;
+      vertex.applyMatrix4(inverse);positions.setXYZ(i,vertex.x,vertex.y,vertex.z);
+    }
+    positions.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+  // Exterior scenery must start above the glass/ceiling joint, never hang
+  // down through the shared balcony. Crop its UVs along with the geometry.
+  const cutoff=upper.y+upper.model.H+.025;
+  for(const mesh of roof.backdrops){
+    const bounds=new THREE.Box3().setFromObject(mesh),inverse=mesh.matrixWorld.clone().invert();
+    const geometry=mesh.geometry,{position,uv}=geometry.attributes;
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      if(vertex.y>=cutoff)continue;
+      vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      vertex.applyMatrix4(inverse);position.setXYZ(i,vertex.x,vertex.y,vertex.z);
+    }
+    position.needsUpdate=uv.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+}
+
 function worldRect(f,[west,north,east,south]) {
   return [...f.toWorld([west,north]),...f.toWorld([east,south])];
 }
@@ -11553,7 +11683,7 @@ function atriumArchitecture(court,atr,levels) {
   const positions=new Float32Array([...A,...D,...S,...A,...S,...R,...B,...R,...S,...B,...S,...C,...A,...R,...B,...D,...C,...S]);
   const canopy=new THREE.BufferGeometry();canopy.setAttribute('position',new THREE.BufferAttribute(positions,3));canopy.computeVertexNormals();
   const sky=new THREE.MeshBasicMaterial({color:0xb2c9d3,side:THREE.DoubleSide});
-  court.add(new THREE.Mesh(canopy,sky));
+  const skylight=new THREE.Mesh(canopy,sky);skylight.name='CBA atrium skylight roof';court.add(skylight);
   const beam=(a,b)=>{
     const v=new THREE.Vector3(...a),u=new THREE.Vector3(...b),mid=v.clone().lerp(u,.5);
     const mesh=box3(court,.077,v.distanceTo(u),.09,mid.x,mid.y,mid.z,darkSteel);
@@ -11625,6 +11755,16 @@ function buildFlights(scene,shafts,levels){
         const y0=elevation(endpoints[0].level),y1=elevation(endpoints[1].level);
         const ascending=Math.sign(y1-y0);
         fitEscalator(group,flight,y0,y1,upLane?ascending:-ascending);
+        for(const end of endpoints){
+          const f=levels.get(end.level);
+          f.cam.push(...flight.cameraBlockers);
+          // The handrail returns project beyond the shaft: keep bodies out of those returns.
+          const a=end.x+end.side*1.07,b=end.x;
+          for(const side of [-1,1])f.boxes.push({
+            minX:Math.min(a,b),maxX:Math.max(a,b),
+            minZ:z+side*.583-.055,maxZ:z+side*.583+.055,
+          });
+        }
       }
     }
     for(let level=shaft.bottom;level<=shaft.top;level++){
@@ -11648,6 +11788,7 @@ function buildFlights(scene,shafts,levels){
 // Ease the treads into level comb plates at each end. The belt animates separately
 // from the walking surface so stopping on a flight leaves the player in place.
 function fitEscalator(group,flight,y0,y1,beltDirection){
+  flight.cameraBlockers=[];
   const {w,e,z,endpoints}=flight,run=e-w,transition=.92;
   const pitch=run/Math.round(run/.34);
   flight.heightAt=x=>{
@@ -11706,7 +11847,9 @@ function fitEscalator(group,flight,y0,y1,beltDirection){
       vertices.push(...pt(a,lower),...pt(b,lower),...pt(b,upper),...pt(a,lower),...pt(b,upper),...pt(a,upper));
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-    geometry.computeVertexNormals();group.add(new THREE.Mesh(geometry,mat));
+    geometry.computeVertexNormals();
+    const mesh=new THREE.Mesh(geometry,mat);group.add(mesh);
+    flight.cameraBlockers.push(mesh);
   };
   const doubleSided=mat=>{const copy=mat.clone();copy.side=THREE.DoubleSide;return copy;};
   const sideTrim=doubleSided(metal),sideSkirt=doubleSided(skirt),underbody=doubleSided(darkSteel);
@@ -11716,11 +11859,13 @@ function fitEscalator(group,flight,y0,y1,beltDirection){
     pane(side,.590,x=>railHeight(x)-.087,x=>railHeight(x),sideTrim);
     pane(side,.521,()=>.02,()=>.095,sideTrim);
     const curve=new THREE.CatmullRomCurve3(xs.map(x=>new THREE.Vector3(x,flight.heightAt(x)+railHeight(x),z+side*.583)),false,'centripetal');
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(curve,64,.045,8,false),rubber));
+    const handrail=new THREE.Mesh(new THREE.TubeGeometry(curve,64,.045,8,false),rubber);
+    group.add(handrail);flight.cameraBlockers.push(handrail);
   }
   const center=(y0+y1)/2;
   const chassis=box3(group,Math.hypot(run,STORY)-.85,.22,1.07,(w+e)/2,center-.45,z,darkSteel);
   chassis.rotation.z=Math.atan2(y1-y0,run);
+  flight.cameraBlockers.push(chassis);
   for(const end of endpoints){
     const y=elevation(end.level);
     box3(group,1.1,.045,1.13,end.x+end.side*.55,y+.001,z,metal);
@@ -11801,6 +11946,8 @@ const [second,third,fifth]=await Promise.all([
 ]);
 const thirdFloor=registerLevel(third,3,middle);
 const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
+connectPlazaRoof(secondFloor,thirdFloor);
+addBalconySoffit(secondFloor,thirdFloor);
 const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
@@ -11821,10 +11968,11 @@ court.attach(third.courtFurniture);
 const shaftModels=new THREE.Group();
 scene.add(shaftModels);
 const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,bottom:2,top:5},{name:'CBA',rect:middle.cba,bottom:2,top:5}],levels);
+clearGsbWoodWall(thirdFloor,flights);
 closeCbaTop(levels.get(5),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
-batchArchitecture(shaftModels);
+batchArchitecture(shaftModels,flights.flatMap(f=>f.cameraBlockers));
 scene.add(new THREE.HemisphereLight(0xfffaf0,0x6b5a50,.67));
 scene.add(new THREE.AmbientLight(0xffffff,.18));
 const sources=Array.from(levels.values()).flatMap(f=>f.lightSpots);
@@ -12344,7 +12492,8 @@ function tick(){
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);
   for(const level of levels.values()){
     const byPlaza=f.level<=3&&level.level<=3&&insideRect(p,plazaVoid,5);
-    level.root.visible=level===f || byPlaza || (lookingDown&&level.level===3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
+    // All upper window rows are visible through the shared atrium, including from its base.
+    level.root.visible=level===f || byPlaza || (lookingDown&&level.level>=3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
   }
   f.model?.animate?.(dt,time,f.toLocal(p));
   camY=THREE.MathUtils.lerp(camY,player.y+player.jump+orbitHeight,Math.min(1,dt*11));
@@ -12355,7 +12504,8 @@ function tick(){
   }else{
     ray.set(target,direction);ray.far=distance+.32;
     const hits=ray.intersectObjects(f.cam,false);
-    const want=hits.length?Math.max(.45,Math.min(distance,hits[0].distance-.24)):distance;
+    // Allow a close camera near walls; a forced 45 cm orbit can push it through the facade.
+    const want=hits.length?Math.max(.05,Math.min(distance,hits[0].distance-.12)):distance;
     camDist=want<camDist?want:THREE.MathUtils.lerp(camDist,want,Math.min(1,dt*5));
     camera.position.copy(target).addScaledVector(direction,camDist);
   }

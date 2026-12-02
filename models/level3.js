@@ -139,9 +139,17 @@ function rectPath(p,a,b,c,d){p.moveTo(X(a),-Z(b));p.lineTo(X(c),-Z(b));p.lineTo(
 const PIT=[1005,1130,1285,1192];                          // game grid; matches the official escalator block
 const VOID=[OX(600),OY(925),OX(835),OY(1060)];            // open stair along the west facade (top edge is the diagonal railing)
 const VOIDPOLY=[[600,925],[835,925],[835,1060],[600,1060]];
-const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
+// The shared plaza is an exterior notch, not a hole surrounded by an endless floor.
+// Follow the diagonal white wall into the balcony edge and leave no carpet outside it.
+const floorOutline=sharedPlaza?[
+  [BOUNDS.x1,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y2],[BOUNDS.x1,BOUNDS.y2],
+  [BOUNDS.x1,OY(1060)],[OX(835),OY(1060)],[OX(835),OY(925)],
+  [OX(760),OY(850)],[BOUNDS.x1,OY(850)],
+]:[[BOUNDS.x1,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y2],[BOUNDS.x1,BOUNDS.y2]];
+const shape=new THREE.Shape();
+floorOutline.forEach(([x,z],i)=>{i?shape.lineTo(X(x),-Z(z)):shape.moveTo(X(x),-Z(z));});shape.closePath();
 {const p=new THREE.Path();rectPath(p,...PIT);shape.holes.push(p)}
-{const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
+if(!sharedPlaza){const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
 const fg=new THREE.ShapeGeometry(shape);fg.rotateX(-Math.PI/2);
 const floor=new THREE.Mesh(fg,M.floor);scene.add(floor);
 let ceiling,ceilingShape;
@@ -198,7 +206,14 @@ OB(1305,1062,1720,1182,0,H,M.wall,{mm:MMC.cls});
 // GSB south strip: elevators / 3.102 / stair 3.1S1, 3.108, restrooms / 3.114 / 3.116
 OB(880,1028,893,1063,0,H,M.wall,{mm:MMC.core});
 OB(975,1013,1043,1063,0,H,M.wall,{mm:MMC.core});
-OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
+const escalatorWoodWall=OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
+// Finish the actual north face instead of overlaying a partial wood decal.
+// BoxGeometry's last material group is its -Z (north-facing) side.
+const escalatorWoodTexture=woodTex.clone();
+escalatorWoodTexture.repeat.set((OX(1276)-OX(1043))*S/2.6,H/2.6);
+escalatorWoodTexture.needsUpdate=true;
+escalatorWoodWall.material=[M.wall,M.wall,M.wall,M.wall,M.wall,
+  std({map:escalatorWoodTexture,roughness:.6})];
 // between the buildings + CBA south strip (rooms facing the CBA corridor)
 OB(780,1060,852,1141,0,H,M.wall,{mm:MMC.cba});
 OB(518,1085,780,1141,0,H,M.wall,{mm:MMC.cba});
@@ -299,9 +314,7 @@ signO(884,1100,'w','CBA  ↓','Events Room · Atrium · Lounge');
 signO(1276,1100,'e','CBA  ↓','South corridor · 3.302 · 3.304');
 
 // ---------- details from the photos ----------
-// wood wall + bulletin board (north face of the women's restroom / 3.114 block)
-{const w=(OX(1276)-OX(1187))*S;const wt=woodTex.clone();wt.needsUpdate=true;wt.repeat.set(w/2.6,H/2.6);
- OD((1187+1276)/2,988,'n',w,H,H/2,std({map:wt,roughness:.6}),.01);}
+// Bulletin board on the continuous wood face of the women's restroom / 3.114 block.
 {const [c,x]=cvs(768,460);
  x.fillStyle='#3a2618';x.fillRect(0,0,768,460);x.fillStyle='#e9e1d3';x.fillRect(16,16,736,428);
  x.fillStyle='#bf5700';x.fillRect(16,16,250,428);
@@ -691,13 +704,13 @@ exitBox(781,845,0,2.95);
 // square white column where the passage meets the hall, next to the stair railing
 {const [cx_,cz]=W_(841,929),c=new THREE.Mesh(new THREE.BoxGeometry(.62,H,.62),M.wall);c.position.set(cx_,H/2,cz);scene.add(c);camBlockers.push(c);addCollider(cx_-.31,cz-.31,cx_+.31,cz+.31)}
 
-// sloped curtain-wall glazing over the open stair, brick building + plaza outside, and the stair itself
-{const xi=X(OX(835)),xo=X(OX(752)),z1=Z(OY(925)),z2=Z(OY(1060)),yb=-4.6;
+// The shared Level 2 plaza supplies the outer entrance, vertical glass and roof.
+// Keep the old sloped curtain wall and stair only in the standalone Level 3 model.
+if(!sharedPlaza){const xi=X(OX(835)),xo=X(OX(752)),z1=Z(OY(925)),z2=Z(OY(1060)),yb=-4.6;
  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute([xi,H,z1, xi,H,z2, xo,yb,z2, xo,yb,z1],3));gg.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));gg.setIndex([0,1,2,0,2,3]);gg.computeVertexNormals();
  const [c,x]=cvs(1024,512);x.clearRect(0,0,1024,512);x.fillStyle='rgba(200,215,220,.12)';x.fillRect(0,0,1024,512);
  x.strokeStyle='#3d4044';x.lineWidth=14;for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*102,0);x.lineTo(i*102,512);x.stroke()}x.lineWidth=10;for(let j=0;j<=5;j++){x.beginPath();x.moveTo(0,j*102);x.lineTo(1024,j*102);x.stroke()}
  {const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex(c),transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.1,metalness:.3}));scene.add(gm);camBlockers.push(gm)}
- if(!sharedPlaza){
  // outside: orange-brick building and stone plaza (unlit so it reads as daylight)
  const [bc,bx]=cvs(1024,512);bx.fillStyle='#bfe0f2';bx.fillRect(0,0,1024,512);bx.fillStyle='#d88c4e';bx.fillRect(0,40,1024,330);
  for(let r=0;r<40;r++){bx.fillStyle='rgba(120,60,25,.25)';bx.fillRect(0,40+r*8,1024,1)}for(let k=0;k<9;k++){bx.fillStyle='#5a3a26';bx.fillRect(40+k*112,90,34,96);bx.fillRect(40+k*112,230,34,96);bx.fillStyle='#c9b48e';bx.fillRect(44+k*112,94,26,88);bx.fillRect(44+k*112,234,26,88)}
@@ -708,18 +721,19 @@ exitBox(781,845,0,2.95);
  // straight flight down to the 2nd floor
  const sx0=X(OX(790)),sx1=X(OX(828)),za=Z(OY(935)),zb=Z(OY(1052)),n=24,stepM=std({color:0x8b7f74,roughness:.7});
  for(let i=0;i<n;i++){const z=za+(zb-za)*(i+.5)/n,y=-(i+.5)*4.6/n,st=new THREE.Mesh(new THREE.BoxGeometry(sx1-sx0,4.6/n,(zb-za)/n+.02),stepM);st.position.set((sx0+sx1)/2,y,z);scene.add(st)}
- const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}}
+ const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}
 
-// travertine end walls closing the balcony under the sloped glass (north one carries the Hall of Fame lettering)
+// Legacy balcony end walls; the shared plaza replaces the north Hall of Fame wall.
 {const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,512,512);for(let i=0;i<700;i++){x.fillStyle=`rgba(150,125,90,${rnd()*.16})`;x.fillRect(0,rnd()*512,512,1)}
  x.fillStyle='rgba(120,100,70,.35)';for(let r=0;r<6;r++){x.fillRect(0,r*86,512,2);x.fillRect((r%2)*170+40,r*86,2,86);x.fillRect((r%2)*170+300,r*86,2,86)}
  const st=tex(c,true);st.repeat.set(2,2.5);const stone=std({map:st,roughness:.65});
- box(OX(752),OY(919),OX(835),OY(925),-4.6,H,stone,{collide:false});
+ if(!sharedPlaza)box(OX(752),OY(919),OX(835),OY(925),-4.6,H,stone,{collide:false});
  box(OX(752),OY(1060),OX(835),OY(1066),-4.6,H,stone,{collide:false});
+ if(!sharedPlaza){
  const [hc,hx]=cvs(1024,420);hx.clearRect(0,0,1024,420);hx.fillStyle='#6b5a3a';hx.font='600 54px Georgia,serif';hx.textAlign='center';
  hx.fillText('McCOMBS SCHOOL',512,70);hx.fillText('OF BUSINESS',512,134);hx.font='600 64px Georgia,serif';hx.fillText('HALL OF FAME',512,212);
  for(let r=0;r<2;r++)for(let k=0;k<9;k++){const g=hx.createLinearGradient(0,0,80,0);g.addColorStop(0,'#cfae66');g.addColorStop(1,'#a8873f');hx.fillStyle=g;hx.fillRect(140+k*84,250+r*80,70,64);hx.fillStyle='#5a4320';hx.fillRect(152+k*84,266+r*80,46,3);hx.fillRect(152+k*84,276+r*80,34,3)}
- OD(793.5,925,'s',(OX(835)-OX(752))*S-.4,3.3,-.6,new THREE.MeshBasicMaterial({map:tex(hc),transparent:true}),.02);}
+ OD(793.5,925,'s',(OX(835)-OX(752))*S-.4,3.3,-.6,new THREE.MeshBasicMaterial({map:tex(hc),transparent:true}),.02);}}
 
 // elevator lobby: "Leading on the edge of disruption" poster and a perforated bin
 {const [c,x]=cvs(256,320);x.fillStyle='#e8571f';x.fillRect(0,0,256,320);x.fillStyle='#fff';x.font='600 12px Rubik,sans-serif';x.fillText('WE ARE TEXAS McCOMBS.',62,34);
@@ -1206,11 +1220,12 @@ const ENTRANCES=[
   {id:'cba',name:'CBA south corridor · from the CBA side',pos:[1000,1162],look:[868,1162]},
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
 ];
-return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
+return {scene,H,colliders,segs,camBlockers,escalatorWoodWall,point:p=>W_(...p),zoneAt,ROOM_DB,
   mapPlan:level3Plan(p=>W_(...p)),
   NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,courtFurniture,
   animate(dt, time, position){updateLobby(dt);updateElevators(dt,position);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
+  footprint:sharedPlaza?[floorOutline.map(([x,z])=>[X(x),Z(z)])]:undefined,
   banks:{gsb:W_(934.25,988),cba:W_(1055,1118)},
   gsbDoors:[W_(913.5,988),W_(955,988)],
   plazaVoid:[X(VOID[0]),Z(VOID[1]),X(VOID[2]),Z(VOID[3])],

@@ -22,6 +22,8 @@ const [second,third,fifth]=await Promise.all([
 ]);
 const thirdFloor=registerLevel(third,3,middle);
 const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
+connectPlazaRoof(secondFloor,thirdFloor);
+addBalconySoffit(secondFloor,thirdFloor);
 const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
@@ -42,10 +44,11 @@ court.attach(third.courtFurniture);
 const shaftModels=new THREE.Group();
 scene.add(shaftModels);
 const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,bottom:2,top:5},{name:'CBA',rect:middle.cba,bottom:2,top:5}],levels);
+clearGsbWoodWall(thirdFloor,flights);
 closeCbaTop(levels.get(5),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
-batchArchitecture(shaftModels);
+batchArchitecture(shaftModels,flights.flatMap(f=>f.cameraBlockers));
 scene.add(new THREE.HemisphereLight(0xfffaf0,0x6b5a50,.67));
 scene.add(new THREE.AmbientLight(0xffffff,.18));
 const sources=Array.from(levels.values()).flatMap(f=>f.lightSpots);
@@ -565,7 +568,8 @@ function tick(){
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);
   for(const level of levels.values()){
     const byPlaza=f.level<=3&&level.level<=3&&insideRect(p,plazaVoid,5);
-    level.root.visible=level===f || byPlaza || (lookingDown&&level.level===3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
+    // All upper window rows are visible through the shared atrium, including from its base.
+    level.root.visible=level===f || byPlaza || (lookingDown&&level.level>=3) || ((byShaft||lookingDown)&&Math.abs(level.level-f.level)===1);
   }
   f.model?.animate?.(dt,time,f.toLocal(p));
   camY=THREE.MathUtils.lerp(camY,player.y+player.jump+orbitHeight,Math.min(1,dt*11));
@@ -576,7 +580,8 @@ function tick(){
   }else{
     ray.set(target,direction);ray.far=distance+.32;
     const hits=ray.intersectObjects(f.cam,false);
-    const want=hits.length?Math.max(.45,Math.min(distance,hits[0].distance-.24)):distance;
+    // Allow a close camera near walls; a forced 45 cm orbit can push it through the facade.
+    const want=hits.length?Math.max(.05,Math.min(distance,hits[0].distance-.12)):distance;
     camDist=want<camDist?want:THREE.MathUtils.lerp(camDist,want,Math.min(1,dt*5));
     camera.position.copy(target).addScaledVector(direction,camDist);
   }
