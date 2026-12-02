@@ -2,6 +2,10 @@
 // the artwork to the model without changing the shape of the printed plans.
 const DIRECTORY_GRID=[863,1150];
 const DIRECTORY_BACKGROUND='#211f21';
+const LEVEL6_DIRECTORY_COLORS={
+  ...PLAN_COLORS,background:DIRECTORY_BACKGROUND,hall:'#ddbcc8',office:'#ed889d',
+  restroom:'#5199a1',service:'#c8949e',atrium:'#d6b0c1',opening:'#c49eaa',line:'#fce6eb',
+};
 const DIRECTORY_LAYOUTS={
   2:{
     outline:[[440,146],[732,139],[741,308],[732,328],[771,327],[777,435],[739,436],
@@ -209,19 +213,54 @@ function prepareDirectoryImage(image,layout){
   return canvas;
 }
 
+// Draw the sixth-floor directory from its traced rooms and keep the printed
+// plan's north-left orientation after the model is registered to the campus.
+function level6Directory(f,reference){
+  const local=f.toLocal;
+  const halls=f.mapPlan.halls.map(polygon=>polygon.map(local));
+  const cores=f.mapPlan.cores.map(polygon=>polygon.map(local));
+  const shafts=f.mapPlan.shafts.map(rect=>directoryImageBounds(rectangle(rect).map(local)));
+  const rooms=f.mapPlan.rooms.map(room=>{
+    const mapped={...room,points:room.points.map(local),anchor:room.anchor&&local(room.anchor)};
+    mapped.label=labelInterior(mapped);
+    mapped.door=room.door?mapDoor(mapped,local([room.door.x,room.door.z])):null;
+    return mapped;
+  });
+  const [west,north,east,south]=directoryImageBounds([...halls.flat(),...rooms.flatMap(room=>room.points)]);
+  const padding=1,scale=18;
+  const image=document.createElement('canvas');
+  image.width=Math.ceil((east-west+2*padding)*scale);
+  image.height=Math.ceil((south-north+2*padding)*scale);
+  const x=(padding-west)*scale,z=(padding-north)*scale;
+  paintPlan(image.getContext('2d'),{halls,cores,shafts,rooms},{
+    width:image.width,height:image.height,scale,x,z,
+  },LEVEL6_DIRECTORY_COLORS);
+  const atrium=rectangle(reference.atrium),[a,b,,d]=atrium.map(local);
+  const pixelsPerMeter=scale*(meters(a,b)/meters(atrium[0],atrium[1])+meters(a,d)/meters(atrium[0],atrium[3]))/2;
+  const project=point=>{
+    const [u,v]=local(point);
+    return [x+u*scale,z+v*scale];
+  };
+  const grid=[image.width,image.height];
+  return {image,grid,outline:rectangle([0,0,...grid]),project,pixelsPerMeter};
+}
+
 async function loadDirectoryMap(f,reference){
+  if(f.level===6)return level6Directory(f,reference);
   const layout=DIRECTORY_LAYOUTS[f.level];
+  if(!layout)return null;
   const image=new Image();
   image.src=CAMPUS_ASSETS['minimap'+f.level];
   try{await image.decode();}catch{return null;}
-  return {...directoryProjection(directoryLandmarks(layout,f,reference)),image:prepareDirectoryImage(image,layout)};
+  return {...directoryProjection(directoryLandmarks(layout,f,reference)),image:prepareDirectoryImage(image,layout),
+    grid:DIRECTORY_GRID,outline:layout.outline};
 }
 
 function paintDirectoryMap(ctx,atlas,position,width,height,metersScale){
   const [cx,cy]=atlas.project(position),scale=metersScale/atlas.pixelsPerMeter;
   const left=width/2-cx*scale,top=height/2-cy*scale;
   ctx.fillStyle=DIRECTORY_BACKGROUND;ctx.fillRect(0,0,width,height);
-  ctx.drawImage(atlas.image,left,top,DIRECTORY_GRID[0]*scale,DIRECTORY_GRID[1]*scale);
+  ctx.drawImage(atlas.image,left,top,atlas.grid[0]*scale,atlas.grid[1]*scale);
   return point=>{
     const [x,y]=atlas.project(point);
     return [left+x*scale,top+y*scale];
@@ -236,15 +275,15 @@ function paintHonorsDirectory(panel,levels){
   ctx.fillStyle='#f3ece3';ctx.font='700 34px Georgia, serif';
   ctx.fillText('McCombs School of Business',29,48);
   ctx.strokeStyle='#be7b51';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(29,61);ctx.lineTo(1211,61);ctx.stroke();
-  const slots=[[28,78,555,494],[612,78,285,232],[917,78,285,232],[612,334,285,232]];
+  const slots=[[28,78,555,494],[612,78,285,232],[917,78,285,232],[612,334,285,232],[917,334,285,232]];
   for(const [i,[level,f]] of [...levels.entries()].entries()){
     const [x,y,w,h]=slots[i];
     ctx.fillStyle='#f3ece3';ctx.font='600 23px sans-serif';
     ctx.fillText('Level '+level,x,y+23);
     if(f.directoryMap){
-      const {image}=f.directoryMap;
-      const [minX,minY,maxX,maxY]=directoryImageBounds(DIRECTORY_LAYOUTS[level].outline);
-      const sx=image.width/DIRECTORY_GRID[0],sy=image.height/DIRECTORY_GRID[1];
+      const {image,grid,outline}=f.directoryMap;
+      const [minX,minY,maxX,maxY]=directoryImageBounds(outline);
+      const sx=image.width/grid[0],sy=image.height/grid[1];
       const width=maxX-minX,height=maxY-minY,scale=Math.min(w/width,(h-32)/height);
       ctx.drawImage(image,minX*sx,minY*sy,width*sx,height*sy,x,y+32,width*scale,height*scale);
     }else{

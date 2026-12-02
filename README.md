@@ -1,6 +1,6 @@
 # McCombs Map
 
-Walk through GSB and CBA Levels 2 through 5 in one 3D game. Both escalator banks connect the floors. The Level 3 balcony overlooks the Level 2 plaza lobby, and the CBA atrium extends up to Level 6. The minimap uses the photographed McCombs directories and switches floors on the escalators.
+Walk through Levels 2–6 of McCombs in one 3D game. The GSB escalators serve Levels 2–5 and the CBA escalators serve Levels 2–6. The Level 3 balcony overlooks the Level 2 plaza lobby, and Level 6 looks down into the shared CBA atrium. The minimap switches floors on the escalators.
 
 ## Play
 
@@ -19,12 +19,12 @@ Use **Find a room** to get directions across floors. Search for a room number or
 
 ## Model sources
 
-The campus uses the Level 2 model from `casey-second-floor-claude-copy`, Level 3 from `third-floor`, Level 4 from `4th-floor`, and Level 5 from `feature/fifth-floor`. Level 2 uses the Level 3 elevator banks as alignment points. The Level 4 plan supplies the common coordinates for the CBA atrium and both escalator banks.
+The campus uses the Level 2 model from `casey-second-floor-claude-copy`, Level 3 from `third-floor`, Level 4 from `4th-floor`, Level 5 from `feature/fifth-floor`, and Level 6 from `6th-Floor`. Level 2 uses the Level 3 elevator banks as alignment points. The Level 4 plan supplies the common coordinates for the CBA atrium and both escalator banks.
 
-- `models/level2.js` through `models/level5.js` contain floor geometry, rooms, collision boundaries, and waypoints.
+- `models/level2.js` through `models/level6.js` contain floor geometry, rooms, collision boundaries, and waypoints.
 - `campus-layout.js` aligns the floors and builds the shared atrium and escalators.
 - `campus-map.js` draws the rooms, shared walls, and walkable corridors, with room numbers centered inside their outlines.
-- `directory-map.js` aligns the Level 2–5 directory photos with the live player and route overlays in the minimap.
+- `directory-map.js` aligns the Level 2–5 directory photos and the Level 6 plan with the live player and route overlays in the minimap.
 - `campus.js` handles the player, NPCs, minimap, and routes between floors. `wayfinding.js` supplies the room suggestions and stable direction cues.
 
 Run `python3 build-campus.py` after an edit to regenerate the downloadable `index.html`.

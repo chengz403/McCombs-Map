@@ -21,6 +21,17 @@ function floorPlan(point,halls,rooms,cores=[]){
   };
 }
 
+function level6Plan(point,{rooms,doors,footprint,cores=[]}){
+  const doorByRoom=new Map(doors.map(door=>[door.label,[door.mx,door.my]]));
+  const solid=rooms.filter(([label])=>!label||label==='SHAFT');
+  const labelled=rooms.filter(([label])=>label&&label!=='SHAFT');
+  const type=label=>label==='MEN'||label==='WOMEN'?'restroom':
+    label==='STAIR'||label==='ELEVATOR'?'service':'office';
+  return floorPlan(point,footprint,labelled.map(([label,x1,z1,x2,z2])=>
+    [label,[x1,z1,x2,z2],type(label),undefined,doorByRoom.get(label)]),
+    [...cores,...solid.map(([,x1,z1,x2,z2])=>[x1,z1,x2,z2])]);
+}
+
 function level2Plan(point,halls,holes,wings,locker,pointInside){
   const rooms=[];
   for(const {rings,transform,doors,flip} of wings){
@@ -344,7 +355,7 @@ function campusMap(f,reference){
   const rooms=(plan?.rooms||[]).map(r=>({...r,points:convert(r.points),anchor:r.anchor&&f.toWorld(r.anchor)}));
   const court=reference.atrium;
   if(f.level>=4)rooms.push({number:'ATRIUM',points:rectangle(court),type:'atrium'});
-  const shafts=[reference.gsb,reference.cba];
+  const shafts=f.level===6?[reference.cba]:[reference.gsb,reference.cba];
   const study=reference.cbaStudy;
   const [west,top,east,south]=study.bounds;
   const [shaftWest,shaftNorth,shaftEast]=reference.cba;
@@ -353,7 +364,7 @@ function campusMap(f,reference){
       [west,south,study.hammerRight,study.hammerBack],[study.deskLeft,south,east,study.deskBack]])halls.push(rectangle(rect));
   }
   // Locker banks sit across the study area, with space to walk around both ends.
-  if(f.level>=3)cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
+  if(f.level>=3&&f.level<6)cores.push(rectangle([shaftWest,shaftNorth-1.19,shaftEast,shaftNorth-.52]));
   for(const r of rooms){
     r.label=labelInterior(r);
     if(!/^\d/.test(r.number))continue;
@@ -364,7 +375,7 @@ function campusMap(f,reference){
   return {halls,cores,rooms,shafts};
 }
 
-function paintPlan(ctx,plan,screen){
+function paintPlan(ctx,plan,screen,colors=PLAN_COLORS){
   const {width,height,scale,x,z}=screen;
   const frame=[-x/scale,-z/scale,(width-x)/scale,(height-z)/scale];
   const intersects=b=>b[2]>=frame[0]&&b[0]<=frame[2]&&b[3]>=frame[1]&&b[1]<=frame[3];
@@ -373,32 +384,32 @@ function paintPlan(ctx,plan,screen){
     for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);
     ctx.closePath();
   };
-  ctx.fillStyle=PLAN_COLORS.background;ctx.fillRect(0,0,width,height);
+  ctx.fillStyle=colors.background;ctx.fillRect(0,0,width,height);
   ctx.save();ctx.translate(x,z);ctx.scale(scale,scale);
-  ctx.lineJoin='round';ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.12;
+  ctx.lineJoin='round';ctx.strokeStyle=colors.line;ctx.lineWidth=.12;
   // Put outlines below all hall fills so joins read as one continuous passage.
   for(const shape of plan.halls){poly(shape);ctx.stroke();}
-  ctx.fillStyle=PLAN_COLORS.hall;
+  ctx.fillStyle=colors.hall;
   for(const shape of plan.halls){poly(shape);ctx.fill();}
-  ctx.fillStyle=PLAN_COLORS.service;
+  ctx.fillStyle=colors.service;
   for(const shape of plan.cores){poly(shape);ctx.fill();ctx.stroke();}
   for(const room of plan.rooms){
     if(!intersects(room.label.bounds))continue;
-    poly(room.points);ctx.fillStyle=PLAN_COLORS[room.type];ctx.fill();ctx.stroke();
+    poly(room.points);ctx.fillStyle=colors[room.type];ctx.fill();ctx.stroke();
   }
   for(const r of plan.rooms){
     if(!r.door||!intersects(r.label.bounds))continue;
     const {x,z,angle,flip}=r.door;
     ctx.save();ctx.translate(x,z);ctx.rotate(angle);ctx.scale(1,flip);
-    ctx.strokeStyle=PLAN_COLORS.hall;ctx.lineWidth=.16;
+    ctx.strokeStyle=colors.hall;ctx.lineWidth=.16;
     ctx.beginPath();ctx.moveTo(-.31,0);ctx.lineTo(.31,0);ctx.stroke();
-    ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.067;
+    ctx.strokeStyle=colors.line;ctx.lineWidth=.067;
     ctx.beginPath();ctx.moveTo(-.30,0);ctx.lineTo(-.30,.60);ctx.arc(-.30,0,.60,Math.PI/2,0,true);ctx.stroke();
     ctx.restore();
   }
   for(const [a,b,c,d] of plan.shafts){
-    ctx.fillStyle=PLAN_COLORS.opening;ctx.fillRect(a,b,c-a,d-b);
-    ctx.strokeStyle=PLAN_COLORS.line;ctx.lineWidth=.10;ctx.strokeRect(a,b,c-a,d-b);
+    ctx.fillStyle=colors.opening;ctx.fillRect(a,b,c-a,d-b);
+    ctx.strokeStyle=colors.line;ctx.lineWidth=.10;ctx.strokeRect(a,b,c-a,d-b);
     ctx.beginPath();ctx.moveTo(a,(b+d)/2);ctx.lineTo(c,(b+d)/2);ctx.stroke();
     ctx.lineWidth=.055;
     for(let x=a+.31;x<c-.2;x+=.26){ctx.beginPath();ctx.moveTo(x,b+.20);ctx.lineTo(x,d-.20);ctx.stroke();}
@@ -406,7 +417,7 @@ function paintPlan(ctx,plan,screen){
   ctx.restore();
 
   ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillStyle=PLAN_COLORS.type;
+  ctx.fillStyle=colors.type;
   for(const {number,label} of plan.rooms){
     if(!number||!intersects(label.bounds))continue;
     const cx=x+label.x*scale,cy=z+label.z*scale;

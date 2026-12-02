@@ -19,9 +19,9 @@ encoded = {
     for key, file in assets.items()
 }
 scripts = ["wayfinding.js", "campus-map.js", "directory-map.js", "models/level2.js", "models/level3.js", "models/level4.js", "models/level5.js",
-           "campus-layout.js", "campus.js"]
+           "models/level6.js", "campus-layout.js", "campus.js"]
 header = (root / "models/shell.html").read_text()
 s = ["const CAMPUS_ASSETS=" + json.dumps(encoded, separators=(",", ":")) + ";"]
 s.extend((root / script).read_text() for script in scripts)
-three = '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
+three = '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>'
 (root / "index.html").write_text(header + three + "\n<script>\n" + "\n".join(s) + "\n</script>\n</body>\n</html>\n")

@@ -21,6 +21,48 @@ function axisAlignment(anchors) {
   return {world:x=>project(x,0),local:x=>project(x,1)};
 }
 
+function sixthFloorAlignment(model,reference) {
+  const [west,north,east,south]=model.atrium;
+  const [pitWest,pitNorth,pitEast,pitSouth]=model.escalatorWell;
+  const [atrWest,atrNorth,atrEast,atrSouth]=reference.atrium;
+  const [shaftWest,shaftNorth,shaftEast,shaftSouth]=reference.cba;
+  // The standalone plan puts the Finance bridge on the left. Turning it
+  // through 180 degrees gives it the campus orientation without mirroring signs.
+  const x=axisAlignment([[-east,atrWest],[-west,atrEast],[-pitEast,shaftWest],[-pitWest,shaftEast]]);
+  const atriumDepth=axisAlignment([[-south,atrNorth],[-north,atrSouth]]);
+  const [laneNorth,laneSouth]=model.escalatorLaneDepths;
+  const shaftWidth=shaftSouth-shaftNorth;
+  const bridgeDepth=axisAlignment([
+    [-south,atrNorth],[-pitSouth,shaftNorth],[-laneSouth,shaftNorth+.27*shaftWidth],
+    [-laneNorth,shaftNorth+.74*shaftWidth],[-pitNorth,shaftSouth],[-north,atrSouth],
+  ]);
+  const mouth=-model.walkwayMouth[0],bend=-model.walkwayBend[0];
+  // Keep the entire straight exterior wall in the shaft's alignment. Blend
+  // only at the short return, where its collision boundary is a separate run.
+  const weight=along=>Math.max(0,Math.min(1,(along-mouth)/(bend-mouth)));
+  const depthAt=(local,t)=>THREE.MathUtils.lerp(atriumDepth.world(local),bridgeDepth.world(local),t);
+  const cuts=[-south,-pitSouth,-laneSouth,-laneNorth,-pitNorth,-north];
+  const toWorld=([a,b])=>[x.world(-a),depthAt(-b,weight(-a))];
+  const toLocal=([a,b])=>{
+    const along=x.local(a),t=weight(along);
+    if(t===0)return [-along,-atriumDepth.local(b)];
+    if(t===1)return [-along,-bridgeDepth.local(b)];
+    const first=depthAt(cuts[0],t),last=depthAt(cuts.at(-1),t);
+    if(b<=first)return [-along,-(cuts[0]+b-first)];
+    if(b>=last)return [-along,-(cuts.at(-1)+b-last)];
+    const i=cuts.findIndex(v=>depthAt(v,t)>=b);
+    const near=depthAt(cuts[i-1],t),far=depthAt(cuts[i],t);
+    return [-along,-THREE.MathUtils.lerp(cuts[i-1],cuts[i],(b-near)/(far-near))];
+  };
+  return {toWorld,toLocal};
+}
+
+function alignedBounds(toWorld,[west,north,east,south]) {
+  const corners=[[west,north],[west,south],[east,north],[east,south]].map(toWorld);
+  const xs=corners.map(p=>p[0]),zs=corners.map(p=>p[1]);
+  return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
+}
+
 function cutOpening(mesh, shape, [west,north,east,south]) {
   const hole=new THREE.Path();
   hole.moveTo(west,-north);
@@ -36,13 +78,14 @@ function cutOpening(mesh, shape, [west,north,east,south]) {
 
 function registerLevel(model, level, reference, alignment) {
   model.layoutSwingDoors?.();
+  if(level===6&&!alignment)alignment=sixthFloorAlignment(model,reference);
   const {atrium,gsb}=reference;
   const identity={world:x=>x,local:x=>x};
   let x=identity,z=identity;
   let gallery=null;
-  if(alignment){
+  if(alignment?.x){
     ({x,z}=alignment);
-  }else if(level!==4) {
+  }else if(!alignment&&level!==4) {
     const a=model.atrium,s=model.gsb;
     const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
@@ -61,8 +104,7 @@ function registerLevel(model, level, reference, alignment) {
     }
     const localOpening=reference.cba.map((n,i)=>(i%2?z:x).local(n));
     cutOpening(model.floor,model.floorShape,localOpening);
-    // Level 5 is the top landing, with a ceiling over the escalator well.
-    if(level<5)cutOpening(model.ceiling,model.ceilingShape,localOpening);
+    cutOpening(model.ceiling,model.ceilingShape,localOpening);
   }
   const galleryWest=gallery?.cuts[0],galleryEast=gallery?.cuts.at(-1);
   const blendAt=depth=>gallery?Math.max(0,Math.min(1,
@@ -73,8 +115,9 @@ function registerLevel(model, level, reference, alignment) {
     const straight=x.world(galleryWest)+(local-galleryWest)*(x.world(galleryEast)-x.world(galleryWest))/(galleryEast-galleryWest);
     return aligned+(straight-aligned)*blend;
   }
-  const toWorld=([a,b])=>[worldX(a,blendAt(b)),z.world(b)];
+  const toWorld=alignment?.toWorld??(([a,b])=>[worldX(a,blendAt(b)),z.world(b)]);
   function toLocal([a,b]){
+    if(alignment?.toLocal)return alignment.toLocal([a,b]);
     const depth=z.local(b),blend=blendAt(depth),aligned=x.local(a);
     if(!blend||aligned<=galleryWest||aligned>=galleryEast)return [aligned,depth];
     const i=gallery.cuts.findIndex(cut=>worldX(cut,blend)>=a);
@@ -102,7 +145,8 @@ function registerLevel(model, level, reference, alignment) {
     inverse.copy(object.matrixWorld).invert();
     for(let i=0;i<pos.count;i++){
       before.fromBufferAttribute(pos,i).applyMatrix4(object.matrixWorld);
-      after.set(worldX(before.x,blendAt(before.z)),before.y,z.world(before.z)).applyMatrix4(inverse);
+      const [wx,wz]=toWorld([before.x,before.z]);
+      after.set(wx,before.y,wz).applyMatrix4(inverse);
       pos.setXYZ(i,after.x,after.y,after.z);
     }
     geom.computeVertexNormals();
@@ -123,12 +167,8 @@ function registerLevel(model, level, reference, alignment) {
   model.scene.position.y=y;
   model.scene.name='Level '+level;
   const boxes=model.colliders.map(c=>{
-    const near=blendAt(c.minZ),far=blendAt(c.maxZ);
-    return {
-      minX:Math.min(worldX(c.minX,near),worldX(c.minX,far)),
-      maxX:Math.max(worldX(c.maxX,near),worldX(c.maxX,far)),
-      minZ:z.world(c.minZ),maxZ:z.world(c.maxZ)
-    };
+    const [minX,minZ,maxX,maxZ]=alignedBounds(toWorld,[c.minX,c.minZ,c.maxX,c.maxZ]);
+    return {minX,minZ,maxX,maxZ};
   });
   const walls=model.segs.map(s=>({
     a:toWorld([s.ax,s.az]),b:toWorld([s.bx,s.bz]),h:s.h,
@@ -142,8 +182,9 @@ function registerLevel(model, level, reference, alignment) {
   for(const [alias,id] of Object.entries(model.ALIAS||{})){
     if(rooms.has(id))rooms.set(alias,rooms.get(id));
   }
+  const [minX,minZ,maxX,maxZ]=alignedBounds(toWorld,model.bounds.flat());
   return {level,y,model,boxes,walls,rooms,lightSpots,toLocal,toWorld,plan,root:model.scene,cam:model.camBlockers,
-    bounds:model.bounds.map(toWorld),footprint:model.footprint?.map(poly=>poly.map(toWorld)),
+    bounds:[[minX,minZ],[maxX,maxZ]],footprint:model.footprint?.map(poly=>poly.map(toWorld)),
     holes:model.holes?.map(poly=>poly.map(toWorld)),
     nodes:model.NODES.map(toWorld),
     entrances:model.ENTRANCES.map(o=>({...o,pos:plan(o.pos),look:plan(o.look)})),
@@ -264,7 +305,7 @@ function connectPlazaRoof(lower,upper){
 }
 
 function worldRect(f,[west,north,east,south]) {
-  return [...f.toWorld([west,north]),...f.toWorld([east,south])];
+  return alignedBounds(f.toWorld,[west,north,east,south]);
 }
 
 function clipArchitecture(group, openings) {
@@ -857,6 +898,19 @@ function addHonorsUpperLevel(f,lower,bay,layout){
   return [west,bridgeNorth,east,roomSouth];
 }
 
+function addSixthFloorShaftGuard(f,a,b) {
+  const length=meters(a,b),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  const rotation=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+  addWall(f,a,b,1);
+  box3(f.root,length,.04,.18,x,1.02,z,trim).rotation.y=rotation;
+  box3(f.root,length,.058,.058,x,1.21,z,trim).rotation.y=rotation;
+  const count=Math.max(1,Math.ceil(length/1.8));
+  for(let i=0;i<=count;i++){
+    const t=i/count;
+    box3(f.root,.05,.18,.05,THREE.MathUtils.lerp(a[0],b[0],t),1.115,THREE.MathUtils.lerp(a[1],b[1],t),trim);
+  }
+}
+
 function closeCbaTop(f,shaft,flights) {
   const [,north,,south]=shaft;
   const center=(north+south)/2;
@@ -864,6 +918,19 @@ function closeCbaTop(f,shaft,flights) {
     if(flight.name!=='CBA')continue;
     const end=flight.endpoints.find(end=>end.level===f.level);
     if(!end)continue;
+    if(f.level===6){
+      // Leave a separate mouth for each escalator in the half-wall at the top.
+      const aperture=.67;
+      addSixthFloorShaftGuard(f,[end.x,north],[end.x,flight.z-aperture]);
+      addSixthFloorShaftGuard(f,[end.x,flight.z+aperture],[end.x,south]);
+      if(end.side<0&&f.model.escalatorWarning){
+        const sign=new THREE.Mesh(new THREE.PlaneGeometry(.56,.405),f.model.escalatorWarning);
+        sign.name='Do not lean on the escalator guard';
+        sign.position.set(end.x-.074,.68,(flight.z+aperture+south)/2);
+        sign.rotation.y=-Math.PI/2;f.root.add(sign);
+      }
+      continue;
+    }
     // Enclose the unused half of each landing and leave the Level 4 lane open.
     const edge=flight.z<center?south:north;
     addWall(f,[end.x,center],[end.x,edge],f.model.H);
@@ -965,6 +1032,8 @@ function atriumArchitecture(court,atr,levels) {
         continue;
       }
       if(level===6){
+        // The Level 6 corridor model has its own glass and railing here.
+        if(i===0&&levels.has(6))continue;
         brickBand(side,y,.56,.28,0);
         facade(side,side.width/2,y+1.63,side.width,2.18,.04,i===0?glass:coolWindow);
         const bays=Math.round(side.width/1.5);
@@ -1067,6 +1136,11 @@ function buildFlights(scene,shafts,levels){
     for(let level=shaft.bottom;level<=shaft.top;level++){
       const f=levels.get(level);
       f.boxes.push({minX:w,minZ:n,maxX:e,maxZ:s,shaft:true});
+      if(level===6&&shaft.name==='CBA'){
+        // The native bridge exterior closes the other long side of the pit.
+        addSixthFloorShaftGuard(f,[w,n],[e,n]);
+        continue;
+      }
       for(const side of [n,s]){
         const rail=box3(f.root,e-w,.05,.082,(w+e)/2,1.05,side,metal);
         f.cam.push(rail);
@@ -1148,7 +1222,7 @@ function fitEscalator(group,flight,y0,y1,beltDirection){
   flight.animate(0);
   const rubber=material(0x181a1a,{roughness:.54});
   const cba=flight.name==='CBA';
-  const skirt=cba?darkSteel:glass;
+  const skirt=endpoints.some(end=>end.level===6)?metal:cba?darkSteel:glass;
   const xs=[w-1.02,w-.93,w-.74,w-.40,w,...Array.from({length:27},(_,i)=>w+run*(i+1)/28),e,e+.4,e+.74,e+.93,e+1.02];
   const railHeight=x=>.88-.57*THREE.MathUtils.smoothstep(Math.max(w-x,x-e,0),.54,1.03);
   const pane=(side,offset,lower,upper,mat)=>{

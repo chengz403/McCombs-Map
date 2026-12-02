@@ -17,13 +17,17 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,105);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);
 const middle=await buildLevel4(ANISO);
-const [second,third,fifth]=await Promise.all([
-  buildLevel2(ANISO,middle.floor.material,middle),buildLevel3(ANISO,middle,CHARACTER_SCALE,true),buildLevel5(ANISO,middle),
+const [second,third,fifth,sixth]=await Promise.all([
+  buildLevel2(ANISO,middle.floor.material,middle),buildLevel3(ANISO,middle,CHARACTER_SCALE,true),
+  buildLevel5(ANISO,middle),buildLevel6(ANISO,middle),
 ]);
 const thirdFloor=registerLevel(third,3,middle);
 const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
 connectPlazaRoof(secondFloor,thirdFloor);
-const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
+const levels=new Map([
+  [2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],
+  [5,registerLevel(fifth,5,middle)],[6,registerLevel(sixth,6,middle)],
+]);
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
 // Level 2's plaza ceiling already ends at the bulkhead. The upper opening extends inward over that soffit.
@@ -44,7 +48,7 @@ for(const id of [2,3,5]){
   const level=levels.get(id);
   addStairOneHall(level,middle,id===5?level.plan([875,822]):lowerStairMouth);
 }
-const mainElevators=Array.from(levels.values(),level=>addMainElevatorBank(level,middle));
+const mainElevators=[...levels.values()].filter(level=>level.model.elevatorFace).map(level=>addMainElevatorBank(level,middle));
 const {hammerRight,hammerBack,deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
 const honorsBridges={
   north:cbaBounds[3],
@@ -63,8 +67,8 @@ court.attach(third.courtFurniture);
 
 const shaftModels=new THREE.Group();
 scene.add(shaftModels);
-const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,bottom:2,top:5},{name:'CBA',rect:middle.cba,bottom:2,top:5}],levels);
-closeCbaTop(levels.get(5),middle.cba,flights);
+const flights=buildFlights(shaftModels,[{name:'GSB',rect:middle.gsb,bottom:2,top:5},{name:'CBA',rect:middle.cba,bottom:2,top:6}],levels);
+closeCbaTop(levels.get(6),middle.cba,flights);
 for(const f of levels.values())batchArchitecture(f.root,f.cam);
 batchArchitecture(court);
 batchArchitecture(shaftModels,[...levels.values()].flatMap(f=>f.cam));
@@ -363,7 +367,7 @@ const numberRooms=new Map();
 for(const r of rooms){
   if(/^\d\d{3}[a-z]{0,2}$/.test(r.key||'')&&!numberRooms.has(r.key))numberRooms.set(r.key,r);
 }
-const selectedNames=new Set(['2116','2120','3124','3126','3118','3302','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a']);
+const selectedNames=new Set(['2116','2120','3124','3126','3118','3302','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a','6402','6420','6422','6424']);
 const roomOptions=Array.from(numberRooms.entries()).filter(([id,r])=>
   !/restroom|bathroom|\bmen\b|\bwomen\b/i.test(r.name) && r.tag!=='MEN' && r.tag!=='WOMEN'
 ).map(([id,r])=>{
