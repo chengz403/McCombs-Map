@@ -376,7 +376,7 @@ easel(OX(845),OY(985),'#1d3557','BREAK THE MOLD','Speaker series',Math.PI/2);
  x.fillStyle='#fbfaf6';x.fillRect(30,120,240,90);x.fillStyle='#bf5700';x.fillRect(30,120,6,90);x.fillStyle='#333';x.font='500 13px Rubik,sans-serif';x.fillText('The University of Texas at Austin',44,142);x.fillText('McCombs School of Business',44,160);x.font=`700 17px ${SIGNF}`;x.fillText('CORPORATE & FOUNDATION',44,184);x.fillText('RELATIONS · 3.126',44,202);
  OD(1278,893,'s',1.3,1.82,1.25,new THREE.MeshBasicMaterial({map:tex(c)}),.014);}
 // wall clock on a bracket, showing the real time
-const [ckc,ckx]=cvs(256,256);const clockTex=tex(ckc);let lastSec=-1;
+const [ckc,ckx]=cvs(256,256);const clockTex=tex(ckc);(clockTex.userData??={}).liveCanvas=true;let lastSec=-1;
 function drawClock(){const d=new Date(),s=d.getSeconds();if(s===lastSec)return;lastSec=s;const x=ckx;x.clearRect(0,0,256,256);x.fillStyle='#fbfbf8';x.beginPath();x.arc(128,128,122,0,7);x.fill();x.strokeStyle='#222';x.lineWidth=8;x.stroke();
  x.fillStyle='#111';x.font='600 30px Rubik,sans-serif';x.textAlign='center';x.textBaseline='middle';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2-Math.PI/2;x.fillText(i,128+Math.cos(a)*92,128+Math.sin(a)*92)}
  const hand=(a,l,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(128,128);x.lineTo(128+Math.cos(a-Math.PI/2)*l,128+Math.sin(a-Math.PI/2)*l);x.stroke()};
@@ -486,6 +486,7 @@ function drawTicker(){
 }
 {const used=drawTicker();tkc.width=Math.min(8192,Math.ceil(used/64)*64+64);drawTicker();}
 const tickerTex=tex(tkc,true),tickerTex2=tex(tkc,true);
+(tickerTex.userData??={}).liveCanvas=(tickerTex2.userData??={}).liveCanvas=true;
 const TK_M=tkc.width/96*.38,ARC_LEN=ARC_TOTAL;
 tickerTex.repeat.x=ARC_LEN/TK_M;tickerTex2.repeat.x=2.4/(tkc.width/96*.24);
 scene.add(new THREE.Mesh(polyBand(.17,.17,2.62,2.99,FLIP),new THREE.MeshBasicMaterial({map:tickerTex,toneMapped:false,side:THREE.DoubleSide})));

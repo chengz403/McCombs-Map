@@ -828,7 +828,7 @@ function paintMonitor(screen, index) {
     const canvas=document.createElement('canvas');
     canvas.width=512;
     canvas.height=288;
-    const texture=new THREE.CanvasTexture(canvas);
+    const texture=new THREE.CanvasTexture(canvas);(texture.userData??={}).liveCanvas=true;
     texture.encoding=THREE.sRGBEncoding;
     const screen={context:canvas.getContext('2d'),texture,slide:(k*2)%TV_SLIDE_COUNT};
     const plane=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.776),
@@ -2067,9 +2067,9 @@ function planter(x,z,s,leaves) {
   box(root,-3.5,zf+.08,.86,.04,.5,2.18,black);
   box(root,-3.92,zf+.07,.025,.025,.5,2.68,lmat(0x9a9d9f,.4));                      // slim ceiling pole the small TV hangs from
   const adCanvas=document.createElement('canvas'); adCanvas.width=512; adCanvas.height=288;
-  const adTex=new THREE.CanvasTexture(adCanvas); adTex.encoding=THREE.sRGBEncoding; adTex.userData={w:-1};
+  const adTex=new THREE.CanvasTexture(adCanvas); adTex.encoding=THREE.sRGBEncoding; adTex.userData={w:-1,liveCanvas:true};
   const paintAd=(which)=>{ const x=adCanvas.getContext('2d');
-    if (which===0) { x.drawImage(slide.image,0,0); }
+    if (which===0) { x.drawImage(slide.image,0,0,512,288); }
     else { x.fillStyle='#d9dfe6'; x.fillRect(0,0,512,288); x.fillStyle='#a8b4c4'; x.fillRect(0,170,512,118);
       x.fillStyle='#e0b898'; x.beginPath(); x.arc(120,112,36,0,Math.PI*2); x.fill(); x.fillStyle='#2a1c18'; x.beginPath(); x.arc(120,100,40,Math.PI,0); x.fill();
       x.fillStyle='#e9eef4'; x.fillRect(70,150,100,80); x.fillStyle='#515c6a'; x.fillRect(40,205,190,26);
@@ -2089,6 +2089,7 @@ function planter(x,z,s,leaves) {
     ctx.font='600 18px sans-serif';ctx.fillStyle='#efe8dc';
     ctx.fillText('CBA / GSB FLOOR PLAN  ·  SECOND FLOOR',57,607);
   });
+  (directory.userData??={}).liveCanvas=true;
   const drawPlan=(level,x,y,w,h)=>{
     const image=new Image();
     image.onload=()=>{

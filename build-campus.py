@@ -28,7 +28,7 @@ encoded = {
     key: "data:image/jpeg;base64," + base64.b64encode((root / "assets" / file).read_bytes()).decode("ascii")
     for key, file in assets.items()
 }
-scripts = ["wayfinding.js", "campus-map.js", "directory-map.js", "models/level2.js", "models/level3.js", "models/level4.js", "models/level5.js",
+scripts = ["mobile-performance.js", "wayfinding.js", "campus-map.js", "directory-map.js", "models/level2.js", "models/level3.js", "models/level4.js", "models/level5.js",
            "models/level6.js", "campus-layout.js", "campus.js"]
 branch = git_value("branch", "--show-current") or git_value("rev-parse", "--short", "HEAD") or "local"
 changed = git_value("diff", "HEAD", "--name-only", "--", *scripts, "models/shell.html", "build-campus.py", "assets")

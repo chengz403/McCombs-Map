@@ -356,7 +356,7 @@ MMI.img.src=CAMPUS_ASSETS.directory;
 function directoryTexture(width,height){
   const [c,x]=cvs(width,height);
   x.fillStyle='#171a1e';x.fillRect(0,0,width,height);
-  const map=tex(c);
+  const map=tex(c);(map.userData??={}).liveCanvas=true;
   const draw=()=>{
     const img=MMI.img,scale=Math.min((width-24)/img.naturalWidth,(height-24)/img.naturalHeight);
     const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
@@ -2052,7 +2052,7 @@ const cbaStudy={
  mx.fillText('IN MEMORY OF',192,198);
  mx.font='36px Georgia,serif';mx.fillText('JOHN EDWARD',192,256);mx.fillText('TRELEVEN',192,301);
  mx.font='22px Georgia,serif';mx.fillText('UNIVERSITY OF TEXAS',192,371);mx.fillText('1913 – 1918',192,409);
- const plaqueMap=tex(mc);
+ const plaqueMap=tex(mc);(plaqueMap.userData??={}).liveCanvas=true;
  const photo=new Image();
  photo.onload=()=>{mx.drawImage(photo,0,0,mc.width,mc.height);plaqueMap.needsUpdate=true};
  photo.src=CAMPUS_ASSETS.memorial;

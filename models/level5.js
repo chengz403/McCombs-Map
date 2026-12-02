@@ -2710,7 +2710,7 @@ let paintFinanceDirectory;
   ctx.fillStyle='#faf4e7';ctx.textAlign='center';ctx.font=`700 43px ${SIGNF}`;
   ctx.fillText('CBA/GSB FLOOR PLAN · FIFTH FLOOR',500,556,904);
  });
- const directoryTexture=directory.material.map;
+ const directoryTexture=directory.material.map;(directoryTexture.userData??={}).liveCanvas=true;
  paintFinanceDirectory=plan=>{
   const ctx=directoryTexture.image.getContext('2d');
   ctx.fillStyle='#202225';ctx.fillRect(60,38,880,476);
@@ -3923,6 +3923,7 @@ function alignArchitecture(toWorld){
   mesh.material.map.needsUpdate=true;
   mesh.userData.doorTextureMeters=width;
  }
+ if(CAMPUS_MOBILE)paintedFaces.length=0;
  return (object,p)=>(maps.get(object)??toWorld)(p);
 }
 

@@ -2,9 +2,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const CHARACTER_SCALE=.85;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:!CAMPUS_MOBILE,powerPreference:CAMPUS_MOBILE?'default':'high-performance'});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));
+renderer.setPixelRatio(Math.min(devicePixelRatio,CAMPUS_MOBILE?1:1.4));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.08;
@@ -17,7 +17,15 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,105);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);
 const middle=await buildLevel4(ANISO);
-const [second,third,fifth,sixth]=await Promise.all([
+optimizeCampusTextures(middle.scene);
+let second,third,fifth,sixth;
+if(CAMPUS_MOBILE){
+  // Reduce each floor's texture memory before constructing the next.
+  second=await buildLevel2(ANISO,middle.floor.material,middle);optimizeCampusTextures(second.scene);
+  third=await buildLevel3(ANISO,middle,CHARACTER_SCALE,true);optimizeCampusTextures(third.scene);
+  fifth=await buildLevel5(ANISO,middle); // Its wall art is repainted during alignment below.
+  sixth=await buildLevel6(ANISO,middle);optimizeCampusTextures(sixth.scene);
+}else [second,third,fifth,sixth]=await Promise.all([
   buildLevel2(ANISO,middle.floor.material,middle),buildLevel3(ANISO,middle,CHARACTER_SCALE,true),
   buildLevel5(ANISO,middle),buildLevel6(ANISO,middle),
 ]);
@@ -42,7 +50,7 @@ for(const f of levels.values()){
   set.userData.fit={width:meters(...edges),height:mount.height};
   f.root.add(set);
 }
-for(const f of levels.values())scene.add(f.root);
+for(const f of levels.values()){optimizeCampusTextures(f.root);scene.add(f.root);}
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
 // Level 2's plaza ceiling already ends at the bulkhead. The upper opening extends inward over that soffit.
 const lowerCeilingOpenings=[middle.gsb,middle.cba];
@@ -619,6 +627,7 @@ for(const f of levels.values()){
 }
 await Promise.all(directoryLoads);
 paintHonorsDirectory(second.honorsDirectory,levels);
+optimizeCampusTextures(scene);
 
 const mini=$('mini'),ctx=mini.getContext('2d'),MW=440,MH=310;
 mini.width=MW;mini.height=MH;
@@ -692,7 +701,12 @@ function step(dt){
   animateBody(avatar,player.phase,player.amp,player.jump>.07);
   moveWalkers(dt);
 }
-function tick(){
+let lastMobileFrame=-Infinity;
+function tick(now=0){
+  requestAnimationFrame(tick);
+  if(document.hidden){clock.getDelta();return;}
+  if(CAMPUS_MOBILE&&now-lastMobileFrame<1000/30-.5)return;
+  lastMobileFrame=now;
   const dt=Math.min(clock.getDelta(),.043),time=clock.elapsedTime;
   step(dt);updateLights(time);updateElevatorPanel();
   for(const flight of flights)flight.animate(time);
@@ -731,7 +745,6 @@ function tick(){
   drawGuide(time);
   if(time-lastMini>.040){drawMap();lastMini=time;}
   renderer.render(scene,camera);
-  requestAnimationFrame(tick);
 }
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 window.mccombs={player,levels,flights,pathBetween,place,move,scene,camera,renderer,navigate,nav,walkers,avatar,drawMap};
