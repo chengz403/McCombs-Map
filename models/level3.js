@@ -139,9 +139,17 @@ function rectPath(p,a,b,c,d){p.moveTo(X(a),-Z(b));p.lineTo(X(c),-Z(b));p.lineTo(
 const PIT=[1005,1130,1285,1192];                          // game grid; matches the official escalator block
 const VOID=[OX(600),OY(925),OX(835),OY(1060)];            // open stair along the west facade (top edge is the diagonal railing)
 const VOIDPOLY=[[600,925],[835,925],[835,1060],[600,1060]];
-const shape=new THREE.Shape();rectPath(shape,BOUNDS.x1,BOUNDS.y1,BOUNDS.x2,BOUNDS.y2);
+// The shared plaza is an exterior notch, not a hole surrounded by an endless floor.
+// Follow the diagonal white wall into the balcony edge and leave no carpet outside it.
+const floorOutline=sharedPlaza?[
+  [BOUNDS.x1,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y2],[BOUNDS.x1,BOUNDS.y2],
+  [BOUNDS.x1,OY(1060)],[OX(835),OY(1060)],[OX(835),OY(925)],
+  [OX(760),OY(850)],[BOUNDS.x1,OY(850)],
+]:[[BOUNDS.x1,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y1],[BOUNDS.x2,BOUNDS.y2],[BOUNDS.x1,BOUNDS.y2]];
+const shape=new THREE.Shape();
+floorOutline.forEach(([x,z],i)=>{i?shape.lineTo(X(x),-Z(z)):shape.moveTo(X(x),-Z(z));});shape.closePath();
 {const p=new THREE.Path();rectPath(p,...PIT);shape.holes.push(p)}
-{const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
+if(!sharedPlaza){const p=new THREE.Path();VOIDPOLY.forEach(([a,b],i)=>{const x=X(OX(a)),y=-Z(OY(b));i?p.lineTo(x,y):p.moveTo(x,y)});p.closePath();shape.holes.push(p)}
 const fg=new THREE.ShapeGeometry(shape);fg.rotateX(-Math.PI/2);
 const floor=new THREE.Mesh(fg,M.floor);scene.add(floor);
 let ceiling,ceilingShape;
@@ -1210,6 +1218,7 @@ return {scene,H,colliders,segs,camBlockers,point:p=>W_(...p),zoneAt,ROOM_DB,
   NODES,ENTRANCES,floor,floorShape:shape,ceiling,ceilingShape,courtFurniture,
   animate(dt, time, position){updateLobby(dt);updateElevators(dt,position);},
   bounds:[[X(BOUNDS.x1),Z(BOUNDS.y1)],[X(BOUNDS.x2),Z(BOUNDS.y2)]],
+  footprint:sharedPlaza?[floorOutline.map(([x,z])=>[X(x),Z(z)])]:undefined,
   banks:{gsb:W_(934.25,988),cba:W_(1055,1118)},
   gsbDoors:[W_(913.5,988),W_(955,988)],
   plazaVoid:[X(VOID[0]),Z(VOID[1]),X(VOID[2]),Z(VOID[3])],

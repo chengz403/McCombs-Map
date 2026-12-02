@@ -157,6 +157,58 @@ function secondFloorAlignment(model, upper, reference) {
   };
 }
 
+function addBalconySoffit(lower,upper){
+  // Reuse the registered floor outline and its openings so the underside meets
+  // the front and side railings without covering the open lobby or escalators.
+  const floor=upper.model.floor;
+  const soffit=new THREE.Mesh(floor.geometry.clone(),upper.model.ceiling.material.clone());
+  soffit.name='Level 3 balcony slab underside';
+  soffit.position.copy(floor.position);soffit.position.y-=.20;
+  soffit.quaternion.copy(floor.quaternion);soffit.scale.copy(floor.scale);
+  soffit.material.side=THREE.DoubleSide;
+  upper.root.add(soffit);
+  upper.cam.push(soffit);lower.cam.push(soffit);
+  upper.balconySoffit=soffit;
+}
+
+function connectPlazaRoof(lower,upper){
+  const roof=lower.model.plazaRoof;
+  const ridgeX=lower.toWorld(roof.innerEdge)[0];
+  const ceilingX=upper.toWorld([upper.model.plazaVoid[2],0])[0];
+  const eaveY=lower.y+roof.eave,ridgeY=lower.y+roof.ridge;
+  // Overlap the ceiling edge slightly so the joint stays closed at grazing angles.
+  const dx=ceilingX+.04-ridgeX,dy=upper.y+upper.model.H+.025-ridgeY;
+  lower.root.updateWorldMatrix(true,true);
+  const vertex=new THREE.Vector3();
+  for(const mesh of roof.parts){
+    const inverse=mesh.matrixWorld.clone().invert();
+    const geometry=mesh.geometry,positions=geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+      const t=Math.max(0,(vertex.y-eaveY)/(ridgeY-eaveY));
+      vertex.x+=dx*t;vertex.y+=dy*t;
+      vertex.applyMatrix4(inverse);positions.setXYZ(i,vertex.x,vertex.y,vertex.z);
+    }
+    positions.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+  // Exterior scenery must start above the glass/ceiling joint, never hang
+  // down through the shared balcony. Crop its UVs along with the geometry.
+  const cutoff=upper.y+upper.model.H+.025;
+  for(const mesh of roof.backdrops){
+    const bounds=new THREE.Box3().setFromObject(mesh),inverse=mesh.matrixWorld.clone().invert();
+    const geometry=mesh.geometry,{position,uv}=geometry.attributes;
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      if(vertex.y>=cutoff)continue;
+      vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
+      vertex.applyMatrix4(inverse);position.setXYZ(i,vertex.x,vertex.y,vertex.z);
+    }
+    position.needsUpdate=uv.needsUpdate=true;geometry.computeVertexNormals();
+    geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  }
+}
+
 function worldRect(f,[west,north,east,south]) {
   return [...f.toWorld([west,north]),...f.toWorld([east,south])];
 }

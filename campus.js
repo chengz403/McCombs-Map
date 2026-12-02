@@ -22,6 +22,7 @@ const [second,third,fifth]=await Promise.all([
 ]);
 const thirdFloor=registerLevel(third,3,middle);
 const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
+connectPlazaRoof(secondFloor,thirdFloor);
 const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
@@ -37,6 +38,7 @@ const honorsBay=worldRect(secondFloor,second.honorsBay);
 const honorsHall=worldRect(secondFloor,second.honorsHall);
 const honorsEntry=worldRect(secondFloor,second.honorsEntry);
 for(const surface of [third.floor,third.ceiling])clipArchitecture(surface,[honorsBay,honorsEntry]);
+addBalconySoffit(secondFloor,thirdFloor);
 const lowerStairMouth=thirdFloor.plan([975,988]);
 for(const id of [2,3,5]){
   const level=levels.get(id);
@@ -616,7 +618,8 @@ function tick(){
     const orbit=pitch<0&&!player.ride?Math.max(.45,Math.min(distance,(camY-f.y-.25)/-direction.y)):distance;
     ray.set(target,direction);ray.far=orbit+.32;
     const hits=ray.intersectObjects(f.cam,false);
-    const want=hits.length?Math.max(.45,Math.min(orbit,hits[0].distance-.24)):orbit;
+    // Allow a close camera near walls; a forced 45 cm orbit can push it through the facade.
+    const want=hits.length?Math.max(.05,Math.min(orbit,hits[0].distance-.12)):orbit;
     camDist=want<camDist?want:THREE.MathUtils.lerp(camDist,want,Math.min(1,dt*5));
     camera.position.copy(target).addScaledVector(direction,camDist);
   }
