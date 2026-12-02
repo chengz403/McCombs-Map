@@ -106,7 +106,8 @@ const GSB_CEIL=[{"o":[[0.86,60.1],[1.48,60.1],[1.78,59.8],[1.78,56.42],[1.48,56.
 const cbaS = .0788;
 const cbaPlan = (x, y) => [1.5 + (620 - y) * cbaS, 58.0 + (x - 501.2) * cbaS];
 const crossHall={shift:.92,west:5.842,east:8.639,north:26.2,south:55.83,
-  vending:{from:28.10,to:29.62,back:3.42},stair:{z:36.59,fountainZ:34.96},
+  vending:{from:28.10,to:31.10,back:3.17},
+  stair:{z:38.69,fountainZ:37.06,extinguisherZ:35.69,exhibitZ:33.63},
   elevator:{from:45.53,to:48.19,back:4.37},
   scholars:{from:36.18,to:38.62},scholarsWindows:{from:38.73,to:40.24},
   meeting:{from:41.74,to:43.50},
@@ -167,6 +168,9 @@ gsbOutline.splice(117,8,...donorContour);
 const gsbCeiling=GSB_CEIL[0].o.slice();
 gsbCeiling.splice(304,8,...donorContour.slice().reverse());
 gsbCeiling.splice(151,3,...historyContour.slice().reverse());
+// The oak wall runs straight beside the escalator approach.
+gsbOutline.splice(20,6);
+gsbCeiling.splice(66,6);
 
 function surface(polygon, height, material, parent, holes = []) {
   const shape = new THREE.Shape(polygon.map(([x,z]) => new THREE.Vector2(x, -z)));
@@ -315,6 +319,8 @@ area(cba,cbaOutline,LOW,cbaHoles);
 area(world, rectangle(1.2,56.15,2.4,59.8));
 // The cross corridor along the restrooms opens onto the GSB–CBA corridor (the left turn walking toward the GSB).
 area(world, rectangle(crossX(crossHall.west),crossHall.north,crossX(crossHall.east),27.85));
+// Finish the public wall between the directory and Success Scholars. The office side keeps its own circulation.
+wallBetween(cba(157,529.4),cba(181.5,529.4),paint,LOW+.03);
 // The traced alcoves are behind the office fronts. Fill the public aisle and connect
 // the program offices and the two east door thresholds to their existing destinations.
 area(world,rectangle(32.60,eastEntry.north,eastEntry.end,eastEntry.south),LOW,[],false,null);
@@ -423,7 +429,7 @@ destination('success','McCombs Success Scholars · 2.304','Oak double doors on t
 destination('cba-elevator','CBA elevator','Recessed landing on the west side of the CBA cross corridor.',
   [crossX(crossHall.west)-.38,bayCenter(crossHall.elevator)]);
 destination('vending','CBA vending alcove','Small snack-machine alcove around the corner from the GSB–CBA hallway.',
-  [crossX(crossHall.west)-.85,bayCenter(crossHall.vending)]);
+  [crossX(crossHall.west)-1.15,bayCenter(crossHall.vending)]);
 destination('stair7','Stair 7 · Floor 2','West side of the CBA cross corridor, next to the drinking fountain.',
   [crossX(crossHall.west)+.88,crossHall.stair.z]);
 destination('east-exit','East hallway exit','Beyond both sets of glass doors at the end of the CBA hallway.',[46.2,eastEntry.center],2.0,2.0);
@@ -2164,16 +2170,17 @@ let elevatorBulletin;
     cameraBlockers.push(panel);return panel;
   };
   // Close the full story behind the flights instead of leaving an exterior gap above the lobby ceiling.
-  const backdrop=plane(10.4,STORY,oak,-4.99,STORY/2,41.8,-Math.PI/2);
+  const oakX=restroomReturn.claddingX;
+  const backdrop=plane(10.4,STORY,oak,oakX,STORY/2,41.8,-Math.PI/2);
   oakTex.repeat.y=STORY/3.2;
   backdrop.name='gsb-escalator-diagonal-oak';
   cameraBlockers.push(backdrop);
-  box(root,-5.02,41.8,.06,10.4,.09,0,lmat(0x483325,.6));
+  box(root,oakX-.03,41.8,.06,10.4,.09,0,lmat(0x483325,.6));
   // The diagonal cladding continues past the lobby’s bulletin board.
-  const oakEnd=36.45,oakWidth=oakEnd-restroomReturn.z,oakCenter=(oakEnd+restroomReturn.z)/2;
-  oakPanel(oakWidth,LOW,restroomReturn.claddingX,LOW/2,oakCenter,-Math.PI/2);
+  const oakEnd=36.6,oakWidth=oakEnd-restroomReturn.z,oakCenter=(oakEnd+restroomReturn.z)/2;
+  oakPanel(oakWidth,LOW,oakX,LOW/2,oakCenter,-Math.PI/2);
   oakPanel(2.80,LOW,-4.97,LOW/2,48.34,-Math.PI/2);
-  box(root,restroomReturn.claddingX-.03,oakCenter,.055,oakWidth,.09,0,lmat(0x352b25,.6));
+  box(root,oakX-.03,oakCenter,.055,oakWidth,.09,0,lmat(0x352b25,.6));
   const dark=lmat(0x262422,.48),mount=lmat(0x4c3324,.5),paper=lmat(0xf3eee5,.69);
 
   function printPanel(parent,name,width,height,[left,top,right,bottom],x,y,z){
@@ -3140,9 +3147,10 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
     face.position.set(side*.075,2.73,.298);face.rotation.y=side*Math.PI/2;clock.add(face);
   }
 
-  function awardGallery(title,z,cols,rows,plate,partial=false){
+  function awardGallery(title,z,cols,rows,plate,{partial=false,pitch=.399}={}){
     const g=facing(title+' wall exhibit',west+.077,z,1);
-    const span=cols*.399+.17,low=.46,high=2.30,spacing=partial?.535:.413;
+    const span=cols*pitch+.17,low=.46,high=2.30,spacing=partial?.535:.413;
+    const widthScale=pitch/.399;
     box(g,0,-.012,span,.042,high-low,low,wallPaint);
     for(const y of [low,high-.064]){
       box(g,0,.032,span+.018,.074,.064,y,frameWood);
@@ -3151,11 +3159,11 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
     for(const side of [-1,1])box(g,side*(span-.052)/2,.033,.058,.074,high-low,low,frameWood);
     for(let col=0;col<cols;col++)for(let row=0;row<rows;row++){
       if(partial&&row===0&&col>2)continue;
-      const x=(col-(cols-1)/2)*.399;
+      const x=(col-(cols-1)/2)*pitch;
       const y=high-.047-(rows-row)*spacing,plaqueHeight=spacing-.038;
-      box(g,x,.039,.354,.049,plaqueHeight,y,frameWood);
-      box(g,x,.067,.302,.013,plaqueHeight-.048,y+.024,bronze);
-      localFace(g,.267,plaqueHeight-.075,plate[(row+col*3)%plate.length],x,y+plaqueHeight/2,.077);
+      box(g,x,.039,.354*widthScale,.049,plaqueHeight,y,frameWood);
+      box(g,x,.067,.302*widthScale,.013,plaqueHeight-.048,y+.024,bronze);
+      localFace(g,.267*widthScale,plaqueHeight-.075,plate[(row+col*3)%plate.length],x,y+plaqueHeight/2,.077);
     }
     const w=partial?1.84:2.55;
     localFace(g,w,.228,letters([[title,94]],w,.228,{color:'#a4763d',shadow:'#4f331c',weight:'800'}),0,2.53,.071);
@@ -3177,9 +3185,9 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
     }),roughness:.42,metalness:dark?.26:.20,color:[0xffffff,0xf2e1ca,0xd2c5b0,0xffeccd][i]
   }));
   const endowedPlates=plates(false);
-  awardGallery('MAKE-A-MARK',50.09,8,3,plates(true),true);
-  awardGallery('ENDOWED SCHOLARSHIPS',41.44,15,4,endowedPlates);
-  awardGallery('ENDOWED SCHOLARSHIPS',31.53,8,4,endowedPlates);
+  awardGallery('MAKE-A-MARK',50.09,8,3,plates(true),{partial:true});
+  awardGallery('ENDOWED SCHOLARSHIPS',42.50,15,4,endowedPlates,{pitch:.339});
+  awardGallery('ENDOWED SCHOLARSHIPS',crossHall.stair.exhibitZ,8,4,endowedPlates);
 
   const liftBay=crossHall.elevator;
   const lift=facing('Recessed CBA elevator landing',cbaLiftMount[0],cbaLiftMount[1],1);
@@ -3232,11 +3240,12 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
   fountainHit.visible=false;solidMeshes.push(fountainHit);
   const extinguisher=fixtures.makeFireCabinet();
   extinguisher.name='Endowed Scholarships recessed extinguisher cabinet';
-  extinguisher.position.set(west+.045,1.31,33.59);
+  extinguisher.position.set(west+.045,1.31,crossHall.stair.extinguisherZ);
   extinguisher.rotation.y=Math.PI/2;extinguisher.scale.set(1.55,1.56,.7);root.add(extinguisher);
 
   const vendingBay=crossHall.vending,vendX=cbaBayBack(vendingBay),vendZ=bayCenter(vendingBay);
   const vending=facing('CBA vending alcove and snack machine',vendX+.077,vendZ,1);
+  vending.scale.set(1.78,1.045,1);
   const snackColors=['#c2953c','#ce433b','#1b4973','#6e962c','#bd693d','#72a3ba','#6e4588'];
   box(vending,0,.392,.89,.75,1.92,.06,black);
   box(vending,0,.763,.878,.045,1.91,.067,steel);
@@ -3287,8 +3296,8 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
     box(root,west-.071,side,.17,.07,1.11,.022,black);
   }
   const vendLightX=(vendX+west)/2;
-  box(root,vendLightX,vendZ,1.19,.44,.027,LOW-.032,steel);
-  box(root,vendLightX,vendZ,1.11,.391,.012,LOW-.036,light);
+  box(root,vendLightX,vendZ,1.27,.57,.027,LOW-.032,steel);
+  box(root,vendLightX,vendZ,1.19,.52,.012,LOW-.036,light);
   const vendingLamp=new THREE.PointLight(0xdce9ff,.47,3.0,1.6);
   vendingLamp.position.set(vendX+.89,1.62,vendZ);root.add(vendingLamp);
 
@@ -3586,7 +3595,7 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
     box(root,center+.18,z,1.03,.57,.029,LOW-.048,black);
     box(root,center+.18,z,.956,.503,.012,LOW-.051,light);
   }
-  for(const [a,b] of [[30.07,32.97],[38.43,44.42],[48.53,51.56]]){
+  for(const [a,b] of [[32.17,35.07],[39.95,45.05],[48.53,51.56]]){
     box(root,west+.47,(a+b)/2,.046,b-a,.036,LOW-.045,steel);
     for(let z=a+.27;z<b;z+=.76){
       const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.032,.051,.103,16),wallPaint);
