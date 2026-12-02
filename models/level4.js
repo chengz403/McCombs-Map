@@ -284,7 +284,15 @@ function railing(ax,az,bx,bz){
 
 // white bulkhead over the escalators and the wood wall behind them
 // diagonal wood boards wrap the restroom block (north face behind the escalators, east face on the CBA passage)
-function woodFace(A,Bp,toward,y0=0){const W_=wall(A,Bp,toward),wt=woodTex.clone();wt.needsUpdate=true;wt.repeat.set(W_.L/2.6,(H-y0)/2.6);W_.put(plane(W_.L,H-y0,std({map:wt,roughness:.6})),.5,(H+y0)/2,.008);return W_}
+function restroomCladding(width,height){
+ const texture=woodTex.clone();texture.needsUpdate=true;texture.repeat.set(width/2.6,height/2.6);
+ return std({map:texture,roughness:.6});
+}
+function woodFace(A,Bp,toward,y0=0){
+ const face=wall(A,Bp,toward),height=H-y0;
+ face.put(plane(face.L,height,restroomCladding(face.L,height)),.5,(H+y0)/2,.008);
+ return face;
+}
 // Extend the panels to meet at the outside corner of the cladding.
 const claddingCorner=.01/S;
 woodFace([1000,1047],[RESTROOM_BAY.wallX+claddingCorner,1047],[1150,1000]);
@@ -809,52 +817,79 @@ function womenSymbols(x,color){
   x.beginPath();x.moveTo(62,61);x.lineTo(74,61);x.lineTo(99,125);x.lineTo(37,125);x.fill();
   x.fillRect(55,124,10,47);x.fillRect(71,124,10,47);wheelchairIcon(x,163,103,104,color);
 }
-{const {wallX,backX,start,end,height:h}=RESTROOM_BAY;
- const bay=wall([backX,start],[backX,end],[1320,1070]);
+function makeRestroomBay(roomNumber,electricalNumber){
+ const {start,end,height:h}=RESTROOM_BAY,center=(start+end)/2,width=(end-start)*S;
+ const offset=z=>(center-z)*S;
+ const recessed=grp(),front=grp();
  const ivory=std({color:0xf1efe9,roughness:.53}),jamb=std({color:0xe8e5df,roughness:.65});
- bay.put(plane(bay.L,h,jamb),.5,h/2,.01);
- // Three leaves in the same frame, with a broad white filler between the electrical pair and the automatic door.
- const womenZ=1063.5;
- for(const [a,b] of [[1056.5,1070.5],[1075.5,1086.6],[1086.6,1098.1]]){
-   const center=(a+b)/2,w=(b-a)*S,leaf=grp();
+ const place=(group,mesh,x,y,z)=>{
+   mesh.position.set(x,y,z);
+   group.add(mesh);
+ };
+ place(recessed,plane(width,h,jamb),0,h/2,.01);
+ for(const [a,b,leverSide] of [[1056.5,1070.5,0],[1075.5,1086.6,-1],[1086.6,1098.1,1]]){
+   const w=(b-a)*S,leaf=grp();
+   leaf.name=leverSide?'Electrical door leaf':'Women’s restroom door leaf';
    B(leaf,w,h-.012,.008,0,(h-.012)/2,.016,M.dark);
    B(leaf,w-.013,h-.025,.035,0,(h-.025)/2,.036,ivory);
-   if(center===womenZ){
+   if(!leverSide){
      B(leaf,w-.013,.21,.01,0,.118,.057,M.dark);
      const [c,x]=cvs(128,128);x.fillStyle='#f6cb30';x.beginPath();x.arc(64,64,58,0,Math.PI*2);x.fill();
      x.fillStyle='#151515';x.font=`700 25px ${SIGNF}`;x.textAlign='center';x.fillText('CAUTION',64,59);x.fillText('AUTO DOOR',64,87);
-     const notice=signObj(tex(c),.125,.125);notice.position.set(w*.18,1.18,.055);leaf.add(notice);
-     const push=signObj(plaqueTex('PUSH','',128,96),.065,.12);push.position.set(w*.37,1.46,.055);leaf.add(push);
+     place(leaf,signObj(tex(c),.125,.125),w*.18,1.18,.057);
+     place(leaf,signObj(plaqueTex('PUSH','',128,96),.065,.12),w*.37,1.46,.057);
    }else{
-     const leverSide=center<1086.6?-1:1,handleX=leverSide*(w/2-.08);
+     const handleX=leverSide*(w/2-.08);
      B(leaf,.045,.045,.05,handleX,.94,.075,M.black);
      B(leaf,.12,.024,.035,handleX-leverSide*.045,.94,.102,M.black);
      for(const y of [.23,1.15,2.02])B(leaf,.019,.1,.022,-leverSide*(w/2-.012),y,.06,M.brushed);
    }
-   bay.put(leaf,tOf(bay,[backX,center]));
+   place(recessed,leaf,offset((a+b)/2),0,0);
  }
- const operator=grp();B(operator,1,.13,.16,0,0,.08,M.brushed);B(operator,.018,.34,.03,.42,.24,.045,M.steel);
- WE1.put(operator,tOf(WE1,[wallX,womenZ]),h+.093);
+ const operator=grp();
+ B(operator,1,.13,.16,0,0,.08,M.brushed);
+ B(operator,.018,.34,.03,.42,.24,.045,M.steel);
+ place(front,operator,offset(1063.5),h+.093,0);
  const [pc,px]=cvs(144,250);px.fillStyle='#17191b';px.fillRect(0,0,144,250);
  px.save();px.translate(5,2);px.scale(.56,.56);womenSymbols(px,'#fff');px.restore();
- px.fillStyle='#fff';px.textAlign='center';px.font=`500 30px ${SIGNF}`;px.fillText('4.120',72,150);px.fillRect(14,172,116,2);
+ px.fillStyle='#fff';px.textAlign='center';px.font=`500 30px ${SIGNF}`;px.fillText(roomNumber,72,150);px.fillRect(14,172,116,2);
  px.font=`600 28px ${SIGNF}`;px.fillText('WOMEN',72,215);
- bay.put(signObj(tex(pc),.126,.22),tOf(bay,[backX,1054.9]),1.29,.018);
- WE1.put(signObj(plaqueTex('Electrical','4.122',128,200),.115,.2),tOf(WE1,[wallX,1101.6]),1.35,.016);
+ place(recessed,signObj(tex(pc),.126,.22),offset(1054.9),1.29,.018);
+ place(front,signObj(plaqueTex('Electrical',electricalNumber,128,200),.115,.2),offset(1101.6),1.35,.016);
  const [ac,ax]=cvs(96,96);ax.fillStyle='#1d3557';ax.fillRect(0,0,96,96);wheelchairIcon(ax,46,46,80,'#fff');
- const buttonAt=tOf(WE1,[wallX,1049.7]);
- WE1.put(signObj(tex(ac),.13,.13),buttonAt,1.33,.016);
- const pb=grp();for(const [r,d,offset,mat] of [[.115,.045,.023,M.black],[.076,.025,.048,M.brushed]]){
-   const disc=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d,28),mat);disc.rotation.x=Math.PI/2;disc.position.z=offset;pb.add(disc)}
+ const buttonX=offset(1049.7);
+ place(front,signObj(tex(ac),.13,.13),buttonX,1.33,.016);
+ const button=grp();
+ for(const [radius,depth,z,material] of [[.115,.045,.023,M.black],[.076,.025,.048,M.brushed]]){
+   const disc=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,depth,28),material);
+   disc.rotation.x=Math.PI/2;
+   place(button,disc,0,0,z);
+ }
  const [bc,bx]=cvs(96,96);wheelchairIcon(bx,46,46,80,'#20252a');
- const buttonIcon=plane(.09,.09,basic(tex(bc),{transparent:true}));buttonIcon.position.z=.063;pb.add(buttonIcon);
- WE1.put(pb,buttonAt,1.01,.008);}
-// Projecting restroom signs face both approaches to the corner.
-{const [c,x]=cvs(240,200);x.fillStyle='#f6f6f4';x.fillRect(0,0,240,200);womenSymbols(x,'#111');
- const t=tex(c);
- for(const [W_,pt] of [[WE1,[1292,1049.7]],[WS,[1288.5,1047]]]){const g=grp();B(g,.05,.36,.4,0,0,.2,M.black);
-   for(const s of [-1,1]){const p=plane(.36,.32,basic(t));p.position.set(s*.026,0,.21);p.rotation.y=s*Math.PI/2;g.add(p)}
-   W_.put(g,tOf(W_,pt),2.55);}}
+ place(button,plane(.09,.09,basic(tex(bc),{transparent:true})),0,0,.063);
+ place(front,button,buttonX,1.01,.008);
+ const [sc,sx]=cvs(240,200);sx.fillStyle='#f6f6f4';sx.fillRect(0,0,240,200);womenSymbols(sx,'#111');
+ const signTexture=tex(sc);
+ const projectingSign=()=>{
+   const g=grp();
+   B(g,.05,.36,.4,0,0,.2,M.black);
+   for(const side of [-1,1]){
+     const p=plane(.36,.32,basic(signTexture));p.rotation.y=side*Math.PI/2;
+     place(g,p,side*.026,0,.21);
+   }
+   return g;
+ };
+ return {width,height:h,recessed,front,projectingSign};
+}
+{
+ const {wallX,backX,start,end}=RESTROOM_BAY,center=(start+end)/2;
+ const bay=wall([backX,start],[backX,end],[1320,1070]);
+ const {recessed,front,projectingSign}=makeRestroomBay('4.120','4.122');
+ bay.put(recessed,.5);
+ WE1.put(front,tOf(WE1,[wallX,center]));
+ for(const [face,pt] of [[WE1,[1292,1049.7]],[WS,[1288.5,1047]]])
+   face.put(projectingSign(),tOf(face,pt),2.55);
+}
 
 // The wood-clad fountain alcove ends at a square plaster return.
 WF.put(doorObj({leaf:std({map:oakTex,color:0xf0dcc0,roughness:.55}),frame:M.wood}),.76);
@@ -3331,7 +3366,7 @@ const mapPlan=level4Plan(V,{
     ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
-  atriumWallFinish:M.wall,
+  atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]], footprint:[INTERIOR,NRG_ROOM,FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
   atrium:[X(ATR[0]),Z(ATR[1]),X(ATR[2]),Z(ATR[3])],

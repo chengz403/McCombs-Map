@@ -18,7 +18,7 @@ const ANISO=renderer.capabilities.getMaxAnisotropy();
 await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);
 const middle=await buildLevel4(ANISO);
 const [second,third,fifth]=await Promise.all([
-  buildLevel2(ANISO,middle.floor.material),buildLevel3(ANISO,CHARACTER_SCALE,true),buildLevel5(ANISO),
+  buildLevel2(ANISO,middle.floor.material,middle),buildLevel3(ANISO,CHARACTER_SCALE,true),buildLevel5(ANISO),
 ]);
 const thirdFloor=registerLevel(third,3,middle);
 const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
