@@ -390,14 +390,40 @@ const roomOptions=Array.from(numberRooms.entries()).filter(([id,r])=>
   const aliases=Array.from(levels.get(r.level).rooms).filter(([key,value])=>!/^\d/.test(key)&&value.dest===r.dest).map(([key])=>key);
   return {id,label:`${name} (${number})`,aliases:[normalize(name),...aliases]};
 }).sort((a,b)=>a.id.localeCompare(b.id));
+const printerStations=new Map([
+  ['printer3',{room:levels.get(3).rooms.get('3136'),label:'Printer · UT Copy Center (3.136) · Level 3'}],
+  ['printer4',{room:levels.get(4).rooms.get('printer'),label:'Printer · NRG Productivity Center · Level 4'}],
+  ['printer5',{room:levels.get(5).rooms.get('printer'),label:'Printer · seating area beside 5.142 · Level 5'}],
+]);
+for(const [id,station] of printerStations){
+  roomOptions.push({id,label:station.label,aliases:['print','printer','printers','printing','printstation','printerstation',normalize(station.label)]});
+}
+function rankPrinterMatches(matches){
+  if(!matches.some(option=>printerStations.has(option.id)))return matches;
+  const distance=new Map();
+  for(const option of matches){
+    const station=printerStations.get(option.id);
+    if(!station)continue;
+    const path=pathBetween(player.level,[player.x,player.z],station.room.level,station.room.dest);
+    distance.set(option.id,path.length?path.slice(1).reduce((total,node,i)=>total+
+      Math.hypot(meters(node.p,path[i].p),(node.level-path[i].level)*STORY),0):Infinity);
+  }
+  return [...matches].sort((a,b)=>(distance.get(a.id)??Infinity)-(distance.get(b.id)??Infinity)||a.id.localeCompare(b.id));
+}
 const dropdown=addRoomSuggestions(input,$('room-suggestions'),roomOptions,normalize,id=>{
-  input.value=formatRoom(id);
-  navigate(numberRooms.get(id));
-});
+  const station=printerStations.get(id);
+  input.value=station?station.label:formatRoom(id);
+  navigate(station?.room||numberRooms.get(id));
+},rankPrinterMatches);
 function showMessage(text){status.hidden=!text;status.textContent=text||'';}
 finder.addEventListener('submit',event=>{
   event.preventDefault();
   const query=normalize(input.value);
+  if(/^(print|printers?|printing|printstations?|printerstations?)$/.test(query)){
+    input.focus();dropdown.update();showMessage('Choose a printer station, listed nearest first.');return;
+  }
+  const station=Array.from(printerStations.values()).find(station=>normalize(station.label)===query);
+  if(station){navigate(station.room);return;}
   const option=roomOptions.find(o=>o.aliases.includes(query));
   const room=numberRooms.get(query)||levels.get(player.level).rooms.get(query)||numberRooms.get(option?.id)||
     rooms.find(r=>r.key===query)||null;

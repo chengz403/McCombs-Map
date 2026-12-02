@@ -211,6 +211,7 @@ const NRG_ENTRY=nrgPoint(NRG_PORTAL,-3.15);
 const NRG_STUDY_ENTRIES=[];
 const NRG_AISLE_NODES=[];
 const NRG_PRINT_ROOM=[];
+let NRG_PRINTER;
 const CONNECTOR_WEST=[NRG_FRONT_LEFT,[838,998],[838,1135],[832,1140]];
 const WEST=[[780,994],...CONNECTOR_WEST,[780,1140]];                    // 4.102, 4.106, 4.108, 4.110
 const CONNECTOR_EAST=[[885,1047],[880,1081],[880,1193]];
@@ -1452,6 +1453,7 @@ bin(1286,1041,0x8a8e92,'LANDFILL');bin(1276,1041,0x1f4fa8,'RECYCLE');
  B(printCounter,.031,.013,.059,-.525,.843,.448,black);
  B(printCounter,.21,.004,.272,.68,.838,.37,studyTop);
  printBack.put(printCounter,.51);
+ NRG_PRINTER={dest:planPoint(printBack.at(.51,1.15)),beacon:planPoint(printBack.at(.51,.35))};
  guard(printBack.at(.51-counterWidth/2/printBack.L,.594),printBack.at(.51+counterWidth/2/printBack.L,.594),.045);
 
  const printSeats=grp();printSeats.name='NRG print room seating';
@@ -3332,6 +3334,7 @@ for(const [mx,L] of [[1352,'b'],[1432,'d'],[1462,'f'],[1492,'h']])ROOM_DB['4128'
 for(const [key,room] of Object.entries(ROOM_DB))if(/^4128[a-z]$/.test(key)){
   room.dest=ROOM_DB['4128'].dest;room.beacon=ROOM_DB['4128'].beacon;
 }
+ROOM_DB.printer=RM('NRG print station','NRG Productivity Center · Level 4',NRG_PRINTER.dest,'PRINTER','The printer is',NRG_PRINTER.beacon);
 const ALIAS={mpa:'4112ca',mpaoffice:'4112ca',mpaprogramoffice:'4112ca',aim:'4112b',aimreadingroom:'4112b',readingroom:'4112b',ford:'4114',fordcareercenter:'4114',careercenter:'4114',fcc:'4114',
   nrg:'4112a',nrgproductivitycenter:'4112a',productivitycenter:'4112a',reliant:'4112a',recruiting:'4128',recruitingoperations:'4128',recops:'4128',
   exit:'stair',stairs:'stair',stair2:'stair',balconies:'balcony',outside:'balcony',elevator:'elevators',elev:'elevators',escalator:'escalators',esc:'escalators',

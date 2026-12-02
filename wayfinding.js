@@ -1,5 +1,5 @@
 // build-campus.py inlines this code in the downloadable game.
-function addRoomSuggestions(input, list, options, normalize, choose) {
+function addRoomSuggestions(input, list, options, normalize, choose, rank = matches => matches) {
   let matches = [], active = -1;
   function close() {
     list.hidden = true;
@@ -13,6 +13,7 @@ function addRoomSuggestions(input, list, options, normalize, choose) {
     const prefix = /^\d[\dx]{3}$/.test(query) ? query.replace(/x+$/, '') : query;
     matches = !query || /^\d$/.test(query) ? [] : options.filter(option =>
       option.id.startsWith(prefix) || option.aliases.some(alias => alias.startsWith(query)));
+    matches = rank(matches);
     list.replaceChildren(...matches.map(({id, label}) => {
       const option = document.createElement('div');
       option.id = `${list.id}-${id}`;
