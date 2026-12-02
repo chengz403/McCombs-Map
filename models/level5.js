@@ -1,6 +1,20 @@
 // Level 5 architecture and room directory. The campus runtime owns input and rendering.
 async function buildLevel5(ANISO,restroomDesign) {
 const scene=new THREE.Group();
+// Campus alignment moves door centers with the plan, but door assemblies keep
+// their measured dimensions. Only this floor opts into the alignment hook.
+const doorAssemblies=[],paintedFaces=[];
+let activePaint=null,paintScale=1;
+function doorLeft(u,center,width=.95){
+ if(activePaint)activePaint.hasDoor=true;
+ return u(center)-width*50/paintScale;
+}
+function doorRight(u,center){return u(center)+.95*50/paintScale;}
+function preserveDoorParts(firstMesh,center,tangent,lastMesh=scene.children.length){
+ const meshes=[];
+ for(const child of scene.children.slice(firstMesh,lastMesh))child.traverse(o=>{if(o.isMesh)meshes.push(o);});
+ doorAssemblies.push({meshes,center,tangent});
+}
 const S=0.07, H=2.9, K=S*100;                // meters per plan pixel (0.055 and 0.045 were both too small; calibrated from the elevator/stair plan crop); K = canvas px per plan px
 const X=m=>(m-1000)*S; let Z=m=>(m-800)*S;
 // The front door lines up with the west escalator approach on the printed plan.
@@ -215,7 +229,7 @@ const CARPET_PTS=[...CLASSROOM_BEND.carpetEdge,...CLASSROOM_ALCOVE_EDGE,CLASSROO
 // 5.142 block and everything north-west (front wall pushed north: the walkway beside the escalators is much wider in real life).
 // The block is now hollow where the classrooms are: 5.142A (x 780-1027, y 520-648) is a walkable room behind 5.142 (x 765-1127, y 654-700), a lobby
 // behind a glass front. 5.133/5.134 (x 1027-1127) stay solid; a small alcove (x 1110-1127, y 598-640) is cut into their east wall (doors 5.133 south, 5.134 back, 5.135 north).
-box(1027,520,1127,566,0,H,M.wall);box(1027,566,1112,596,0,H,M.wall);box(1027,596,1127,654,0,H,M.wall);   // the alcove is now a smaller recess (x 1112-1127, y 566-596) set well north of the 5.142 glass doors, as on the plan
+box(1027,520,1127,566,0,H,M.wall);box(1027,566,1100,596,0,H,M.wall);box(1027,596,1127,654,0,H,M.wall);   // recess deep enough for full-width side doors after campus alignment
 box(C142.west+C142.insideWidth,648,C142.roomEast,C142.partition,0,H,M.wall);   // the wall between 5.142 and 5.142A (gap = double doors) and 5.142's west end
 // The 5.160 office block borders the carpeted hallway south of the classroom bend.
 box(1161,CLASSROOM_BEND.southHall[1],1163,513,0,H,M.wall);
@@ -347,25 +361,35 @@ function hangSign(mx,my,faceDir,left,mid,right,wMeters){
 // Walking from the GSB west corridor: through the connector to the atrium glass, turn "left" (CBA west), pass 5.312, 5.310, the vending room,
 // 5.306, the elevator recess and lockers, and stop at the SW corner where the corridor turns north. Atrium behind the glass is empty on level 5.
 const CZ0=994,CZ1=1045,CREAM='#efe9d6',DW=.95/S;
-function oak(x,u0,w,top=80){x.fillStyle='#1d1b17';x.fillRect(u0-6,top-8,w+12,292-top+8);x.fillStyle='#c79a62';x.fillRect(u0,top,w,290-top);
+function oak(x,u0,w,top=80){w/=paintScale;x.fillStyle='#1d1b17';x.fillRect(u0-6,top-8,w+12,292-top+8);x.fillStyle='#c79a62';x.fillRect(u0,top,w,290-top);
   for(let i=0;i<10;i++){x.fillStyle=`rgba(90,55,20,${.08+rnd()*.14})`;x.fillRect(u0+rnd()*w,top,1+rnd()*2,290-top)}
   x.fillStyle='#8a6a2a';x.beginPath();x.arc(u0+w*.82,top+(290-top)*.5,5,0,7);x.fill()}
-function nameplate(x,u0,y0,w,h,...lines){x.fillStyle='#262626';x.fillRect(u0,y0,w,h);x.fillStyle='#e8e6df';x.font=`600 13px ${SIGNF}`;lines.forEach((t,i)=>x.fillText(t,u0+4,y0+16+i*16))}
-function faceOf(dir,a,b,at,cxm,paint,baseHeight=14){const d=wallCanvas(dir,a,b),{c,x,u}=d;x.fillStyle=CREAM;x.fillRect(0,0,c.width,c.height);x.fillStyle='#1a1a1a';x.fillRect(0,c.height-baseHeight,c.width,baseHeight);
-  paint(x,u,c,d);decal(dir==='s'||dir==='n'?(a+b)/2:at,dir==='s'||dir==='n'?at:(a+b)/2,dir,d.w,H,H/2,new THREE.MeshStandardMaterial({map:tex(c),roughness:.85,transparent:true}),.012)}
+function nameplate(x,u0,y0,w,h,...lines){x.fillStyle='#262626';x.fillRect(u0,y0,w,h);x.fillStyle='#e8e6df';x.font=`600 13px ${SIGNF}`;lines.forEach((t,i)=>x.fillText(t,u0+4,y0+16+i*16,w-8))}
+function faceOf(dir,a,b,at,cxm,paint,baseHeight=14){
+ const d=wallCanvas(dir,a,b),{c,x}=d,firstSeed=seed;
+ const draw=(u,scale=1)=>{
+  x.fillStyle=CREAM;x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#1a1a1a';x.fillRect(0,c.height-baseHeight,c.width,baseHeight);
+  x.save();x.scale(scale,1);paint(x,u,c,d);x.restore();
+ };
+ const face={dir,a,b,at,c,draw,firstSeed,hasDoor:false};
+ activePaint=face;draw(d.u);activePaint=null;
+ const mesh=decal(dir==='s'||dir==='n'?(a+b)/2:at,dir==='s'||dir==='n'?at:(a+b)/2,dir,d.w,H,H/2,new THREE.MeshStandardMaterial({map:tex(c),roughness:.85,transparent:true}),.012);
+ face.mesh=mesh;if(face.hasDoor)paintedFaces.push(face);
+}
 // rooms on the north side of the corridor (their doors face +z)
 const TELEPHONE_DOOR_X=792,CONNECTOR_DOOR_Z=968;
 faceOf('s',WEST_CONNECTOR.east,820,CZ0,0,(x,u)=>{
-  oak(x,u(TELEPHONE_DOOR_X-DW/2),DW*K);nameplate(x,u(TELEPHONE_DOOR_X+DW/2)+8,105,66,52,'Telephone','Equipment','5.310')},0);
+  oak(x,doorLeft(u,TELEPHONE_DOOR_X),DW*K);nameplate(x,doorRight(u,TELEPHONE_DOOR_X)+8,105,66,52,'Telephone','Equipment','5.310')},0);
 // 5.312's door is on the connector's side wall (the corridor's east wall), not on the corridor
 faceOf('w',WEST_CONNECTOR.start,WEST_CONNECTOR.end,WEST_CONNECTOR.east,0,(x,u)=>{
-  oak(x,u(CONNECTOR_DOOR_Z-DW/2),DW*K);nameplate(x,u(CONNECTOR_DOOR_Z+DW/2)+8,105,48,34,'5.312')},0);
-faceOf('s',864,935,CZ0,0,(x,u)=>{oak(x,u(903-DW/2),DW*K);nameplate(x,u(903+DW/2)+8,105,48,34,'5.306')});
-faceOf('s',975,1083,CZ0,0,(x,u)=>{
-  x.fillStyle='#111';x.fillRect(u(1003),84,100,58);x.fillStyle='#e8f0f8';x.fillRect(u(1003)+4,88,92,50);x.fillStyle='#e8702a';x.font=`700 11px ${SIGNF}`;x.fillText('UHS STI Nurse',u(1003)+8,104);x.fillText('Screening Clinic',u(1003)+8,118);
-  oak(x,u(1028-DW/2),DW*K);nameplate(x,u(1028+DW/2)+8,105,40,30,'5.30x');
+  oak(x,doorLeft(u,CONNECTOR_DOOR_Z),DW*K);nameplate(x,doorRight(u,CONNECTOR_DOOR_Z)+8,105,48,34,'5.312')},0);
+faceOf('s',864,935,CZ0,0,(x,u)=>{oak(x,doorLeft(u,903),DW*K);nameplate(x,doorRight(u,903)+8,105,48,34,'5.306')});
+faceOf('s',975,1093,CZ0,0,(x,u)=>{
+  x.fillStyle='#111';x.fillRect(u(1000),84,100,58);x.fillStyle='#e8f0f8';x.fillRect(u(1000)+4,88,92,50);x.fillStyle='#e8702a';x.font=`700 11px ${SIGNF}`;x.fillText('UHS STI Nurse',u(1000)+8,104);x.fillText('Screening Clinic',u(1000)+8,118);
+  oak(x,doorLeft(u,1028),DW*K);nameplate(x,doorRight(u,1028)+8,105,28,30,'5.30x');
   x.fillStyle='#b9bdbf';x.fillRect(u(1045),178,46,18);x.fillStyle='#8f9496';x.fillRect(u(1045)+4,182,38,8);x.fillStyle='#d6d9da';x.fillRect(u(1045)+10,150,26,28);   // water fountain
-  {const w=1.8/S*K,l=u(1068-.9/S);x.fillStyle='#2a2018';x.fillRect(l-8,72,w+16,220);x.fillStyle='#c79a62';x.fillRect(l,80,w/2-2,210);x.fillRect(l+w/2+2,80,w/2-2,210);
+  {const w=1.8/S*K/paintScale,l=doorLeft(u,1068,1.8);x.fillStyle='#2a2018';x.fillRect(l-8,72,w+16,220);x.fillStyle='#c79a62';x.fillRect(l,80,w/2-2,210);x.fillRect(l+w/2+2,80,w/2-2,210);
    x.fillStyle='#8fb3c4';x.fillRect(l+w/2-26,120,16,60);x.fillRect(l+w/2+10,120,16,60);x.fillStyle='#1d1b17';x.fillRect(l+4,170,w-8,5);
    x.fillStyle='#f6f4ee';x.fillRect(l-6,34,50,34);x.fillStyle='#222';x.font=`600 12px ${SIGNF}`;x.fillText('STAIR 1',l-1,48);x.fillText('Floor 5',l-1,62)}});
 // vending room (opens off the corridor into the rooms row)
@@ -393,10 +417,10 @@ faceOf('n',893,1063,CZ1,0,(x,u)=>{
   const l=u(1010),w=85*K;x.fillStyle='#3c3a36';x.fillRect(l-4,66,w+8,212);
   for(let k=0;k<7;k++)for(let r=0;r<4;r++){x.fillStyle='#8b857a';x.fillRect(l+k*(w/7)+2,70+r*52,w/7-4,48);x.fillStyle='#c9b26a';x.fillRect(l+k*(w/7)+(w/7)/2-3,70+r*52+34,6,8)}
   x.fillStyle='#fff';x.fillRect(l+w/2-26,16,52,44);x.fillStyle='#111';x.font=`700 30px ${SIGNF}`;x.textAlign='center';x.fillText('J',l+w/2,50);x.textAlign='left';
-  oak(x,u(1038+DW/2),DW*K);
+  oak(x,doorLeft(u,1038),DW*K);
   x.fillStyle='#2a2a2a';x.fillRect(u(1056)-3,110,50,66);x.fillStyle='#e8702a';x.fillRect(u(1056),114,44,58)});
 // west end: a T junction. The corridor keeps going straight (capped with a plain wall for now) and a hallway branches north.
-faceOf('s',1083,1262,CZ0,0,()=>{});                  // south side beyond the stair doors
+faceOf('s',1093,1262,CZ0,0,()=>{});                  // south side beyond the stair doors
 faceOf('n',PHD_LOUNGE.front,PHD_LOUNGE.back,PHD_LOUNGE.start,0,()=>{}); // Ph.D. Lounge frontage beside the open connector
 faceOf('w',994,1045,1330,0,(x,u)=>{nameplate(x,u(1036),110,44,34,'5.124');x.clearRect(u(1005),0,28*K,290)});   // east end of the corridor: the 5.124 glass doorway, plate beside it
 faceOf('e',945,994,1262,0,()=>{});                   // connector, west wall
@@ -426,11 +450,13 @@ faceOf('w',1005,1033,1540,0,(x,u)=>doorWithPlate(x,u,1019,false,'5.124J','Office
 glassRun(X(1330),Z(845),X(1330),Z(859));doorFrameM(X(1330),Z(831),X(1330),Z(845));glassLeaf(X(1330)-.47,Z(831)+.03,.9,.05);
 glassRun(X(1330),Z(1019),X(1330),Z(1033));doorFrameM(X(1330),Z(1005),X(1330),Z(1019));glassLeaf(X(1330)-.47,Z(1005)+.03,.9,.05);
 box(1330,994,1345,1005,0,H,M.wall);box(1330,1033,1345,1045,0,H,M.wall);
-function glassLeaf(cx,cz,sx,sz){      // a black-framed glass door leaf, standing open
-  const g=new THREE.Group();g.position.set(cx,0,cz);const along=sx>sz,L=along?sx:sz;
+function glassLeaf(cx,cz,sx,sz){
+  // A black-framed glass door leaf, standing open.
+  const firstMesh=scene.children.length;
+  const g=new THREE.Group();g.name='open-glass-leaf';g.position.set(cx,0,cz);const along=sx>sz,L=along?sx:sz;
   const mk=(w,h,d,y,off)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(along?w:d,h,along?d:w),M.black);m.position.set(along?off:0,y,along?0:off);g.add(m)};
   mk(.08,2.1,.05,1.05,-L/2+.04);mk(.08,2.1,.05,1.05,L/2-.04);mk(L,.1,.05,2.05,0);mk(L,.2,.05,.1,0);
-  const pane=new THREE.Mesh(new THREE.PlaneGeometry(L-.1,1.8),M.glass);if(!along)pane.rotation.y=Math.PI/2;pane.position.y=1.05;g.add(pane);scene.add(g)}
+  const pane=new THREE.Mesh(new THREE.PlaneGeometry(L-.1,1.8),M.glass);if(!along)pane.rotation.y=Math.PI/2;pane.position.y=1.05;g.add(pane);scene.add(g);preserveDoorParts(firstMesh,[cx,cz],along?[1,0]:[0,1]);}
 box(1329,831,1331,859,2.3,H,M.wall,{collide:false,cam:false});box(1329,1005,1331,1033,2.3,H,M.wall,{collide:false,cam:false});
 {const oakM=std({color:0xb5783e,roughness:.55}),teal=std({color:0x5d9a96,roughness:.7});box(1322,862,1329.5,883,0,.36,oakM);box(1322,862,1329.5,883,.36,.46,teal,{collide:false})}
 {const b=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.8,22),std({color:0xe8e2cf,roughness:.6}));b.position.set(X(1324),.4,Z(856));scene.add(b);camBlockers.push(b);addCollider(X(1324)-.26,Z(856)-.26,X(1324)+.26,Z(856)+.26)}
@@ -450,15 +476,15 @@ function hangSignZ(mx,my,dir,left,mid,right,wm){
 // west wall beyond the lounge: PhD offices door 5.334 near the end
 faceOf('w',PHD_LOUNGE.end,SOUTH_LANDING.south,SOUTH_LANDING.office,0,(x,u)=>{
   const door=SOUTH_LANDING.suiteDoor;
-  oak(x,u(door-DW/2),DW*K);nameplate(x,u(door+DW/2)+8,105,40,66,'5.334');
-  x.fillStyle='#e7dcb4';x.fillRect(u(door+DW/2)+70,170,18,26);
+  oak(x,doorLeft(u,door),DW*K);nameplate(x,doorRight(u,door)+8,105,40,66,'5.334');
+  x.fillStyle='#e7dcb4';x.fillRect(doorRight(u,door)+70,170,18,26);
 });
 // east wall: 5.304's west wall with its double door; red fire alarm near the end
-faceOf('e',1045,SOUTH_LANDING.north,SOUTH_LANDING.turn,0,(x,u)=>{const w=1.8/S,l=u(1148+w/2);
+faceOf('e',1045,SOUTH_LANDING.north,SOUTH_LANDING.turn,0,(x,u)=>{const w=1.8/S/paintScale,l=doorLeft(u,1148,1.8);
   x.fillStyle='#2a2018';x.fillRect(l-8,72,w*K+16,222);x.fillStyle='#c79a62';x.fillRect(l,80,w*K/2-2,210);x.fillRect(l+w*K/2+2,80,w*K/2-2,210);
   x.fillStyle='#b8a074';x.beginPath();x.arc(l+w*K/2-10,180,5,0,7);x.arc(l+w*K/2+10,180,5,0,7);x.fill();nameplate(x,l-64,110,48,34,'5.304')});
 // A single finish spans the stair doors and the back of the vinyl passage.
-faceOf('n',SOUTH_LANDING.glass,SOUTH_LANDING.office,SOUTH_LANDING.south,0,(x,u)=>{const w=1.8/S*K,l=u(SOUTH_LANDING.stairDoor+.9/S);
+faceOf('n',SOUTH_LANDING.glass,SOUTH_LANDING.office,SOUTH_LANDING.south,0,(x,u)=>{const w=1.8/S*K/paintScale,l=doorLeft(u,SOUTH_LANDING.stairDoor,1.8);
   x.fillStyle='#2a2018';x.fillRect(l-8,60,w+16,232);x.fillStyle='#c79a62';x.fillRect(l,68,w/2-2,222);x.fillRect(l+w/2+2,68,w/2-2,222);
   x.fillStyle='#2a2a2a';x.fillRect(l+w/2-60,110,34,34);x.fillRect(l+w/2+26,110,34,34);x.fillStyle='#bfd3de';x.fillRect(l+w/2-56,114,26,26);x.fillRect(l+w/2+30,114,26,26);
   x.fillStyle='#4a4a4a';x.fillRect(l+10,175,w/2-22,8);x.fillRect(l+w/2+12,175,w/2-22,8);
@@ -489,9 +515,9 @@ hangSignZ(SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-24,'n',{arrow:'',lines:['M
  const t=tex(c,true),w=(threshold-glass)*S,d2=(south-north)*S;t.repeat.set(w/.3,d2/.3);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d2),std({map:t,roughness:.3}));m.rotation.x=-Math.PI/2;m.position.set((X(threshold)+X(glass))/2,.006,(Z(north)+Z(south))/2);scene.add(m);
  box(threshold-.75,north,threshold+.75,south,0,.014,M.black,{collide:false,cam:false})}
-faceOf('s',SOUTH_LANDING.glass,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,(x,u)=>{oak(x,u(1030-DW/2),DW*K);nameplate(x,u(1030+DW/2)+8,105,48,34,'5.304');
-  x.fillStyle='#262626';x.fillRect(u(1030+DW/2)+8,152,22,32);x.fillStyle='#33d06b';x.fillRect(u(1030+DW/2)+15,158,7,5);
-  x.fillStyle='#f4f4f0';x.fillRect(u(1030+DW/2)+8,62,60,38);x.fillStyle='#223';x.font='600 7px sans-serif';x.fillText('This facility is',u(1030+DW/2)+11,72);x.fillText('exclusively reserved for',u(1030+DW/2)+11,81);x.fillText('McCombs students',u(1030+DW/2)+11,90)});
+faceOf('s',SOUTH_LANDING.glass,SOUTH_LANDING.turn,SOUTH_LANDING.north,0,(x,u)=>{oak(x,doorLeft(u,1030),DW*K);nameplate(x,doorRight(u,1030)+8,105,48,34,'5.304');
+  x.fillStyle='#262626';x.fillRect(doorRight(u,1030)+8,152,22,32);x.fillStyle='#33d06b';x.fillRect(u(1030+DW/2)+15,158,7,5);
+  x.fillStyle='#f4f4f0';x.fillRect(doorRight(u,1030)+8,62,60,38);x.fillStyle='#223';x.font='600 7px sans-serif';x.fillText('This facility is',u(1030+DW/2)+11,72);x.fillText('exclusively reserved for',u(1030+DW/2)+11,81);x.fillText('McCombs students',u(1030+DW/2)+11,90)});
 // Existing glass-door location now joins the south gallery.
 // Replaced by native-size wayfinding below.
 // bins and benches near the west end
@@ -501,19 +527,20 @@ for(const [mx,col] of [[1015,0x9aa2a8],[1024,0x1f4aa0]]){const b=new THREE.Mesh(
 // ---------- west wall of the seating strip: alcove doors, the narrow hallway north, the lobby ----------
 function carpetRect(x1,y1,x2,y2,tint){const t=carpetTex.clone();t.needsUpdate=true;t.repeat.set((x2-x1)*S/1.5,(y2-y1)*S/1.5);
   const m=new THREE.Mesh(new THREE.PlaneGeometry((x2-x1)*S,(y2-y1)*S),std({map:t,roughness:1,color:tint||0xffffff}));m.rotation.x=-Math.PI/2;m.position.set((X(x1)+X(x2))/2,.005,(Z(y1)+Z(y2))/2);scene.add(m);return m}
-carpetRect(1112,566,1127,596);                       // the small alcove (about 1 m deep, 2.1 m wide)
+carpetRect(1100,566,1127,596);                       // allow full-width doors on both returns after campus alignment
 carpetRect(C142.west,C142.partition,C142.east,C142.front);                        // 5.142, the lobby behind the glass
 carpetRect(C142.west,520,C142.roomEast,648);                        // 5.142A, the classroom behind it
 const LONGHORN='#d9772a';
 function doorWithPlate(x,u,cm,rev,label,sub,window_){      // paints a wood door centered at plan coordinate cm; rev = canvas axis is reversed ('n'/'e' faces)
-  const l=rev?u(cm+DW/2):u(cm-DW/2);oak(x,l,DW*K);
-  if(window_){x.fillStyle='#3a2a1a';x.fillRect(l+10,96,DW*K*.45,70);x.fillStyle=LONGHORN;x.fillRect(l+14,100,DW*K*.45-8,62);x.fillStyle='#fff';x.beginPath();x.arc(l+14+DW*K*.2,126,9,0,7);x.fill();x.fillRect(l+16,124,DW*K*.36,4)}
-  const px=rev?l-62:l+DW*K+10;x.fillStyle='#262626';x.fillRect(px,110,50,64);x.fillStyle='#e8e6df';x.font=`600 12px ${SIGNF}`;x.fillText(sub||'Office',px+4,126);x.font=`700 14px ${SIGNF}`;x.fillText(label,px+4,164)}
+  const l=doorLeft(u,cm);oak(x,l,DW*K);
+  const leafPixels=DW*K/paintScale;
+  if(window_){x.fillStyle='#3a2a1a';x.fillRect(l+10,96,leafPixels*.45,70);x.fillStyle=LONGHORN;x.fillRect(l+14,100,leafPixels*.45-8,62);x.fillStyle='#fff';x.beginPath();x.arc(l+14+leafPixels*.2,126,9,0,7);x.fill();x.fillRect(l+16,124,leafPixels*.36,4)}
+  const px=rev?l-62:l+leafPixels+10;x.fillStyle='#262626';x.fillRect(px,110,50,64);x.fillStyle='#e8e6df';x.font=`600 12px ${SIGNF}`;x.fillText(sub||'Office',px+4,126);x.font=`700 14px ${SIGNF}`;x.fillText(label,px+4,164)}
 // alcove back wall: 5.134 (Electrical)
-faceOf('e',566,596,1112,0,(x,u)=>doorWithPlate(x,u,581,true,'5.134','Electrical',false));
+faceOf('e',566,596,1100,0,(x,u)=>doorWithPlate(x,u,581,true,'5.134','Electrical',false));
 // alcove south wall: 5.133 (Office), north wall: 5.135 (Office)
-faceOf('n',1112,1127,596,0,(x,u)=>doorWithPlate(x,u,1119.5,true,'5.133','Office',true));
-faceOf('s',1112,1127,566,0,(x,u)=>doorWithPlate(x,u,1119.5,false,'5.135','Office',false));
+faceOf('n',1100,1127,596,0,(x,u)=>doorWithPlate(x,u,1113.5,true,'5.133','Office',true));
+faceOf('s',1100,1127,566,0,(x,u)=>doorWithPlate(x,u,1113.5,false,'5.135','Office',false));
 faceOf('e',596,654,1127,0,()=>{});
 // The 5.136 door faces the narrow carpeted hall.
 faceOf('e',CLASSROOM_BEND.office136Start,566,1127,0,(x,u)=>doorWithPlate(x,u,410,true,'5.136','Office',true));
@@ -527,10 +554,11 @@ function glassRun(ax,az,bx,bz){      // a glass wall run in meters: glass, black
   const n=Math.max(1,Math.round(len/1.5));for(let i=0;i<=n;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.07,2.3,.07),M.black);p.position.set(-len/2+i*len/n,1.15,0);g.add(p)}
   scene.add(g);addCollider(Math.min(ax,bx)-.07,Math.min(az,bz)-.07,Math.max(ax,bx)+.07,Math.max(az,bz)+.07)}
 function doorFrameM(ax,az,bx,bz){
+  const firstMesh=scene.children.length;
   const len=Math.hypot(bx-ax,bz-az),ang=Math.atan2(bz-az,bx-ax),g=new THREE.Group();g.position.set((ax+bx)/2,0,(az+bz)/2);g.rotation.y=-ang;
   for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.08,2.3,.1),M.black);p.position.set(s*len/2,1.15,0);g.add(p)}
-  const h=new THREE.Mesh(new THREE.BoxGeometry(len,.09,.1),M.black);h.position.y=2.3;g.add(h);scene.add(g)}
-function doorLeaf(cx,cz,sx,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,2.1,sz),mat);m.position.set(cx,1.05,cz);scene.add(m);return m}
+  const h=new THREE.Mesh(new THREE.BoxGeometry(len,.09,.1),M.black);h.position.y=2.3;g.add(h);scene.add(g);preserveDoorParts(firstMesh,[(ax+bx)/2,(az+bz)/2],[(bx-ax)/len,(bz-az)/len]);}
+function doorLeaf(cx,cz,sx,sz,mat){const firstMesh=scene.children.length;const m=new THREE.Mesh(new THREE.BoxGeometry(sx,2.1,sz),mat);m.position.set(cx,1.05,cz);scene.add(m);preserveDoorParts(firstMesh,[cx,cz],sx>sz?[1,0]:[0,1]);return m}
 const orangeDoorM=std({color:0xe9921c,roughness:.5});
 // Front glass and the single wood door into 5.142.
 {
@@ -551,7 +579,7 @@ box(1126,654,1128,700,2.3,H,M.wall,{collide:false,cam:false});
  for(let m=C142.west;m<=C142.east;m+=24){x.beginPath();x.moveTo(u(m),0);x.lineTo(u(m),290);x.stroke()}
  for(const yy of [58,116,174,232]){x.beginPath();x.moveTo(0,yy);x.lineTo(c.width,yy);x.stroke()}
  x.fillStyle='#16130f';x.fillRect(0,276,c.width,14);
- x.fillStyle='#262626';x.fillRect(u(1003),110,46,60);x.fillStyle='#e8e6df';x.font=`600 11px ${SIGNF}`;x.fillText('Classroom',u(1003)+4,126);x.fillText('5.142B',u(1003)+4,142);
+ x.fillStyle='#262626';x.fillRect(u(1000),110,46,60);x.fillStyle='#e8e6df';x.font=`600 11px ${SIGNF}`;x.fillText('Classroom',u(1000)+4,126);x.fillText('5.142B',u(1000)+4,142);
  x.fillStyle='#c9ccce';x.beginPath();x.arc(u(1012),214,10,0,7);x.fill();x.fillStyle='#2a5a9a';x.fillRect(u(1012)-4,209,8,10);                                           // accessibility button
  x.clearRect(gx0,75,gx1-gx0,215);
  decal((C142.west+C142.east)/2,C142.partition,'s',d.w,H,H/2,new THREE.MeshStandardMaterial({map:tex(c),roughness:.7,transparent:true}),.012)}
@@ -816,6 +844,10 @@ function applyHallwayScale(){
  }
  for(const o of lights){const p=o.getWorldPosition(new THREE.Vector3());p.z=hallwayWorldZ(p.z);o.position.copy(o.parent.worldToLocal(p));}
  for(const c of colliders){c.minZ=hallwayWorldZ(c.minZ);c.maxZ=hallwayWorldZ(c.maxZ);}
+ for(const assembly of doorAssemblies){
+  assembly.unscaledCenter=assembly.center.slice();
+  assembly.center=[assembly.center[0],hallwayWorldZ(assembly.center[1])];
+ }
  // Subsequent player spawns, navigation goals and waypoints use the same map.
  Z=measuredZ;
 }
@@ -840,7 +872,7 @@ for(let i=0;i<350;i++){
 }
 const westOak=std({map:tex(westWoodCanvas),roughness:.63});
 function westPart(name,z,y,w,h,depth,material,x=westFaceX+.022){
- const o=new THREE.Mesh(new THREE.BoxGeometry(depth,h,w),material);o.position.set(x,y,z);o.name=name;scene.add(o);return o;
+ const o=new THREE.Mesh(new THREE.BoxGeometry(depth,h,w),material);o.position.set(x,y,z);o.name=name;o.userData.westFrontage=true;scene.add(o);return o;
 }
 // The existing solid wall provides the collision boundary. The new surfaces
 // are shallow details on its corridor face, matching the closed doors in photos.
@@ -878,7 +910,7 @@ for(let i=0;i<ROOMS.length;i++){
  px.fillStyle='#dbd8c9';px.fillRect(4,205,104,69);px.fillStyle='#eee9d8';px.font='500 25px Rubik,sans-serif';
  px.textAlign='center';px.fillText(lab,56,183);
  const plaque=new THREE.Mesh(new THREE.PlaneGeometry(.13,.325),std({map:tex(pc),roughness:.72}));
- plaque.name='west-plaque-'+lab;plaque.rotation.y=Math.PI/2;plaque.position.set(westFaceX+.052,1.37,plaqueZ);scene.add(plaque);
+ plaque.name='west-plaque-'+lab;plaque.userData.westFrontage=true;plaque.rotation.y=Math.PI/2;plaque.position.set(westFaceX+.052,1.37,plaqueZ);scene.add(plaque);
 }
 {
  const d=westBaseDepth,h=westBaseHeight;
@@ -985,6 +1017,7 @@ function upholsteryMesh(w,h,d,r,mat){
  wingBox('phd-glass-header',front-.68,start,front+.77,end,2.66,H,westCream,false);
 
  // The room stays closed behind the original black-framed glass.
+ const doorMeshStart=scene.children.length;
  const leafWidth=(doorEnd-doorStart)*S-.07,leafZ=Z(door);
  for(const side of [-1,1]){
   part('door-stile',fx,1.074,leafZ+side*(leafWidth/2-.031),.060,2.148,.062,black);
@@ -1000,6 +1033,7 @@ function upholsteryMesh(w,h,d,r,mat){
  boxPart('door-transom-rail',front,2.206,door,.105,.062,(doorEnd-doorStart)*S,black);
  plane('door-transom-glass',front,2.414,door,(doorEnd-doorStart)*S-.077,.354,-Math.PI/2,glass);
  boxPart('door-threshold',front,.018,door,.116,.016,(doorEnd-doorStart)*S,aluminum);
+ preserveDoorParts(doorMeshStart,[fx,leafZ],[0,1]);
  boxPart('card-reader',front-.9,1.09,doorStart-.73,.046,.111,.059,black);
  boxPart('reader-light',front-1.27,1.128,doorStart-.73,.007,.014,.038,new THREE.MeshBasicMaterial({color:0xd82934}));
  textPanel('glass-lettering',front-.21,1.95,1067.5,2.13,.333,-Math.PI/2,
@@ -1200,6 +1234,7 @@ addCollider(X(546),Z(1045),X(893),Z(1428));
 // The continuous base floor supplies the same terrazzo and UVs throughout the corridor.
 // Oak doors use the same real-sized geometry as the corrected GSB door row.
 function wingDoor(mx,my,label,dir='s',opts={}){
+ const firstMesh=scene.children.length;
  const x=X(mx),z=Z(my),sg=dir==='s'?1:-1,w=opts.double?1.80:.93,h=2.12,face=z+sg*.05;
  wingPart(label+'-head',x,2.16,face,w+.10,.055,.065,westTrim);
  for(const side of [-1,1])wingPart(label+'-jamb',x+side*(w/2+.025),1.08,face,.05,2.16,.065,westTrim);
@@ -1221,6 +1256,7 @@ function wingDoor(mx,my,label,dir='s',opts={}){
   }
  }
  if(opts.plaque!==false)wingPlaque(label+'-plaque',mx+sg*(w/2+.24)/S,my,dir,opts.lines||[label],.16,.40);
+ preserveDoorParts(firstMesh,[x,z],[1,0]);
 }
 wingDoor(332,994,'5.3S8','s',{double:true,lines:['Stair','5.3S8']});
 wingDoor(475,994,'5.320','s',{lines:['Electrical','5.320']});
@@ -1228,12 +1264,14 @@ wingDoor(540,994,'5.318','s',{pull:true,lines:['MEN','5.318']});
 wingDoor(640,994,'5.314','s',{pull:true,lines:['WOMEN','5.314']});
 // Long classroom corridor: closed classroom frontages, without invented interiors.
 function spineDoor(my,label,east){
+ const firstMesh=scene.children.length;
  const x=X(east?354:310),z=Z(my),sg=east?-1:1;
  wingPart(label+'-side-leaf',x+sg*.035,1.06,z,.045,2.12,.93,westOak).userData.roomLabel=label;
  for(const k of [-1,1])wingPart(label+'-side-jamb',x+sg*.06,1.08,z+k*.49,.065,2.16,.05,westTrim);
  wingPart(label+'-side-head',x+sg*.06,2.16,z,.065,.055,1.03,westTrim);
  wingPart(label+'-side-lever',x+sg*.09,.95,z-.25,.05,.028,.16,westHardware);
  wingPlaque(label+'-side-plaque',east?354:310,my+10,east?'w':'e',[label]);
+ preserveDoorParts(firstMesh,[x,z],[0,1]);
 }
 // These three classroom entrances are built last, clear of glazing.
 // Locker I stands against the solid west end of the shared atrium window wall.
@@ -1279,6 +1317,7 @@ function frostedLabRun(name,left,right){
  labMullion(name,midpoint,.19);
 }
 function slidingLabDoor(label,planX,left,right,slideSide){
+ const firstMesh=scene.children.length;
  const center=X(planX);
  const halfWidth=.56,leafZ=labZ-.115,leafTop=2.34;
  frostedLabRun(label+'-frontage',left,center-halfWidth);
@@ -1304,6 +1343,9 @@ function slidingLabDoor(label,planX,left,right,slideSide){
   mount.rotation.x=Math.PI/2;
  }
  wingPlaque(label+'-number',planX-slideSide*.77/S,1045,'n',[label],.18,.34);
+ preserveDoorParts(firstMesh,[center,leafZ],[1,0]);
+ doorAssemblies.at(-1).bounds=[left-center,right-center];
+ doorAssemblies.at(-1).halfWidth=halfWidth;
 }
 slidingLabDoor('5.327',405,labLeft,labJoint,1);
 slidingLabDoor('5.326',495,labJoint,labRight,-1);
@@ -1704,9 +1746,13 @@ wingBox('photo-red-soffit-dark',310,1045,354,1090,2.46,2.50,westTrim,false);
  for(const [name,a,b] of [['column',hallNorth,openingNorth],['return',openingSouth,hallSouth]]){
   wingBox('5322-entry-'+name+'-base',front,a,back,b,0,baseHeight,westTrim,false);
  }
- const depth=Z(openingSouth)-Z(openingNorth),cx=X(310),cz=(Z(openingNorth)+Z(openingSouth))/2;
- for(const step of [-1,1])glassLeaf(cx,cz+step*depth/4,.054,depth/2-.018);
- addCollider(cx-.054,Z(openingNorth),cx+.054,Z(openingSouth));
+ const depth=Z(openingSouth)-Z(openingNorth),cx=X(310);
+ // Park both glazed leaves inside the lounge, clear of the central passage.
+ const leafWidth=depth/2-.018;
+ for(const edge of [Z(openingNorth)+.027,Z(openingSouth)-.027]){
+  glassLeaf(cx-leafWidth/2,edge,leafWidth,.054);
+  addCollider(cx-leafWidth,edge-.035,cx,edge+.035);
+ }
  wingBox('5322-portal-head',309.35,openingNorth,310.65,openingSouth,2.11,H,westTrim,false);
  wingBox('5322-threshold',309.05,openingNorth,310.95,openingSouth,.013,.026,labMetal,false);
  wingBox('5322-threshold-seam',309.56,openingNorth,309.69,openingSouth,.026,.028,westTrim,false);
@@ -1971,12 +2017,14 @@ for(const sg of [-1,1]){
  const zz=Z(1453)+sg*1.35;
  wingPlane('south-fixed-glass-pane',X(1000),1.40,zz,.70,2.72,Math.PI/2,glass);
  wingPart('south-glass-door-post',X(1000),1.40,Z(1453)+sg*1.72,.06,2.80,.055,westTrim);
+ const leafStart=scene.children.length;
  const leaf=new THREE.Group();leaf.name='south-open-glass-door';leaf.position.set(X(1000),0,Z(1453)+sg*1.0);leaf.rotation.y=sg*.98;scene.add(leaf);
  const part=(g,m,xx,yy,zz)=>{const o=new THREE.Mesh(g,m);o.position.set(xx,yy,zz);leaf.add(o);};
  part(new THREE.BoxGeometry(.025,2.65,.92),glass,0,1.36,-sg*.46);
  for(const yy of [.04,2.70])part(new THREE.BoxGeometry(.05,.04,.94),westTrim,0,yy,-sg*.46);
  part(new THREE.BoxGeometry(.045,.06,.58),westTrim,.045,1,-sg*.46);
  part(new THREE.BoxGeometry(.07,.23,.04),westHardware,.065,1.05,-sg*.77);
+ preserveDoorParts(leafStart,[X(1000),Z(1453)+sg*1.0],[Math.sin(sg*.98),Math.cos(sg*.98)]);
  // Conservative bounds around the open leaves keep the central aisle clear.
  addCollider(X(1000)-.10,Z(1453)+sg*1.0-.12,X(1000)+.83,Z(1453)+sg*1.0+.12);
 }
@@ -2085,6 +2133,7 @@ const film=std({color:0xdbebeb,roughness:.60,transparent:true,opacity:.64,side:T
 const header=std({color:0xebe6d8,roughness:.84}),recessFloor=std({color:0x8c9092,roughness:.98});
 const roomTop=std({map:westOak.map,color:0xd2bf9f,roughness:.74});
 function glassBay({wall,y,label}){
+ const firstMesh=scene.children.length;
  const sg=wall===310?1:-1,r=sg*Math.PI/2;
  const wx=X(wall),xx=wx+sg*.035,zz=Z(y);
  const span=2*CLASSROOM_BAY_HALF*S,door=.96,side=(span-door)/2;
@@ -2113,6 +2162,7 @@ function glassBay({wall,y,label}){
  for(const cy of [.79,1.33])wingPart(label+'-entrance-pull-mount',xx+sg*.055,cy,zz-.323,.087,.023,.023,metal);
  for(const cy of [.29,1.81])wingPart(label+'-entrance-hinge',xx+sg*.033,cy,zz+.42,.032,.09,.024,metal);
  addCollider(wx-.058,Z(y-CLASSROOM_BAY_HALF),wx+.058,Z(y+CLASSROOM_BAY_HALF));
+ preserveDoorParts(firstMesh,[xx,zz],[0,1]);
  const lines=label==='Testing Center'?['Testing','Center']:['Classroom',label];
  wingPlaque(label+'-entrance-plaque',wall,y-CLASSROOM_BAY_HALF-2,sg===1?'e':'w',lines,.21,.43);
  if(label!=='5.322'){
@@ -2182,6 +2232,7 @@ for(const [ox,oy,color] of [[0,0,'#53565a'],[256,0,'#585c60'],[0,256,'#55595d'],
  ck.restore();
 }
 const ct=tex(cc,true);ct.repeat.set(11,7);const floor=panel('carpet',X(1435),.012,(lo+hi)/2,14.7,hi-lo,0,std({map:ct,roughness:1}));floor.rotation.x=-Math.PI/2;
+const peggyFrontStart=scene.children.length;
 const baseTop=.09,headBottom=2.24,postWidth=.055;
 const northJamb=z-doorW/2,southJamb=z+doorW/2;
 for(const [a,b] of [[lo,northJamb],[southJamb,hi]]){
@@ -2206,16 +2257,27 @@ for(const [a,b] of [[lo,northJamb],[southJamb,hi]]){
 part('front-head',x,2.29,(lo+hi)/2,.10,.10,hi-lo,black);
 part('carpet-threshold',x,.015,z,.13,.018,doorW-postWidth,seatBlack);
 wingBox('peggy-front-header',1329.5,686,1330.5,814,2.34,H,cream,false);
+const peggyLeaves=[];
+// Both oak-framed leaves stand open into the lounge, beside the clear doorway.
 for(const side of [-1,1]){
- const mid=z+side*doorW/4,w=doorW/2-.018;
- for(const edge of [-1,1])part('door-stile',x,1.078,mid+edge*(w/2-.045),.061,2.128,.090,oak);
- for(const [y,h] of [[.168,.306],[2.063,.148]])part('door-rail',x,y,mid,.061,h,w,oak);
- panel('door-glass',x,1.162,mid,w-.172,1.68,-Math.PI/2,glass);
- part('door-kickplate',x-.038,.149,mid,.016,.24,w-.06,black);
- const pullZ=mid-side*(w/2-.13);
- for(const depth of [-.076,.076])part('door-pull',x+depth,1.03,pullZ,.035,.31,.035,black);
+ const firstMesh=scene.children.length;
+ const w=doorW/2-.018,cx=x+w/2+.025,hinge=z+side*doorW/2;
+ for(const edge of [-1,1])part('open-door-stile',cx+edge*(w/2-.045),1.078,hinge,.090,2.128,.061,oak);
+ for(const [y,h] of [[.168,.306],[2.063,.148]])part('open-door-rail',cx,y,hinge,w,h,.061,oak);
+ panel('open-door-glass',cx,1.162,hinge,w-.172,1.68,0,glass);
+ part('open-door-kickplate',cx,.149,hinge-side*.038,w-.06,.24,.016,black);
+ for(const depth of [-.076,.076])part('open-door-pull',cx+w/2-.13,1.03,hinge+depth,.035,.31,.035,black);
+ peggyLeaves.push({firstMesh,lastMesh:scene.children.length,center:[cx,hinge+PEGGY_SHIFT]});
+ addCollider(x+.025,hinge-.04,x+w+.025,hinge+.04);
 }
-addCollider(x-.052,z-doorW/2,x+.052,z+doorW/2);
+preserveDoorParts(peggyFrontStart,[x,z+PEGGY_SHIFT],[0,1]);
+doorAssemblies.at(-1).bounds=[lo-z,hi-z];
+doorAssemblies.at(-1).halfWidth=doorW/2+.06;
+// Preserve the open leaves along their new horizontal direction as well as
+// keeping the surrounding entrance and sidelights at their corrected widths.
+for(const {firstMesh,lastMesh,center} of peggyLeaves){
+ preserveDoorParts(firstMesh,center,[1,0],lastMesh);
+}
 lettering('wall-title',x-.045,2.58,z,3.65,.43,-Math.PI/2,['PEGGY DRAKE HOLLAND','STUDENT LOUNGE'],'Georgia');
 wingPlaque('peggy-5130-plaque',1329,planY(z+1.14),'w',['Student','Lounge','5.130'],.21,.43);
 nativeSign('lounge-hanging',1307,785,'s',[['','PEGGY DRAKE HOLLAND','STUDENT LOUNGE']],1.9,.44);
@@ -2459,6 +2521,7 @@ const doorFace=serviceFace(serviceCorner[1],serviceCorner[2]);
 const angledFace=serviceFace(serviceCorner[2],serviceCorner[3]);
 const storageDoor=angledFace.length*.79;
 function serviceDoor(face,label,at,width,leaves,finish){
+ const firstMesh=scene.children.length;
  const high=2.15,leafW=width/leaves;
  for(const edge of [at-width/2,at+width/2])face.box(label+'-jamb',edge,high/2,.074,.035,high,.107,black);
  face.box(label+'-head',at,high+.012,.074,width+.035,.029,.107,black);
@@ -2471,12 +2534,16 @@ function serviceDoor(face,label,at,width,leaves,finish){
   const hinge=center+(i===0?-.46:.46)*leafW;
   for(const y of [.24,1.05,1.93])face.box(label+'-hinge',hinge,y,.069,.029,.10,.025,black);
  }
+ const a=face.position(at),b=face.position(at+1);
+ preserveDoorParts(firstMesh,a,[b[0]-a[0],b[1]-a[1]]);
 }
 // Mount the Level 4 assembly against the existing service block.
 const restroomBay=restroomDesign.cladRestroomBay(doorFace.length,H,'5.118','5.120');
 const [restroomX,restroomZ]=doorFace.position(doorFace.length/2,.205);
 restroomBay.position.set(restroomX,0,restroomZ);
-restroomBay.rotation.y=Math.PI/2;scene.add(restroomBay);
+restroomBay.rotation.y=Math.PI/2;
+const restroomMeshStart=scene.children.length;scene.add(restroomBay);
+preserveDoorParts(restroomMeshStart,[restroomX,restroomZ],[0,1]);
 const marker=restroomBay.getObjectByName('Women’s accessible restroom projecting sign').clone(true);
 const [markerX,markerZ]=landingFace.position(landingFace.length-.21,.018);
 marker.position.set(markerX,2.55,markerZ);marker.rotation.y=Math.PI;scene.add(marker);
@@ -2702,6 +2769,7 @@ let paintFinanceDirectory;
  const closedPane=new THREE.MeshBasicMaterial({color:0xb8bab0});
  const kick=std({color:0x342b22,roughness:.64,metalness:.16});
  function oakLeaf(name,x,z,angle,width,liteWidth,backed=false,bottom=.84,oak=westOak){
+  const firstMesh=scene.children.length;
   const group=new THREE.Group();group.name='finance-'+name;group.position.set(x,0,z);group.rotation.y=angle;
   scene.add(group);
   function piece(mat,cx,y,cz,w,h,d){
@@ -2722,27 +2790,34 @@ let paintFinanceDirectory;
    piece(westHardware,width-.064,1.01,side*.034,.05,.14,.019);
    piece(westHardware,width-.115,1,side*.052,.134,.025,.043);
   }
+  preserveDoorParts(firstMesh,[x+Math.cos(angle)*width/2,z-Math.sin(angle)*width/2],[Math.cos(angle),-Math.sin(angle)]);
   return group;
  }
 
  function closedLeaves(name,left,right,z,count){
+  const firstMesh=scene.children.length;
   const span=right-left,width=span/count;
   for(let i=0;i<count;i++)oakLeaf(name,left+i*width+.008,z,0,width-.016,.24);
   addCollider(left,z-.05,right,z+.05);
+  preserveDoorParts(firstMesh,[(left+right)/2,z],[1,0]);
  }
  closedLeaves('5142-front-door',X(C142.door-C142.jamb),X(C142.door+C142.jamb),Z(front),1);
+ const innerDoorStart=scene.children.length;
  wingPart('5142a-frame-head',X((classWest+innerRight)/2),2.145,Z(partition),insideWidth*S,.065,.11,westTrim);
  for(const mx of [classWest,innerRight])wingPart('5142a-frame-jamb',X(mx),1.07,Z(partition),.071,2.14,.11,westTrim);
  closedLeaves('5142a-leaf',X(classWest)+.03,X(innerRight)-.03,Z(partition),2);
+ preserveDoorParts(innerDoorStart,[X((classWest+innerRight)/2),Z(partition)],[1,0]);
  wingBox('5142-low-cabinet',classWest,672,classWest+7.8,691,0,.65,westTrim);
  wingPart('5142-side-wall-screen',X(classWest)+.048,1.56,Z(681),.086,.57,1.02,westTrim);
  wingPart('5142-side-wall-screen-face',X(classWest)+.094,1.56,Z(681),.007,.50,.95,std({color:0x344149,roughness:.37}));
 
  function sideDoor(name,mx,my,dir){
+  const firstMesh=scene.children.length;
   const d=DIR[dir],normal=d.n[0],x=X(mx)+normal*.042,z=Z(my),w=.91;
   wingPart(name+'-head',x,2.15,z,.085,.065,w+.12,westTrim);
   for(const offset of [-w/2,w/2])wingPart(name+'-jamb',x,1.075,z+offset,.085,2.15,.058,westTrim);
   oakLeaf(name+'-door',x+normal*.012,z+normal*(w/2-.027),d.r,w-.054,.20,true);
+  preserveDoorParts(firstMesh,[x,z],[0,1]);
  }
  for(const [tag,my] of [['5.148',665],['5.146',595],['5.144',526]]){
   sideDoor(tag,east,my,'w');
@@ -2999,6 +3074,7 @@ let paintFinanceDirectory;
  wingBox('finance-west-carpet-threshold',threshold-.65,upper,threshold+.65,lower,0,.016,frontTrim,false);
  wingBox('finance-branch-threshold',branchLeft,upper-.5,branchRight,upper+.5,0,.016,frontTrim,false);
  for(const door of OFFICE_176_DOORS){
+  const firstMesh=scene.children.length;
   const tag='5.176'+door.room, name=tag+(door.secondary?'-east':'')+'-door';
   const [nx,nz]=OFFICE_176_NORMAL[door.face];
   const group=new THREE.Group();group.name='finance-'+name;
@@ -3029,9 +3105,11 @@ let paintFinanceDirectory;
   // Some paired doors share a partition jamb. Keep their plates on the leaf when
   // there is too little wall beside the latch, and away from the vision lite.
   plaque.position.set(latch*.117,1.57,.163);group.add(plaque);
+  preserveDoorParts(firstMesh,[X(door.center[0]),Z(door.center[1])],[nz,-nx]);
  }
  wingDoor((returnRecessLeft+returnRecessRight)/2,returnRecessBack,'gray-corridor-door','n',{plaque:false});
 
+ const stairMeshStart=scene.children.length;
  const stairX=244,stairZ=Z(stairsNorth)+.081;
  for(const side of [-1,1]){
   const x=X(stairX)+side*.43;
@@ -3041,6 +3119,7 @@ let paintFinanceDirectory;
  }
  for(const dx of [-.88,0,.88])wingPart('stair-3-jamb',X(stairX)+dx,1.08,stairZ,.05,2.16,.10,frontTrim);
  wingPart('stair-3-head',X(stairX),2.135,stairZ,1.80,.069,.10,frontTrim);
+ preserveDoorParts(stairMeshStart,[X(stairX),stairZ],[1,0]);
  wingPart('stair-3-sign-blade',X(257),2.41,stairZ+.24,.042,.24,.31,frontTrim);
  for(const dir of ['e','w'])graphic('stair-3-floor-sign-'+dir,257,stairsNorth+4.9,dir,.29,.22,2.41,ctx=>{
   ctx.fillStyle='#eae6dc';ctx.fillRect(0,0,1000,600);
@@ -3112,6 +3191,7 @@ let paintFinanceDirectory;
  const dx=X(b[0])-X(a[0]),dz=Z(b[1])-Z(a[1]),length=Math.hypot(dx,dz);
  const angle=-Math.atan2(dz,dx),tx=dx/length,tz=dz/length;
  const at=u=>[a[0]+tx*u/S,a[1]+tz*u/S];
+ const diagonalDoorStart=scene.children.length;
  const frameStart=1.35,frameEnd=2.91,doorWidth=.96;
  hallWall('5170j-angle-west',a,at(frameStart));
  hallWall('5170j-angle-east',at(frameEnd),b);
@@ -3126,6 +3206,8 @@ let paintFinanceDirectory;
  }
  wallSpan('finance-5170j-sidelight',at(sideStart),at(frameEnd),.055,2.10,glass,.019);
  for(const h of [.03,.71,1.43])wallSpan('finance-5170j-sidelight-rail',at(sideStart),at(frameEnd),h,h+.057,frontTrim,.072);
+ const frameCenter=at((frameStart+frameEnd)/2);
+ preserveDoorParts(diagonalDoorStart,[X(frameCenter[0]),Z(frameCenter[1])],[tx,tz]);
  const roomPlaque=graphic('5170j-office-plaque',...at(frameEnd+.35),'s',.17,.32,1.47,ctx=>{
   ctx.fillStyle='#202025';ctx.fillRect(0,0,1000,600);ctx.fillStyle='#e7decb';
   ctx.font='500 178px Arial';ctx.textAlign='center';ctx.fillText('5.170J',500,327,890);
@@ -3240,11 +3322,13 @@ let paintFinanceDirectory;
  hallWall('east-classroom-carpet-return',alcoveP(108,-35),classroom.southHall);
 
  for(const [x,number,hasLite] of [[832,'5.140',true],[854,'5.139',false],[948,'5.138',true],[1042,'5.137',false]]){
+  const firstMesh=scene.children.length;
   wingDoor(x,cross-.6,number,'n');
   if(hasLite){
    wingPart(number+'-lite-frame',X(x)+.22,1.47,Z(cross)-.126,.29,.87,.018,frontTrim);
    wingPart(number+'-lite',X(x)+.22,1.47,Z(cross)-.137,.245,.82,.012,closedPane);
   }
+  preserveDoorParts(firstMesh,[X(x),Z(cross-.6)],[1,0]);
  }
 
  function classroomFace(a,b){
@@ -3274,6 +3358,7 @@ let paintFinanceDirectory;
   }
  }
  function classroomEntrance(face,tag,u,lite,plaqueU){
+  const firstMesh=scene.children.length;
   const depth=.54,half=.70,first=u-half,last=u+half,leafWidth=.97;
   const doorAt=u-leafWidth/2;
   hallWall(tag+'-recess-left',face.at(first),face.at(first,-depth));
@@ -3309,6 +3394,8 @@ let paintFinanceDirectory;
   const [px,pz]=face.at(plaqueU,.079);
   const plaque=wingPlaque(tag+'-room-plate',px,pz,'s',[tag],.155,.28);
   plaque.rotation.y=face.angle;plaque.position.set(X(px),1.41,Z(pz));
+  const center=face.at(u,-depth);
+  preserveDoorParts(firstMesh,[X(center[0]),Z(center[1])],[face.tx,face.tz]);
  }
  const entrance153=classroomFace(capStart,classroom.northTurn);
  const offset153=(classroom.room153[0]-capStart[0])*S/entrance153.tx;
@@ -3354,6 +3441,7 @@ let paintFinanceDirectory;
  wallSpan('classroom-carpet-threshold',seamA,seamB,.002,.014,frontTrim,.027);
 
  function alcoveDoor(number,a,b,offset,{exit=false}={}){
+  const firstMesh=scene.children.length;
   const face=classroomFace(alcoveP(...a),alcoveP(...b));
   const u=offset*S,width=exit?1.35:number==='5.154'?1.25:.92,height=2.12;
   const left=u-width/2-.032,right=u+width/2+.032;
@@ -3368,6 +3456,10 @@ let paintFinanceDirectory;
   faceBox(face,number+'-keyhole',u-.35,.044,1.028,.042,.061,.024,westHardware);
   faceBox(face,number+'-handle',u-.31,.074,.97,.145,.029,.059,westHardware);
 
+  const center=face.at(u);
+  preserveDoorParts(firstMesh,[X(center[0]),Z(center[1])],[face.tx,face.tz]);
+  doorAssemblies.at(-1).bounds=[-u,face.length-u];
+  doorAssemblies.at(-1).halfWidth=width/2+.062;
   if(exit){
    faceBox(face,number+'-exit-housing',u,.115,2.48,.40,.192,.066,frontTrim);
    const signPoint=face.at(u,.153);
@@ -3576,7 +3668,7 @@ const ZONES=[
   [[310,1045,354,1498],'Active Learning Classrooms'],
   [[1330,831,1540,859],'Faculty offices · 5.126 corridor'],
   [[1330,1005,1540,1033],'Faculty offices · 5.124 corridor'],
-  [[1112,566,1127,596],'Alcove · 5.133 · 5.134 · 5.135'],
+  [[1100,566,1127,596],'Alcove · 5.133 · 5.134 · 5.135'],
   [[C142.west,520,C142.roomEast,648],'5.142A · classroom behind 5.142'],
   [[C142.west,C142.partition,C142.east,C142.front],'5.142 · lobby behind the glass front'],
   [[1127,373,1161,454],'Carpeted bend outside 5.154'],
@@ -3629,9 +3721,9 @@ const ROOM_DB={
   'modlabeast':{name:'Mod Lab East sign',full:'Double doors at the stair landing',dest:[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-12],beacon:[SOUTH_LANDING.stairDoor,SOUTH_LANDING.south-7],tag:'MOD E',say:'The double doors are'},
   '5126':{name:'Faculty offices · 5.126',full:'Glass door on the east corridor',dest:[1350,845],beacon:[1345,845],tag:'5.126',say:'The 5.126 glass door is'},
   '5124':{name:'Faculty offices · 5.124',full:'Glass door at the east end of the CBA corridor',dest:[1350,1019],beacon:[1345,1019],tag:'5.124',say:'The 5.124 glass door is'},
-  '5133':{name:'GSB 5.133',full:'Office · door in the small alcove',dest:[1119,589],beacon:[1119,592],tag:'5.133',say:'The 5.133 door is'},
-  '5134':{name:'GSB 5.134',full:'Electrical · door at the back of the alcove',dest:[1120,581],beacon:[1117,581],tag:'5.134',say:'The 5.134 door is'},
-  '5135':{name:'GSB 5.135',full:'Office · door in the small alcove',dest:[1119,573],beacon:[1119,570],tag:'5.135',say:'The 5.135 door is'},
+  '5133':{name:'GSB 5.133',full:'Office · door in the small alcove',dest:[1113.5,589],beacon:[1113.5,592],tag:'5.133',say:'The 5.133 door is'},
+  '5134':{name:'GSB 5.134',full:'Electrical · door at the back of the alcove',dest:[1113.5,581],beacon:[1105,581],tag:'5.134',say:'The 5.134 door is'},
+  '5135':{name:'GSB 5.135',full:'Office · door in the small alcove',dest:[1113.5,573],beacon:[1113.5,570],tag:'5.135',say:'The 5.135 door is'},
   '5136':{name:'GSB 5.136',full:'Office · door on the narrow hallway',dest:[1140,410],beacon:[1136,410],tag:'5.136',say:'The 5.136 door is'},
   'tintersection':{name:'T junction',full:'Corridor goes on, hallway turns north',dest:[1090,1019],beacon:[1090,1015],tag:'T',say:'The T junction is'},
   'cbaeast':{name:'CBA (east connector)',full:'Corridor south to the CBA corridor',dest:[1296,935],beacon:[1296,930],tag:'CBA',say:'The connector to CBA is'},
@@ -3648,7 +3740,7 @@ const ATRIUM_DESTINATIONS={
  'stair5s8':{name:'Stair 5.3S8',full:'Double oak doors with wired-glass windows',dest:[332,1007],beacon:[332,998],tag:'STAIR',say:'The stair doors are'},
  'atrium':{name:'Atrium overlook',full:'Clear atrium windows and window seating',dest:[705,1020],beacon:[705,1040],tag:'ATRIUM',say:'The atrium overlook is'},
  'lockeri':{name:'Locker I',full:'Locker bank beside Projects Labs',dest:[566,1028],beacon:[566,1040],tag:'LOCKER I',say:'Locker I is'},
- '5322':{name:'CBA 5.322 · Study lounge',full:'Glass doors at the west end of the atrium corridor',dest:[322,1019],beacon:[310,1019],tag:'5.322',say:'The study lounge is'},
+ '5322':{name:'CBA 5.322 · Study lounge',full:'Open glass doors at the west end of the atrium corridor',dest:[267,1019],beacon:[310,1019],tag:'5.322',say:'The study lounge is'},
  '5328':{name:'CBA 5.328',full:'Glass door on the west side of the classroom corridor',dest:[332,1270],beacon:[314,1270],tag:'5.328',say:'The 5.328 door is'},
  '5330':{name:'CBA 5.330',full:'Glass door on the east side of the classroom corridor',dest:[332,1320],beacon:[350,1320],tag:'5.330',say:'The 5.330 door is'}
 };
@@ -3666,7 +3758,7 @@ Object.assign(ROOM_DB,{
  ROOM_DB['5338']={name:'Classroom 5.338',full:'Glass door in the yellow bay before the south turn',dest:[332,1408],beacon:[351,1408],tag:'5.338',say:'The classroom door is'};
 ROOM_DB['5322lounge']={...ROOM_DB['5322']};
  ROOM_DB['5322']={name:'CBA 5.322',full:'Glass door on the west side of the classroom corridor',dest:[332,1100],beacon:[312,1100],tag:'5.322',say:'The 5.322 door is'};
- ROOM_DB['5130']={name:'Peggy Drake Holland Student Lounge · 5.130',full:'Entrances from the escalator landing and the 5.158–5.167 office hallway',dest:[1313,PEGGY_FRONT.door],beacon:[1332,PEGGY_FRONT.door],tag:'5.130',say:'The student lounge is'};
+ ROOM_DB['5130']={name:'Peggy Drake Holland Student Lounge · 5.130',full:'Entrances from the escalator landing and the 5.158–5.167 office hallway',dest:[1380,PEGGY_FRONT.door],beacon:[1332,PEGGY_FRONT.door],tag:'5.130',say:'The student lounge is'};
  ROOM_DB['peggy']=ROOM_DB['peggydrakeholland']=ROOM_DB['studentlounge']=ROOM_DB['5130'];
  ROOM_DB['5118']={name:'GSB 5.118 · Women’s Restroom',full:'Accessible white door around the wood corner',dest:[1283,839],beacon:[1265,839],tag:'5.118',say:'The women’s restroom is'};
  ROOM_DB['5120']={name:'GSB 5.120 · Electrical',full:'White double doors beside the women’s restroom',dest:[1283,859],beacon:[1265,859],tag:'5.120',say:'The electrical door is'};
@@ -3769,7 +3861,7 @@ const ENTRANCES=[
   {id:'celev',name:'CBA · elevator recess',pos:[955,1012],look:[955,973]},
   {id:'seat',name:'Seating area · carpet beside 5.142',pos:[1200,640],look:[1252,620]},
   {id:'printer',name:'Print station · beside the 5.142 seating area',pos:[1283,663],look:SEATING_PRINTER.desk},
-  {id:'alc',name:'Seating · facing the 5.133–5.135 alcove',pos:[1170,590],look:[1112,581]},
+  {id:'alc',name:'Seating · facing the 5.133–5.135 alcove',pos:[1170,590],look:[1100,581]},
   {id:'r142',name:'Inside 5.142 · behind the glass',pos:[C142.west+64,680],look:[C142.west+15,652]},
   {id:'r142a',name:'Inside 5.142A · the classroom',pos:[C142.west+15,610],look:[C142.west+15,660]},
   {id:'nh',name:'Narrow hallway · looking north',pos:[1144,500],look:[1144,330]},
@@ -3781,7 +3873,64 @@ const ENTRANCES=[
   {id:'east',name:'East corridor · doors to CBA',pos:[1296,935-14],look:[1296,800]},
 ];
 const point=([x,z])=>[X(x),Z(z)];
-return {scene,H,colliders,segs:[],camBlockers,point,zoneAt,ROOM_DB,NODES,ENTRANCES,
+
+// Keep door leaves at their authored width after the floor is fitted to the
+// shared shafts. Positions still follow the campus plan. Closed door facades
+// sit on solid walls; bounded alcove remaps leave their outer corners in place.
+function alignArchitecture(toWorld){
+ const maps=new WeakMap();
+ for(const assembly of doorAssemblies){
+  const {center,tangent,meshes,bounds,halfWidth,unscaledCenter}=assembly;
+  const length=Math.hypot(...tangent),tx=tangent[0]/length,tz=tangent[1]/length;
+  const target=toWorld(center),next=toWorld([center[0]+tx*.01,center[1]+tz*.01]);
+  const stretch=Math.hypot(next[0]-target[0],next[1]-target[1]);
+  const wx=(next[0]-target[0])/stretch,wz=(next[1]-target[1])/stretch;
+  const map=point=>{
+   const aligned=toWorld(point),native=unscaledCenter??center;
+   const nativeZ=unscaledCenter?RAW_Z(planY(point[1])):point[1];
+   const u=(point[0]-native[0])*tx+(nativeZ-native[1])*tz;
+   const projected=(aligned[0]-target[0])*wx+(aligned[1]-target[1])*wz;
+   let weight=1;
+   if(bounds&&Math.abs(u)>halfWidth){
+    const edge=u<0?-bounds[0]:bounds[1];
+    weight=Math.max(0,(edge-Math.abs(u))/(edge-halfWidth));
+   }
+   const correction=(u-projected)*weight;
+   return [aligned[0]+wx*correction,aligned[1]+wz*correction];
+  };
+  for(const mesh of meshes)maps.set(mesh,map);
+ }
+ // Equal-width west doors need equal widths after both hallway calibration
+ // and campus registration. Compress only the cream panels between jambs.
+ const knots=[[westBegin,toWorld([westFaceX,westBegin])[1]]];
+ for(const [,my] of ROOMS){
+  const z=Z(my),worldZ=toWorld([westFaceX,z])[1],half=WEST_CORRIDOR_STYLE.doorWidth/2+.05;
+  knots.push([z-half,worldZ-half],[z+half,worldZ+half]);
+ }
+ knots.push([westEnd,toWorld([westFaceX,westEnd])[1]]);
+ const westMap=point=>{
+  const mapped=toWorld(point),z=point[1];
+  if(z<knots[0][0]||z>knots.at(-1)[0])return mapped;
+  const i=Math.max(1,knots.findIndex(k=>k[0]>=z)),a=knots[i-1],b=knots[i];
+  mapped[1]=a[1]+(z-a[0])/(b[0]-a[0])*(b[1]-a[1]);return mapped;
+ };
+ scene.traverse(o=>{if(o.userData.westFrontage)maps.set(o,westMap);});
+ // Repaint door faces at 100 pixels per final meter. Other wall details keep
+ // their existing proportions; only leaves compensate for the wall scale.
+ for(const face of paintedFaces){
+  const {dir,a,b,at,c,mesh,draw,firstSeed}=face;
+  const alongX=dir==='s'||dir==='n',start=point(alongX?[a,at]:[at,a]),end=point(alongX?[b,at]:[at,b]);
+  const wa=toWorld(start),wb=toWorld(end),width=Math.hypot(wb[0]-wa[0],wb[1]-wa[1]);
+  c.width=Math.max(2,Math.round(width*100));
+  const reverse=dir==='n'||dir==='e',u=m=>(reverse?b-m:m-a)*K;
+  const savedSeed=seed;seed=firstSeed;paintScale=c.width/((b-a)*K);draw(u,paintScale);paintScale=1;seed=savedSeed;
+  mesh.material.map.needsUpdate=true;
+  mesh.userData.doorTextureMeters=width;
+ }
+ return (object,p)=>(maps.get(object)??toWorld)(p);
+}
+
+return {scene,H,colliders,segs:[],camBlockers,point,zoneAt,ROOM_DB,NODES,ENTRANCES,alignArchitecture,
   atriumWallFinish:westCream,elevatorFace:[point([752,822]),point([875,822])],
   mapPlan:level5Plan(point,{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
     gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Halls,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),

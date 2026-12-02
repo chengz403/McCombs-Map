@@ -126,6 +126,7 @@ function registerLevel(model, level, reference, alignment) {
     return [west+(east-west)*(a-lo)/(hi-lo),depth];
   }
   const plan=p=>toWorld(model.point(p));
+  const alignArchitecture=model.alignArchitecture?.(toWorld)??((object,point)=>toWorld(point));
   const y=elevation(level);
   const lightSpots=[];
   const sourceLights=[];
@@ -145,7 +146,7 @@ function registerLevel(model, level, reference, alignment) {
     inverse.copy(object.matrixWorld).invert();
     for(let i=0;i<pos.count;i++){
       before.fromBufferAttribute(pos,i).applyMatrix4(object.matrixWorld);
-      const [wx,wz]=toWorld([before.x,before.z]);
+      const [wx,wz]=alignArchitecture(object,[before.x,before.z]);
       after.set(wx,before.y,wz).applyMatrix4(inverse);
       pos.setXYZ(i,after.x,after.y,after.z);
     }
