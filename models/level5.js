@@ -1,5 +1,5 @@
 // Level 5 architecture and room directory. The campus runtime owns input and rendering.
-async function buildLevel5(ANISO) {
+async function buildLevel5(ANISO,restroomDesign) {
 const scene=new THREE.Group();
 const S=0.07, H=2.9, K=S*100;                // meters per plan pixel (0.055 and 0.045 were both too small; calibrated from the elevator/stair plan crop); K = canvas px per plan px
 const X=m=>(m-1000)*S; let Z=m=>(m-800)*S;
@@ -242,7 +242,9 @@ box(SOUTH_LANDING.glass,SOUTH_LANDING.south,SOUTH_LANDING.office,1540,0,H,M.wall
 box(PHD_LOUNGE.front,PHD_LOUNGE.end,PHD_LOUNGE.back,1540,0,H,M.wall);
 box(PHD_LOUNGE.front,PHD_LOUNGE.start,PHD_LOUNGE.back,PHD_LOUNGE.start+2,0,H,M.wall);
 // the straight corridor continues to x 1262-1330, turns north there and becomes the GSB east corridor (the second CBA arrow on the GSB sheet)
-box(WEST_CONNECTOR.east,ELEVATOR_BANK_START,875,WEST_CONNECTOR.start,0,H,M.bronze); // elevator bank and stairwell
+box(WEST_CONNECTOR.east,842,875,WEST_CONNECTOR.start,0,H,M.bronze);
+box(WEST_CONNECTOR.east,ELEVATOR_BANK_START,WEST_CONNECTOR.east+1,842,0,H,M.bronze);
+box(874,ELEVATOR_BANK_START,875,842,0,H,M.bronze); // elevator bank and stairwell
 // Restroom and service block rebuilt with its angled corner below.       // MEN'S RESTROOM block (wood wall on its north and west faces); entrance not modeled
 // the narrow blue "empty space" east of the elevators (x 875-975, y 822-846), and below its west part the recess ("a cube that gets deeper into the wall") with Stair 1's white double door
 box(920,846,975,945,0,H,M.wall);box(875,875,920,945,0,H,M.wall);
@@ -285,15 +287,6 @@ function pictoSign(mx,my,dir,yc){const [c,x]=cvs(128,128);x.fillStyle='#f3f1ec';
 pictoSign(945,821,'n',2.3);pictoSign(920,853,'w',2.3);
 
 // ---------- elevator bank, stair 1, bins ----------
-{const d=wallCanvas('n',752,875),{c,x,u}=d;     // north face of the bank: the elevator doors face the hall
- x.fillStyle='#4b4636';x.fillRect(0,0,c.width,c.height);
- x.fillStyle='rgba(255,255,255,.07)';for(let m=752;m<=875;m+=24)x.fillRect(u(m),0,2,c.height);
- x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,0,c.width,60);
- const lw=1.2/S;
- const lift=cx=>{x.fillStyle='#232018';x.fillRect(u(cx+lw/2)-8,52,lw*K+16,238);x.fillStyle='#34301f';x.fillRect(u(cx+lw/2),60,lw*K,230);x.fillStyle='#16140f';x.fillRect(u(cx)-1.5,60,3,230)};
- lift(785);lift(835);
- const plate=m=>{x.fillStyle='#b69a62';x.fillRect(u(m)-10,110,20,48);x.fillStyle='#e8d9a8';x.beginPath();x.arc(u(m),130,5,0,7);x.fill()};plate(771);plate(821);
- decal(813.5,822,'n',d.w,H,H/2,new THREE.MeshStandardMaterial({map:tex(c),roughness:.6,metalness:.1}),.012)}
 // east face of the bank, seen from the bay: "Stair 1 Floor 5" sign, light switch, blank panel (as in the photo)
 {const d=wallCanvas('e',822,875),{c,x,u}=d;
  x.fillStyle='#3a3a36';x.fillRect(0,0,c.width,c.height);
@@ -315,11 +308,6 @@ for(const [mx,my,col,lab] of [[886,854,0x9aa2a8,'LANDFILL'],[886,863,0x1f4aa0,'R
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.84,22),std({color:col,roughness:.5}));b.position.y=.42;g.add(b);
   const lid=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.1,22),std({color:0xb4bcc2,roughness:.5}));lid.position.y=.88;g.add(lid);
   scene.add(g);addCollider(X(mx)-.28,Z(my)-.28,X(mx)+.28,Z(my)+.28);camBlockers.push(b)}
-// "A launch pad for bold ideas." poster by the elevators
-{const [c,x]=cvs(300,380);x.fillStyle='#fbf8f2';x.fillRect(0,0,300,380);x.strokeStyle='#e8702a';x.lineWidth=8;x.strokeRect(4,4,292,372);x.fillStyle='#222';x.font=`600 14px ${SIGNF}`;x.textAlign='center';x.fillText('WE ARE TEXAS McCOMBS.',150,40);
- x.fillStyle='#e8702a';x.font=`700 54px ${SIGNF}`;['A LAUNCH PAD','FOR BOLD IDEAS.'].forEach((t,i)=>x.fillText(t,150,170+i*58));
- decal(860,822,'n',.62,.78,1.55,new THREE.MeshBasicMaterial({map:tex(c)}),.03)}
-
 // ---------- west corridor: rooms 5.112 .. 5.102 (doors on the corridor's west wall) ----------
 const ROOMS=[['5.112',760],['5.110',799],['5.108',837],['5.106',876],['5.102',913]];
 // Door bays are built at their final world size after hallway calibration.
@@ -2441,21 +2429,6 @@ for(let y=883;y<933;y+=2){
  addCollider(X(1220),Z(y),X(edge)+.085,Z(y+2));
 }
 
-const [wc,wk]=cvs(768,768);
-wk.fillStyle='#b98248';wk.fillRect(0,0,768,768);
-wk.translate(384,384);wk.rotate(-Math.PI/4);
-const plankColors=['#ba864b','#c69356','#b78349','#cb9b5c','#bd8d53','#c29051'];
-for(let band=-20;band<20;band++){
- const top=band*32;
- wk.fillStyle=plankColors[(band+20)%plankColors.length];wk.fillRect(-560,top,1120,32);
- wk.fillStyle='rgba(92,54,23,.25)';wk.fillRect(-560,top,1120,1.25);
- for(let grain=0;grain<8;grain++){
-  wk.fillStyle=grain%2?'rgba(255,219,150,.12)':'rgba(93,56,27,.10)';
-  wk.fillRect(-560,top+3+grain*3.4,1120,.65);
- }
-}
-const wood=std({map:tex(wc,true),roughness:.63});
-const doorWhite=std({color:0xf1efe4,roughness:.68});
 function serviceFace([ax,ay],[bx,by]){
  const startX=X(ax),startZ=Z(ay),dx=X(bx)-startX,dz=Z(by)-startZ;
  const length=Math.hypot(dx,dz),nx=dz/length,nz=-dx/length,rotation=Math.atan2(nx,nz);
@@ -2467,25 +2440,23 @@ function serviceFace([ax,ay],[bx,by]){
  const surface=(name,at,y,offset,w,h,mat)=>{
   const [xx,zz]=position(at,offset);return panel(name,xx,y,zz,w,h,rotation,mat);
  };
+ const wood=restroomDesign.restroomCladding(length,H);
  function veneer(a,b,bottom=0){
   const mesh=surface('diagonal-oak-service-wall',(a+b)/2,(bottom+H)/2,.11,b-a,H-bottom,wood);
   const uv=mesh.geometry.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,(b-uv.getX(i)*(b-a))/2.9,(bottom+uv.getY(i)*(H-bottom))/2.9);
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(b-uv.getX(i)*(b-a))/length,(bottom+uv.getY(i)*(H-bottom))/H);
   if(!bottom)box('service-baseboard',(a+b)/2,.048,.126,b-a,.096,.034,black);
  }
- return {length,position,box,surface,veneer};
+ return {length,position,box,surface,veneer,wood};
 }
 const landingFace=serviceFace(serviceCorner[0],[1262+.11/S,822]);
 // This finish sits behind the original bulletin board on the escalator run.
 {
- const mesh=landingFace.surface('diagonal-oak-landing-wall',landingFace.length/2,H/2,.012,landingFace.length,H,wood);
- const uv=mesh.geometry.attributes.uv;
- for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*landingFace.length/2.9,uv.getY(i)*H/2.9);
+ landingFace.surface('diagonal-oak-landing-wall',landingFace.length/2,H/2,.012,landingFace.length,H,landingFace.wood);
  landingFace.box('escalator-wood-baseboard',landingFace.length/2,.047,.023,landingFace.length,.094,.024,black);
 }
 const doorFace=serviceFace(serviceCorner[1],serviceCorner[2]);
 const angledFace=serviceFace(serviceCorner[2],serviceCorner[3]);
-const womensDoor=Z(839)-Z(822),electricalDoor=Z(859)-Z(822);
 const storageDoor=angledFace.length*.79;
 function serviceDoor(face,label,at,width,leaves,finish){
  const high=2.15,leafW=width/leaves;
@@ -2501,23 +2472,18 @@ function serviceDoor(face,label,at,width,leaves,finish){
   for(const y of [.24,1.05,1.93])face.box(label+'-hinge',hinge,y,.069,.029,.10,.025,black);
  }
 }
-// The two white doors share one recess and the wood header continues above it.
-const bankStart=womensDoor-.49,bankEnd=electricalDoor+.885;
-doorFace.veneer(-.014,bankStart);
-doorFace.veneer(bankEnd,doorFace.length+.043);
-doorFace.veneer(bankStart,bankEnd,2.185);
-for(const at of [bankStart,bankEnd])doorFace.box('wood-door-reveal',at,1.09,.055,.026,2.18,.108,wood);
-serviceDoor(doorFace,'5.118',womensDoor,.95,1,doorWhite);
-serviceDoor(doorFace,'5.120',electricalDoor,1.73,2,doorWhite);
-doorFace.box('5.118-kickplate',womensDoor,.126,.07,.92,.225,.012,black);
-doorFace.box('5.118-auto-operator',womensDoor,2.27,.19,1.01,.117,.205,labMetal);
-doorFace.box('5.118-operator-arm',womensDoor-.13,2.171,.17,.47,.026,.028,black);
-doorFace.box('5.118-operator-conduit',womensDoor-.42,2.60,.137,.024,.54,.024,doorWhite);
-
+// Mount the Level 4 assembly against the existing service block.
+const restroomBay=restroomDesign.cladRestroomBay(doorFace.length,H,'5.118','5.120');
+const [restroomX,restroomZ]=doorFace.position(doorFace.length/2,.205);
+restroomBay.position.set(restroomX,0,restroomZ);
+restroomBay.rotation.y=Math.PI/2;scene.add(restroomBay);
+const marker=restroomBay.getObjectByName('Women’s accessible restroom projecting sign').clone(true);
+const [markerX,markerZ]=landingFace.position(landingFace.length-.21,.018);
+marker.position.set(markerX,2.55,markerZ);marker.rotation.y=Math.PI;scene.add(marker);
 angledFace.veneer(-.043,storageDoor-.48);
 angledFace.veneer(storageDoor+.48,angledFace.length);
 angledFace.veneer(storageDoor-.48,storageDoor+.48,2.18);
-angledFace.box('angled-wood-end-return',angledFace.length-.012,H/2,.055,.026,H,.112,wood);
+angledFace.box('angled-wood-end-return',angledFace.length-.012,H/2,.055,.026,H,.112,angledFace.wood);
 // Carry the service-wall base around the white return and the 5.302 corner.
 {
  const returnX=X(1220),cornerX=X(1262),north=Z(945),south=Z(994),depth=.020;
@@ -2534,10 +2500,13 @@ angledFace.box('angled-wood-end-return',angledFace.length-.012,H/2,.055,.026,H,.
 }
 serviceDoor(angledFace,'5.122',storageDoor,.93,1,westOak);
 const fountainAt=angledFace.length*.32;
-angledFace.box('fountain-backsplash',fountainAt,.81,.136,.87,.89,.025,labMetal);
-angledFace.box('fountain-body',fountainAt,.57,.293,.54,.45,.32,labMetal);
-angledFace.box('fountain-basin',fountainAt,.824,.310,.56,.057,.355,M.steel);
-angledFace.box('fountain-tap',fountainAt-.196,.884,.29,.047,.10,.044,M.steel);
+const fountainFixture=restroomDesign.hallwayFixtures.makeDrinkingFountain();
+const [fountainMountX,fountainMountZ]=angledFace.position(fountainAt,.12);
+fountainFixture.position.set(fountainMountX,0,fountainMountZ);
+fountainFixture.rotation.y=Math.atan2(
+  angledFace.position(fountainAt,1)[0]-fountainMountX,
+  angledFace.position(fountainAt,1)[1]-fountainMountZ);
+scene.add(fountainFixture);
 const [fountainX,fountainZ]=angledFace.position(fountainAt,.30);
 addCollider(fountainX-.35,fountainZ-.35,fountainX+.35,fountainZ+.35);
 
@@ -2546,28 +2515,7 @@ function servicePlaque(face,name,at,lines){
  const rotation=face.surface(name+'-plaque-mount',at,1.43,.134,.18,.34,black).rotation.y;
  lettering(name+'-plaque',xx,1.43,zz,.165,.30,rotation,lines,'Arial','#222321','#eee5d0');
 }
-servicePlaque(doorFace,'5.118',womensDoor-.68,['WOMEN','5.118']);
-servicePlaque(doorFace,'5.120',electricalDoor+1.10,['ELECTRICAL','5.120']);
 servicePlaque(angledFace,'5.122',storageDoor-.66,['STORAGE','5.122']);
-{
- const [signCanvas,ctx]=cvs(256,192);
- ctx.fillStyle='#f1eee5';ctx.fillRect(0,0,256,192);
- ctx.fillStyle='#222321';
- for(const [cx,cy]of [[68,43],[158,52]]){ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.fill();}
- ctx.beginPath();ctx.moveTo(52,64);ctx.lineTo(84,64);ctx.lineTo(104,125);ctx.lineTo(32,125);ctx.closePath();ctx.fill();
- ctx.fillRect(52,120,12,42);ctx.fillRect(72,120,12,42);
- ctx.strokeStyle='#222321';ctx.lineWidth=10;ctx.lineCap='round';ctx.lineJoin='round';
- ctx.beginPath();ctx.arc(155,120,31,.1,Math.PI*1.42);ctx.stroke();
- ctx.beginPath();ctx.moveTo(158,74);ctx.lineTo(162,109);ctx.lineTo(195,109);ctx.lineTo(211,140);ctx.lineTo(226,140);ctx.moveTo(162,87);ctx.lineTo(194,87);ctx.stroke();
- const signMat=new THREE.MeshBasicMaterial({map:tex(signCanvas)});
- for(const [face,at]of [[landingFace,landingFace.length-.35],[doorFace,.31]]){
-  face.surface('women-accessible-sign',at,2.40,.143,.43,.33,black);
-  face.surface('women-accessible-symbols',at,2.40,.149,.38,.28,signMat);
- }
-}
-const [buttonX,buttonZ]=doorFace.position(womensDoor-.81,.15);
-const button=wingMesh('5.118-access-button',new THREE.CylinderGeometry(.064,.064,.034,22),labMetal,buttonX,1.02,buttonZ);
-button.rotation.z=Math.PI/2;
 for(const [mx,color]of [[1245,0x82888b],[1254,0x224b7a]]){
  const bx=X(mx),bz=Z(817),binMat=std({color,roughness:.62});
  wingMesh('gsb-wood-wall-bin',new THREE.CylinderGeometry(.26,.24,.77,28),binMat,bx,.385,bz,true);
@@ -3834,7 +3782,7 @@ const ENTRANCES=[
 ];
 const point=([x,z])=>[X(x),Z(z)];
 return {scene,H,colliders,segs:[],camBlockers,point,zoneAt,ROOM_DB,NODES,ENTRANCES,
-  atriumWallFinish:westCream,
+  atriumWallFinish:westCream,elevatorFace:[point([752,822]),point([875,822])],
   mapPlan:level5Plan(point,{c142:C142,peggy:PEGGY_FRONT,finance:FINANCE_HALL,alcoveP,
     gallery:GALLERY_OFFICES,office176:OFFICE_176_DOORS,office176Halls,westRooms:ROOMS,westWall:WEST_CORRIDOR_WALL}),
   floor,floorShape:levelShell([PIT,atriumOpening]),ceiling,ceilingShape:levelShell([atriumOpening]),

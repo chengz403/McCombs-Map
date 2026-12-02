@@ -10,6 +10,7 @@ assets = {
     "peggy": "peggy-lounge-textures.jpg",
     "secondPortrait": "second-floor-portrait.jpg",
     "secondHistory": "second-floor-history.jpg",
+    "secondHallwayPrint": "level2-hallway-print.jpg",
     "tvSlides": "tv-slides.jpg",
     **{f"minimap{level}": f"minimap-directory-{level}.jpg" for level in range(2, 6)},
 }

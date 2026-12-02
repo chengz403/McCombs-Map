@@ -18,7 +18,7 @@ const ANISO=renderer.capabilities.getMaxAnisotropy();
 await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);
 const middle=await buildLevel4(ANISO);
 const [second,third,fifth]=await Promise.all([
-  buildLevel2(ANISO,middle.floor.material,middle),buildLevel3(ANISO,CHARACTER_SCALE,true),buildLevel5(ANISO),
+  buildLevel2(ANISO,middle.floor.material,middle),buildLevel3(ANISO,middle,CHARACTER_SCALE,true),buildLevel5(ANISO,middle),
 ]);
 const thirdFloor=registerLevel(third,3,middle);
 const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thirdFloor,middle));
@@ -44,6 +44,7 @@ for(const id of [2,3,5]){
   const level=levels.get(id);
   addStairOneHall(level,middle,id===5?level.plan([875,822]):lowerStairMouth);
 }
+const mainElevators=Array.from(levels.values(),level=>addMainElevatorBank(level,middle));
 const {hammerRight,hammerBack,deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
 const honorsBridges={
   north:cbaBounds[3],
@@ -221,7 +222,8 @@ function move(vx,vz,dt){
     player.z=THREE.MathUtils.clamp(player.z+vz*dt,flight.z-.20,flight.z+.20);
     const t=THREE.MathUtils.clamp((player.x-flight.w)/(flight.e-flight.w),0,1);
     player.y=flight.heightAt(player.x);
-    changeLevel(t<.5?flight.endpoints[0].level:flight.endpoints[1].level);
+    if(t<.46)changeLevel(flight.endpoints[0].level);
+    if(t>.54)changeLevel(flight.endpoints[1].level);
     const exit=next<flight.w-RADIUS-.045?flight.endpoints[0]:next>flight.e+RADIUS+.045?flight.endpoints[1]:null;
     if(exit){
       const f=levels.get(exit.level);
@@ -523,7 +525,8 @@ for(const f of levels.values()){
     f.directoryPanel.material=new THREE.MeshBasicMaterial({map:texture});
   }
 }
-Promise.all(directoryLoads).then(()=>paintHonorsDirectory(second.honorsDirectory,levels));
+await Promise.all(directoryLoads);
+paintHonorsDirectory(second.honorsDirectory,levels);
 
 const mini=$('mini'),ctx=mini.getContext('2d'),MW=440,MH=310;
 mini.width=MW;mini.height=MH;
@@ -601,6 +604,7 @@ function tick(){
   const dt=Math.min(clock.getDelta(),.043),time=clock.elapsedTime;
   step(dt);updateLights(time);
   for(const flight of flights)flight.animate(time);
+  for(const animate of mainElevators)animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
   const byAtrium=f.level>=3&&insideRect(p,middle.atrium,3.8);
   const byPlaza=f.level<=3&&insideRect(p,plazaVoid,5);

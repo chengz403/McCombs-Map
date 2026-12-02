@@ -216,19 +216,18 @@ const WEST=[[780,994],...CONNECTOR_WEST,[780,1140]];                    // 4.102
 const CONNECTOR_EAST=[[885,1047],[880,1081],[880,1193]];
 const CONNECTOR_OFFICES={'4.110':1011,'4.108':1033,'4.106':1086,'4.102':1108};
 const CONNECTOR_ELECTRICAL_Z=1100;
-const GSB_ELEVATORS={left:885,right:955,front:1047,back:1050.4,halfWidth:6.8,centers:[904.5,935]};
+const GSB_ELEVATORS={left:885,right:955,front:1047,back:1066};
 const GSB_STAIR1={left:955,woodX:999,front:1047,hallNorth:1050,face:1075,end:1053,
   stairX:971,custodialX:1037,mensZ:1062.5};
 const GSB_MENS_SPOT=[GSB_STAIR1.end-11,GSB_STAIR1.mensZ];
 const GSB_MENS_BEACON=[GSB_STAIR1.end-6,GSB_STAIR1.mensZ];
-const GSB_ELEVATOR_BAYS=GSB_ELEVATORS.centers.map(x=>[x-GSB_ELEVATORS.halfWidth,x+GSB_ELEVATORS.halfWidth]);
 // elevators, 4.116, restrooms, 4.120-4.124 (wood-clad), then Storage 4.302 below them on the CBA side
 const RESTROOM_BAY={wallX:1292,backX:1289.4,start:1053,end:1099.5,height:2.3};
 const RESTROOM_CORNER=[1292,1104],FOUNTAIN_RETURN=[1268,1129],PASSAGE_CORNER=[1288,1129];
 const CBA_ELEVATOR={left:1013,right:1053,front:1193,back:1179,soffit:2.48};
 const CBA_STAIR7=1143;
 const SOUTH=[CONNECTOR_EAST[0],
-  ...GSB_ELEVATOR_BAYS.flatMap(([a,b])=>[[a,GSB_ELEVATORS.front],[a,GSB_ELEVATORS.back],[b,GSB_ELEVATORS.back],[b,GSB_ELEVATORS.front]]),
+  [GSB_ELEVATORS.left,GSB_ELEVATORS.back],[GSB_ELEVATORS.right,GSB_ELEVATORS.back],
   [GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left,GSB_STAIR1.face],[GSB_STAIR1.end,GSB_STAIR1.face],
   [GSB_STAIR1.end,GSB_STAIR1.hallNorth],[GSB_STAIR1.woodX,GSB_STAIR1.hallNorth],
   [GSB_STAIR1.woodX,GSB_STAIR1.front],[RESTROOM_BAY.wallX,1047],
@@ -671,83 +670,7 @@ WST.put(stairDoubleDoor(2),tOf(WST,[1565,1030]));
 // Recessed GSB elevator bank and Stair 1 alcove.
 const WS=wall([832,1047],[1290,1047],[1000,1000]);
 const gsbElevatorReturn=wall([GSB_STAIR1.left,GSB_STAIR1.front],[GSB_STAIR1.left,GSB_STAIR1.face],[971,1055]);
-{
- const {left,right,front,back}=GSB_ELEVATORS,h=2.34;
- const [[a,b],[c,d]]=GSB_ELEVATOR_BAYS;
- const frontWall=wall([left,front],[right,front],[920,1000]);
- const cladding=std({color:0x272621,roughness:.59,metalness:.25});
- const frame=std({color:0x161a1c,roughness:.56});
- const bronze=std({color:0x837553,roughness:.52,metalness:.42});
- const [dc,dx]=cvs(128,384),satin=dx.createLinearGradient(0,0,60,384);
- satin.addColorStop(0,'#3a3d3f');satin.addColorStop(.32,'#303235');satin.addColorStop(1,'#202225');
- dx.fillStyle=satin;dx.fillRect(0,0,128,384);
- const doorMat=std({map:tex(dc),roughness:.54,metalness:.13});
- for(const [x1,x2] of [[left,a],[b,c],[d,right]]){
-   const panel=wall([x1,front],[x2,front],[920,1000]);
-   panel.put(plane(panel.L,h,cladding),.5,h/2,.011);
-   panel.put(plane(panel.L,.042,M.bronze),.5,.021,.014);
-   panel.put(plane(.008,h,M.bronze),.5,h/2,.014);
- }
- const [hc,hx]=cvs(512,64);
- hx.fillStyle='#3b3935';hx.fillRect(0,0,512,64);
- for(const x of [83,249,410]){
-   const glow=hx.createRadialGradient(x,12,0,x,12,52);
-   glow.addColorStop(0,'rgba(227,214,184,.25)');glow.addColorStop(1,'rgba(227,214,184,0)');
-   hx.fillStyle=glow;hx.fillRect(x-52,0,104,64);
- }
- frontWall.put(plane(frontWall.L,H-h,std({map:tex(hc),roughness:.51,metalness:.15})),.5,(H+h)/2,.012);
- frontWall.put(plane(frontWall.L,.009,M.bronze),.5,h,.016);
- gsbElevatorReturn.put(plane(gsbElevatorReturn.L,H,cladding),.5,H/2,.011);
- gsbElevatorReturn.put(plane(gsbElevatorReturn.L,.009,M.bronze),.5,h,.016);
- gsbElevatorReturn.put(plane(.008,h,M.bronze),.49,h/2,.016);
-
- const [lc,lx]=cvs(96,180);
- lx.fillStyle='#8e7d57';lx.fillRect(0,0,96,180);lx.textAlign='center';lx.font='45px sans-serif';
- lx.fillStyle='#f6dfab';lx.fillText('▲',48,78);lx.fillStyle='#c8bc9c';lx.fillText('▼',48,136);
- const directionTex=tex(lc);
- for(const [i,[x1,x2]] of GSB_ELEVATOR_BAYS.entries()){
-   const width=(x2-x1)*S,recess=wall([x1,back],[x2,back],[920,front]);
-   const doors=grp();doors.name='GSB elevator '+(i+1)+' doors';
-   B(doors,width,h,.018,0,h/2,.01,frame);
-   for(const side of [-1,1]){
-     const leaf=plane(width/2-.017,2.289,doorMat);
-     leaf.position.set(side*width/4,1.157,.026);doors.add(leaf);
-   }
-   B(doors,.009,2.289,.008,0,1.157,.032,M.black);
-   recess.put(doors,.5);
-   box(x1,front,x2,back,h,H,frame,{cam:true});
-   box(x1,front,x2,back,.001,.013,M.bronze);
-   for(const [x,normal] of [[x1,1],[x2,-1]]){
-     const jamb=wall([x,front],[x,back],[x+normal,front]);
-     jamb.put(plane(jamb.L,h,frame),.5,h/2,.007);
-     frontWall.put(new THREE.Mesh(new THREE.BoxGeometry(.045,h,.045),frame),tOf(frontWall,[x,front]),h/2,.015);
-   }
-   frontWall.put(signObj(directionTex,.09,.171),tOf(frontWall,[x1-2.6,front]),2.10,.021);
- }
- const call=grp();call.name='GSB elevator call panel';
- B(call,.16,.53,.037,0,0,.02,frame);B(call,.12,.485,.018,0,0,.043,bronze);
- const [ic,ix]=cvs(96,96);ix.strokeStyle='#e53622';ix.lineWidth=7;
- ix.beginPath();ix.moveTo(48,80);ix.bezierCurveTo(14,67,17,44,33,27);ix.lineTo(42,47);
- ix.quadraticCurveTo(58,24,51,10);ix.bezierCurveTo(83,43,86,68,48,80);ix.stroke();
- const fire=plane(.10,.10,basic(tex(ic),{transparent:true}));fire.position.set(0,.15,.054);call.add(fire);
- for(const y of [-.092,-.168]){
-   const button=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.012,16),basic(null,{color:0xffd67f}));
-   button.rotation.x=Math.PI/2;button.position.set(0,y,.059);call.add(button);
- }
- frontWall.put(call,.5,1.14,.009);
- const [pc,px]=cvs(280,335);px.fillStyle='#c96630';px.fillRect(0,0,280,335);
- px.fillStyle='#f2eee7';px.fillRect(6,6,268,323);
- px.textAlign='center';px.fillStyle='#292825';px.font='600 13px '+SIGNF;px.fillText('WE ARE TEXAS McCOMBS.',140,46);
- px.fillStyle='#aa471d';px.font='700 45px '+SIGNF;
- ['POWERING','POSITIVE','CHANGE.'].forEach((line,i)=>px.fillText(line,140,132+i*46));
- frontWall.put(signObj(tex(pc),.58,.694),tOf(frontWall,[892,front]),1.54,.028);
- for(const [x,color,label] of [[951,0x8a8e92,'LANDFILL'],[943,0x1f4fa8,'RECYCLE']]){
-   const waste=bin(x,front-5,color,label);
-   waste.rotation.y=Math.PI;
-   const opening=new THREE.Mesh(new THREE.CircleGeometry(.117,24),M.black);
-   opening.rotation.x=-Math.PI/2;opening.scale.y=.80;opening.position.y=.921;waste.add(opening);
- }
-}
+gsbElevatorReturn.put(plane(gsbElevatorReturn.L,H,M.bronze),.5,H/2,.011);
 
 function stairOneCard(level){
  const [c,x]=cvs(240,126);x.fillStyle='#181817';x.fillRect(0,0,240,126);
@@ -927,7 +850,9 @@ function makeRestroomBay(roomNumber,electricalNumber){
  place(front,operator,offset(1063.5),h+.093,0);
  const [pc,px]=cvs(144,250);px.fillStyle='#17191b';px.fillRect(0,0,144,250);
  px.save();px.translate(5,2);px.scale(.56,.56);womenSymbols(px,'#fff');px.restore();
- px.fillStyle='#fff';px.textAlign='center';px.font=`500 30px ${SIGNF}`;px.fillText(roomNumber,72,150);px.fillRect(14,172,116,2);
+ px.fillStyle='#fff';px.textAlign='center';px.font=`500 30px ${SIGNF}`;
+ if(roomNumber)px.fillText(roomNumber,72,150);
+ px.fillRect(14,172,116,2);
  px.font=`600 28px ${SIGNF}`;px.fillText('WOMEN',72,215);
  place(recessed,signObj(tex(pc),.126,.22),offset(1054.9),1.29,.018);
  place(front,signObj(plaqueTex('Electrical',electricalNumber,128,200),.115,.2),offset(1101.6),1.35,.016);
@@ -955,6 +880,34 @@ function makeRestroomBay(roomNumber,electricalNumber){
    return g;
  };
  return {width,height:h,recessed,front,projectingSign};
+}
+function cladRestroomBay(width,ceiling,roomNumber,electricalNumber){
+ const bay=makeRestroomBay(roomNumber,electricalNumber);
+ const group=grp(),recess=.182,half=width/2,opening=bay.width/2;
+ const heading=roomNumber?'Women’s restroom '+roomNumber:'Women’s restroom';
+ group.name=heading+' and electrical '+electricalNumber+' bay';
+ const oak=restroomCladding(width,ceiling);
+ for(const [left,right,bottom,top] of [[-half,-opening,0,ceiling],[opening,half,0,ceiling],
+   [-opening,opening,bay.height,ceiling]]){
+   const panel=plane(right-left,top-bottom,oak),uv=panel.geometry.attributes.uv;
+   for(let i=0;i<uv.count;i++){
+     uv.setXY(i,(left+half+uv.getX(i)*(right-left))/width,(bottom+uv.getY(i)*(top-bottom))/ceiling);
+   }
+   panel.position.set((left+right)/2,(bottom+top)/2,0);group.add(panel);
+ }
+ const oakReturn=restroomCladding(recess,bay.height);
+ for(const side of [-1,1]){
+   const jamb=plane(recess,bay.height,oakReturn);
+   jamb.rotation.y=-side*Math.PI/2;jamb.position.set(side*opening,bay.height/2,-recess/2);group.add(jamb);
+   B(group,half-opening,.096,.033,side*(half+opening)/2,.048,.013,M.base);
+ }
+ B(group,bay.width,.035,recess,0,bay.height+.011,-recess/2,M.wall);
+ bay.recessed.position.z=-recess;
+ group.add(bay.recessed,bay.front);
+ const sign=bay.projectingSign();
+ sign.name='Women’s accessible restroom projecting sign';
+ sign.position.set(half-.10,2.55,0);group.add(sign);
+ return group;
 }
 {
  const {wallX,backX,start,end}=RESTROOM_BAY,center=(start+end)/2;
@@ -3463,7 +3416,8 @@ const mapPlan=level4Plan(V,{
     ['4.106',[780,1056,838,1099]],['4.102',[780,1099,838,1140]]],
 });
 return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,ENTRANCES,floor,cbaStudy,mapPlan,
-  atriumWallFinish:M.wall,makeRestroomBay,restroomCladding,stairHall,
+  atriumWallFinish:M.wall,makeRestroomBay,cladRestroomBay,restroomCladding,stairHall,
+  elevatorFace:[[GSB_ELEVATORS.left,GSB_ELEVATORS.front],[GSB_ELEVATORS.right,GSB_ELEVATORS.front]].map(V),
   layoutSwingDoors:swingDoors.layoutSwingDoors,canPushThroughDoor:swingDoors.canPushThroughDoor,
   animate(dt,time,position){swingDoors.update(dt,position);},
   hallwayFixtures:{makeBin,makeDrinkingFountain,makeFireCabinet,metal:M.brushed,oak:M.oak,base:M.base},

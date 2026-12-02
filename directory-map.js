@@ -21,11 +21,14 @@ const DIRECTORY_LAYOUTS={
     },
     destinations:{
       'gsb-elevators':[395,657],'cba-elevator':[462,601],
-      'bba':[694,632],'canfield':[704,765],'career':[531,744],
     },
-    entrances:{plaza:[380,728],'hall-of-honors':[749,380],'cba-east':[741,687]},
+    entrances:{plaza:[380,728],'hall-of-honors':[749,380]},
     points:[
       [[38.45,16.58],[675,382]],[[28,16.6],[627,381]],
+      // Use the corridor-side thresholds. Room centers are several metres off the walking path.
+      [[37.335,55.756],[683,675]],[[37.625,60.038],[682,706]],
+      [[41.88,57.895],[737,690]],[[44.24,57.895],[747,690]],[[46.2,57.895],[758,690]],
+      [[-14.70,42.42],[331,558]],
       // Stair 2, the Halliburton recess and the edge of the Locker L aisle.
       [[-2.5,11.56],[399,335]],[[-3.73,12.7],[403,347]],[[-2.87,15.92],[410,383]],
       [[2.65,13.8],[437,361]],[[2.55,14.89],[437,369]],[[.5,15.2],[427,377]],[[.5,22.3],[427,431]],
@@ -119,8 +122,8 @@ function directoryLandmarks(layout,f,reference){
   return pairs;
 }
 
-// A least-squares alignment supplies the overall bearing and scale. Nearby
-// control points correct it smoothly so the live marker follows local halls.
+// A least-squares alignment supplies the bearing and scale. Interpolate the
+// local corrections on a grid so nearby landmarks cannot reverse the map.
 function directoryProjection(pairs){
   const count=pairs.length;
   const center=pairs.reduce(([x,z],[[a,b]])=>[x+a/count,z+b/count],[0,0]);
@@ -137,20 +140,48 @@ function directoryProjection(pairs){
     mean[0]+(x-center[0])*horizontal[0]+(z-center[1])*horizontal[1],
     mean[1]+(x-center[0])*vertical[0]+(z-center[1])*vertical[1],
   ];
+  const orientation=horizontal[0]*vertical[1]-horizontal[1]*vertical[0];
   const offsets=pairs.map(([point,[u,v]])=>{
     const [a,b]=affine(point);
-    return {point,u:u-a,v:v-b};
+    const x=u-a,z=v-b;
+    return {point,x:(vertical[1]*x-horizontal[1]*z)/orientation,
+      z:(horizontal[0]*z-vertical[0]*x)/orientation};
   });
   const pixelsPerMeter=(Math.hypot(horizontal[0],vertical[0])+Math.hypot(horizontal[1],vertical[1]))/2;
-  function project(point){
-    const [a,b]=affine(point);
-    let u=0,v=0,total=0;
-    for(const {point:[x,z],u:du,v:dv} of offsets){
-      const square=(point[0]-x)**2+(point[1]-z)**2;
-      const weight=1/(square+1.5)**2;
-      u+=du*weight;v+=dv*weight;total+=weight;
+  const step=1, margin=6;
+  const [left,top,right,bottom]=directoryImageBounds(pairs.map(([point])=>point));
+  const startX=left-margin,startZ=top-margin;
+  const width=Math.ceil((right-left+margin*2)/step)+1;
+  const depth=Math.ceil((bottom-top+margin*2)/step)+1;
+  function sample(x,z){
+    let dx=0,dz=0,total=0;
+    for(const {point:[a,b],x:ox,z:oz} of offsets){
+      const weight=1/((x-a)**2+(z-b)**2+16)**2;
+      dx+=ox*weight;dz+=oz*weight;total+=weight;
     }
-    return [a+u/total,b+v/total];
+    return [dx/total,dz/total];
+  }
+  const grid=Array.from({length:depth},(_,j)=>Array.from({length:width},(_,i)=>
+    sample(startX+i*step,startZ+j*step)));
+  let maxSlope=0;
+  for(let j=1;j<depth;j++)for(let i=1;i<width;i++){
+    const a=grid[j-1][i-1],b=grid[j-1][i],c=grid[j][i-1],d=grid[j][i];
+    const across=Math.max(meters(a,b),meters(c,d))/step;
+    const along=Math.max(meters(a,c),meters(b,d))/step;
+    maxSlope=Math.max(maxSlope,Math.hypot(across,along));
+  }
+  // In walking coordinates, a correction with slope below one leaves the
+  // forward component positive even where two reference points disagree.
+  const strength=maxSlope>.78?.78/maxSlope:1;
+  function project([x,z]){
+    const column=THREE.MathUtils.clamp((x-startX)/step,0,width-1);
+    const row=THREE.MathUtils.clamp((z-startZ)/step,0,depth-1);
+    const i=Math.min(Math.floor(column),width-2),j=Math.min(Math.floor(row),depth-2);
+    const u=column-i,v=row-j;
+    const offset=k=>THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(grid[j][i][k],grid[j][i+1][k],u),
+      THREE.MathUtils.lerp(grid[j+1][i][k],grid[j+1][i+1][k],u),v);
+    return affine([x+strength*offset(0),z+strength*offset(1)]);
   }
   return {project,pixelsPerMeter};
 }
