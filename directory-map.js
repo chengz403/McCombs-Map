@@ -24,7 +24,8 @@ const DIRECTORY_LAYOUTS={
       '2.304':[522,555],'2.312':[527,608],'2.564':[486,904],
     },
     destinations:{
-      'gsb-elevators':[395,657],'cba-elevator':[483,590],outreach:[490,632],
+      'gsb-elevators':[395,657],'cba-elevator':[478,596],outreach:[490,632],
+      vending:[470,472],stair7:[482,535],success:[490,551],
     },
     entrances:{plaza:[380,728],'hall-of-honors':[749,380]},
     points:[
@@ -109,7 +110,7 @@ function directoryLandmarks(layout,f,reference){
   const pairs=layout.points.map(([plan,pixel])=>[f.plan(plan),pixel]);
   if(f.level===2){
     const x=f.model.crossCenter;
-    for(const [z,pixel] of [[27.6,[488,460]],[43.9,[487,589]],[55.5,[491,672]]])
+    for(const [z,pixel] of [[27.6,[488,460]],[46.86,[487,598]],[55.5,[491,672]]])
       pairs.push([f.plan([x,z]),pixel]);
   }
   for(const [number,pixel] of Object.entries(layout.roomCenters)){
@@ -252,7 +253,20 @@ async function loadDirectoryMap(f,reference){
   const image=new Image();
   image.src=CAMPUS_ASSETS['minimap'+f.level];
   try{await image.decode();}catch{return null;}
-  return {...directoryProjection(directoryLandmarks(layout,f,reference)),image:prepareDirectoryImage(image,layout),
+  const atlas=directoryProjection(directoryLandmarks(layout,f,reference));
+  if(f.level===2){
+    // Match the corner at the orange office wall. Fade the correction before the next hall.
+    const corner=[-20.72,42.50],target=[302,561],baseProject=atlas.project;
+    const projected=baseProject(f.plan(corner));
+    const offset=target.map((v,i)=>v-projected[i]);
+    atlas.project=point=>{
+      const [z,x]=f.toLocal(point);
+      const radius=Math.hypot((x-corner[0])/8.1,(-z-corner[1])/7.3);
+      const weight=1-THREE.MathUtils.smoothstep(radius,0,1);
+      return baseProject(point).map((v,i)=>v+offset[i]*weight);
+    };
+  }
+  return {...atlas,image:prepareDirectoryImage(image,layout),
     grid:DIRECTORY_GRID,outline:layout.outline};
 }
 

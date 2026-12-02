@@ -163,8 +163,9 @@ function indexCollisions(f){
 }
 for(const f of levels.values())indexCollisions(f);
 
-const initial=levels.get(4).entrances[0];
-const player={x:initial.pos[0],y:0,z:initial.pos[1],level:4,jump:0,vy:0,ride:null,phase:0,amp:0,face:0};
+const initialFloor=levels.get(2);
+const initial={...initialFloor.entrances.find(spot=>spot.id==='plaza'),level:initialFloor.level};
+const player={x:initial.pos[0],y:initialFloor.y,z:initial.pos[1],level:initial.level,jump:0,vy:0,ride:null,phase:0,amp:0,face:0};
 const avatar=middle.makeAvatar({shirt:0xd8ccb0,skin:0xa8714c,skinHex:'#a8714c',hair:0x231812,curly:true,pants:0x6c7178,shoes:0xf2f0ea,pack:0x151515,bottle:0x2f6f7e});
 avatar.g.name='Playable student';
 avatar.g.scale.setScalar(.92*CHARACTER_SCALE);avatar.sh.scale.setScalar(CHARACTER_SCALE);
@@ -541,6 +542,7 @@ for(const f of levels.values()){
   }
   jumpMenu.append(group);
 }
+jumpMenu.value=`${initial.level}-${initial.id}`;
 function place(spot){
   setAutoWalk(false);
   changeLevel(spot.level);
@@ -733,7 +735,7 @@ function tick(){
 }
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 window.mccombs={player,levels,flights,pathBetween,place,move,scene,camera,renderer,navigate,nav,walkers,avatar,drawMap};
-place({...initial,level:4});
+place(initial);
 drawMap();canvas.focus();tick();
 })().catch(error=>{
   document.getElementById('zone').textContent='The campus map could not load. Reload to try again.';
