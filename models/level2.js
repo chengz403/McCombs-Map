@@ -119,7 +119,7 @@ const honorsBay=[-hz(HP.south),hx(FW.x2),-hz(HP.north),hx(honorsBayEnd)];
 const honorsHall=[-hz(HP.south),hx(HP.tv),-hz(HP.north),hx(950)];
 const honorsEntry=[-hz(TALLZONE.y2),hx(TALLZONE.x1),-hz(TALLZONE.y1),hx(TALLZONE.x2)];
 // Shared world geometry for the locker corridor beside Halliburton 2.120.
-const GSB_LOCKER_CORRIDOR={wallX:.85,north:12.0,south:22.9,lockerNorth:13.3,lockerSouth:22.1,
+const GSB_LOCKER_CORRIDOR={wallX:.5,north:15.2,south:23.0,lockerNorth:15.6,lockerSouth:22.3,
   career:[[.93,12],[5.74,12],[5.74,13.64],[6.32,13.8],[6.32,20.4],[8.95,20.4],[8.95,22.9],[.93,22.9]],
   storage:[[6.48,13.85],[11.60,13.85],[11.60,20.24],[6.48,20.24]]};
 function surface(polygon, height, material, parent, holes = []) {
@@ -306,7 +306,6 @@ function planDoors(doors, transform, flip, rooms) {
 const gsbRooms = {}, cbaRooms = {};
 planDoors(GSB_DOORS, gsb, 1, gsbRooms);
 // BBA Career Services: its corridor door stands open, so the room behind the TV wall can be walked into.
-planDoors([{x:774.3,y:589.9,nx:-1,ny:.01,t:'open',num:'2.116'}], gsb, 1, gsbRooms);
 planDoors(CBA_DOORS, cba, -1, cbaRooms);
 const gsbDetail = {
   dean:'Double doors on the north side of the plaza lobby.',
@@ -319,7 +318,7 @@ const gsbDetail = {
   class124:'Lecture-hall doors on the diagonal hall.',
   class122:'Lecture-hall doors on the diagonal hall.',
   halliburton:'At the southeast end of the lecture-hall wing, by the stair.',
-  'bba-career':'Open door on the south corridor to the Hall. The room is directly behind the TV wall.',
+  'bba-career':'Back door with the glass sidelight, in the corner at the north end of the Locker L corridor, by Stair 2.',
   'career-a':'Storage room off the Career Services office.'
 };
 for (const [id,r] of Object.entries(gsbRooms)) {
@@ -328,7 +327,7 @@ for (const [id,r] of Object.entries(gsbRooms)) {
   const approach=id==='r106'?[mid[0],mid[1]-.27]:mid;
   destination(id, r.num ? r.name+' · '+r.num : r.name, gsbDetail[id]||'', approach);
 }
-destination('bba-career','GSB BBA Career Services · 2.116',gsbDetail['bba-career'],gsb(800,589.9));
+destination('bba-career','GSB BBA Career Services · 2.116',gsbDetail['bba-career'],[2.55,14.2]);
 elevator(gsb,'gsb-elevators','GSB elevators',[463.5,481],[463.5,466],2);
 const cbaDetail = {
   success:'Double doors on the cross corridor, west of Outreach and Scholarships.',
@@ -1351,7 +1350,7 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   {const hit=box(root,WESTX+.22,27.05,.44,.64,.95,0,steel);hit.visible=false;solidMeshes.push(hit);}
 
   // Cross corridor: Endowed Scholarships board (photo) and Stair 7 on the west wall, bins and the floor plan on the east wall.
-  photo([0,0,1024,553],3.4,1.84,WESTX+.01,1.62,29.75,Math.PI/2);
+  photo([0,0,1024,553],2.0,1.08,9.66,1.72,SOUTH-.012,Math.PI);
   box(root,WESTX+.05,33.0,.1,.2,.1,0,black);
   plaque(['STAIR 7','Floor 2'],WESTX+.012,1.6,33.82,Math.PI/2,.16,.2);
   const stairSign=finishTexture(256,160,ctx=>{ctx.fillStyle='#f1f0ec';ctx.fillRect(0,0,256,160);ctx.fillStyle='#17191b';ctx.fillRect(6,6,244,148);
@@ -1364,16 +1363,18 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   if(typeof CAMPUS_ASSETS!=='undefined'){const t=new THREE.TextureLoader().load(CAMPUS_ASSETS.minimap2);t.encoding=THREE.sRGBEncoding;
     box(root,EASTX-.012,30.0,.024,.62,.8,1.15,black);flat(.56,.74,new THREE.MeshBasicMaterial({map:t}),EASTX-.026,1.55,30.0,-Math.PI/2);}
 
-  // North side: MSS Lounge door (photo) by the fire doors, career photos and captions on the alcove wall to its west.
-  photo([0,553,512,672],2.05,2.69,10.6,1.345,NORTH+.012,0);
-  box(root,10.6,NORTH+.03,2.1,.06,.12,2.69,mat(0x8a5a2a,.6));
-  photo([512,553,512,300],2.0,1.17,7.72,1.55,20.48,0);
+  // North side: the MSS Lounge front runs the length of the walkway; door (photo) by the fire doors, career photos west of it.
+  wallBetween([GSB_LOCKER_CORRIDOR.wallX,NORTH],[8.77,NORTH],paint,LOW);
+  photo([0,553,512,672],2.05,2.69,10.3,1.345,NORTH+.012,0);
+  box(root,10.3,NORTH+.03,2.1,.06,.12,2.69,mat(0x8a5a2a,.6));
+  photo([512,553,512,180],5.0,1.76,5.4,1.6,NORTH+.084,0);
+  plaque(['','2.118'],11.44,1.55,NORTH+.012,0,.12,.2);
   // Fire doors on the GSB–CBA line, held open: oak leaves on a black frame with closer arms.
   const fx=11.6;
   box(root,fx,(NORTH+SOUTH)/2,.12,SOUTH-NORTH,.12,2.32,black);
   for(const z of [NORTH+.05,SOUTH-.05])box(root,fx,z,.12,.1,2.32,0,black);
-  box(root,fx-.8,SOUTH-.07,1.5,.05,2.25,0,oakLeaf);box(root,fx-1.1,SOUTH-.1,.45,.03,.04,1.05,black);
-  box(root,fx+.8,NORTH+.07,1.5,.05,2.25,0,oakLeaf);box(root,fx+1.1,NORTH+.1,.45,.03,.04,1.05,black);
+  box(root,fx-.55,SOUTH-.07,.9,.05,2.25,0,oakLeaf);box(root,fx-.7,SOUTH-.1,.3,.03,.04,1.05,black);
+  box(root,fx-.55,NORTH+.07,.9,.05,2.25,0,oakLeaf);box(root,fx-.7,NORTH+.1,.3,.03,.04,1.05,black);
   for(const z of [NORTH+.2,SOUTH-.2])box(root,fx-.15,z,.3,.06,.06,2.28,black);
   const exitFace=finishTexture(256,96,ctx=>{ctx.fillStyle='#d9d6cf';ctx.fillRect(0,0,256,96);ctx.fillStyle='#ff2a1c';ctx.font='700 70px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',128,52);});
   flat(.4,.15,new THREE.MeshBasicMaterial({map:exitFace,toneMapped:false,side:THREE.DoubleSide}),fx-.3,2.75,(NORTH+SOUTH)/2-.6,Math.PI/2);
@@ -1393,7 +1394,7 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   flat(2.9,.56,new THREE.MeshBasicMaterial({map:back}),sx-.032,2.51,sz,-Math.PI/2);
   for(const dz of [-1.1,1.1])box(root,sx,sz+dz,.02,.02,LOW-2.81,2.81,steel);
 }
-destination('mss-lounge','MSS Lounge · McCombs Success Scholars · 2.118','Wood door with the star surround on the GSB–CBA corridor, by the fire doors.',[10.6,24.1]);
+destination('mss-lounge','MSS Lounge · McCombs Success Scholars · 2.118','Wood door with the star surround on the GSB–CBA corridor, by the fire doors.',[10.3,24.1]);
 destination('stair7','Stair 7 · Floor 2','West side of the cross corridor, past the Endowed Scholarships wall.',[7.1,34.5]);
 
 
@@ -2257,7 +2258,7 @@ function updateEastExit(dt,[x,z]){
 {
   const c=GSB_LOCKER_CORRIDOR,cream=lmat(0xd3cfbb,.8),dark=lmat(0x121411,.6),grey=lmat(0x383d39,.52),chrome=lmat(0xaaa99b,.3);
   wallBetween([c.wallX,c.north],[c.wallX,c.south],cream,LOW);
-  const rows=4,columns=20,pitch=(c.lockerSouth-c.lockerNorth)/columns,doorHeight=.48,base=.10,frontX=c.wallX-.48;
+  const rows=4,columns=18,pitch=(c.lockerSouth-c.lockerNorth)/columns,doorHeight=.48,base=.10,frontX=c.wallX-.48;
   box(root,c.wallX-.23,(c.lockerNorth+c.lockerSouth)/2,.43,c.lockerSouth-c.lockerNorth,rows*doorHeight+.12,base,dark);
   for(let col=0;col<columns;col++)for(let row=0;row<rows;row++){
     const z=c.lockerNorth+(col+.5)*pitch,y=base+.04+row*doorHeight;
@@ -2271,22 +2272,56 @@ function updateEastExit(dt,[x,z]){
   }
   const hit=box(root,c.wallX-.24,(c.lockerNorth+c.lockerSouth)/2,.51,c.lockerSouth-c.lockerNorth,2.1,0,dark);hit.visible=false;solidMeshes.push(hit);
   const lockerSign=finishTexture(320,400,ctx=>{ctx.fillStyle='#e4e2d8';ctx.fillRect(0,0,320,400);ctx.strokeStyle='#252827';ctx.lineWidth=16;ctx.strokeRect(8,8,304,384);ctx.fillStyle='#252827';ctx.textAlign='center';ctx.font='52px Arial';ctx.fillText('Locker',160,98);ctx.font='bold 200px Arial';ctx.fillText('L',160,320);});
-  plane(.32,.40,new THREE.MeshBasicMaterial({map:lockerSign}),frontX-.025,2.43,17.2,-Math.PI/2);
-  // End of this short corridor is the stair door seen beyond the locker bank.
-  const endZ=11.95,doorX=-1.05,doorWidth=.95;
-  wallBetween([-2.65,endZ],[doorX-doorWidth/2,endZ],cream,LOW);
-  wallBetween([doorX+doorWidth/2,endZ],[c.wallX,endZ],cream,LOW);
-  box(root,doorX,endZ+.015,doorWidth+.13,.12,LOW-2.27,2.27,cream);
-  for(const x of [doorX-doorWidth/2-.025,doorX+doorWidth/2+.025])box(root,x,endZ+.02,.05,.1,2.28,0,dark);
-  box(root,doorX,endZ+.03,doorWidth,.07,2.24,.02,doorWood);
-  box(root,doorX,endZ+.075,doorWidth+.07,.04,.055,2.24,dark);
-  sign('STAIR 2 · FLOOR 2',doorX,endZ+.082,0,.52,.20,1.65,'#ede8d6');
-  sign('EXIT',doorX,endZ+.09,0,.45,.18,2.63,'#ff4b35');
-  box(root,doorX-.33,endZ+.10,.10,.045,.025,1.02,dark);
-  const doorHit=box(root,doorX,endZ,.98,.10,2.27,0,dark);doorHit.visible=false;solidMeshes.push(doorHit);
-  box(root,.34,endZ+.10,.44,.08,.58,1.0,lmat(0x972d27,.6));
+  plane(.32,.40,new THREE.MeshBasicMaterial({map:lockerSign}),frontX-.025,2.43,18.4,-Math.PI/2);
+  // North end: a small many-sided corner (photos). West: the Classroom 2.120 double doors in their recess and Stair 2.
+  // Ahead: the fire hose cabinet, then the projecting wall with the office's dutch door, a blank angled wall, and on the
+  // east wall the back door of BBA Career Services 2.116 with its glass sidelight. Lockers end at the corner's south wall.
+  const W=paint;
+  const corner=[[-3.4,12.0],[-.6,12.0],[-.35,12.3],[1.5,12.3],[1.5,12.65],[2.8,12.65],[3.4,13.25],[3.4,15.2],[c.wallX,15.2]];
+  for(let k=0;k<corner.length-1;k++)wallBetween(corner[k],corner[k+1],W,LOW);
+  const oak=lmat(0xc0894a,.55),walnutLeaf=lmat(0x8a4a1c,.5);
+  const plaqueAt=(lines,x,z,ry,w=.14,h=.2)=>plane(w,h,new THREE.MeshBasicMaterial({map:finishTexture(128,180,ctx=>{ctx.fillStyle='#141414';ctx.fillRect(0,0,128,180);
+    ctx.fillStyle='#ddd';ctx.font='26px Georgia,serif';ctx.fillText(lines[0],12,40,104);ctx.font='22px Georgia,serif';ctx.fillText(lines[1]||'',12,110,104);
+    ctx.fillStyle='#a08a5a';ctx.fillRect(12,122,104,2);})}),x,1.55,z,ry);
+  const frameDoor=(x,z,ry,w,h,leaf)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;root.add(g);
+    box(g,0,.02,w+.12,.04,h+.06,0,dark);box(g,0,.045,w,.02,h,.01,leaf);return g;};
+  // 2.120 double doors at the back of the recess (west), facing east
+  {const g=frameDoor(-3.8+.07,12.7,Math.PI/2,1.3,2.25,walnutLeaf);box(g,0,.06,.012,.01,2.25,.01,dark);
+   for(const s of [-.1,.1]){box(g,s,.08,.04,.04,.2,.95,dark);box(g,s*1.9,.08,.12,.03,.03,1.02,dark);}
+   box(root,-3.45,12.7,.7,1.45,LOW-2.55,2.55,W);}                                       // soffit over the recess
+  plaqueAt(['Classroom','2.120'],-2.92,13.75,Math.PI/2);
+  // Stair 2: oak door on the north wall, black STAIR 2 sign on the leaf, projecting sign above, exit sign
+  frameDoor(-1.75,12.0+.07,0,.95,2.2,oak);
+  plane(.32,.15,new THREE.MeshBasicMaterial({map:finishTexture(256,120,ctx=>{ctx.fillStyle='#111';ctx.fillRect(0,0,256,120);ctx.fillStyle='#eee';ctx.textAlign='center';
+    ctx.font='700 46px Georgia,serif';ctx.fillText('STAIR 2',128,52);ctx.font='700 38px Georgia,serif';ctx.fillText('Floor 2',128,100);})}),-1.75,1.6,12.0+.13,0);
+  box(root,-1.4,12.135,.06,.03,.025,1.02,dark);
+  plaqueAt(['Stair','2.152A'],-2.6,12.08,0);
+  {const t=finishTexture(256,160,ctx=>{ctx.fillStyle='#f1f0ec';ctx.fillRect(0,0,256,160);ctx.fillStyle='#222';ctx.font='500 48px sans-serif';ctx.textAlign='center';ctx.fillText('STAIR 2',128,66);ctx.fillText('Floor 2',128,124);});
+   box(root,-1.0,12.27,.04,.5,.34,2.42,dark);for(const sx of [-1,1])plane(.3,.3,new THREE.MeshBasicMaterial({map:t}),-1.0+sx*.022,2.59,12.27,sx*Math.PI/2);}
+  sign('EXIT',-1.75,12.1,0,.42,.16,2.72,'#ff4b35');
+  // fire hose cabinet and pull station on the set-back wall
+  box(root,.75,12.3+.1,.85,.06,.85,1.05,lmat(0xb3221c,.5));
+  plane(.32,.09,new THREE.MeshBasicMaterial({map:finishTexture(128,36,ctx=>{ctx.fillStyle='#f4efe6';ctx.fillRect(0,0,128,36);ctx.fillStyle='#b3221c';ctx.font='700 24px sans-serif';ctx.textAlign='center';ctx.fillText('FIRE HOSE',64,27);})}),.75,1.75,12.3+.135,0);
+  box(root,-.05,12.3+.095,.1,.05,.14,1.15,lmat(0xb3221c,.5));
+  // dutch door with a wood shelf, on the projecting wall
+  {const g=frameDoor(2.15,12.65+.07,0,.9,2.2,oak);box(g,0,.05,.9,.015,.012,1.1,dark);box(g,0,.17,.95,.25,.04,1.12,oak);
+   for(const s of [-.32,.32])box(g,s,.12,.03,.16,.12,1.0,oak);}
+  plaqueAt(['Office',''],1.6,12.73,Math.PI*0);
+  // BBA Career Services 2.116 back door: oak leaf, glass sidelight with blinds and lettering, transom, emergency-exit note
+  {const g=new THREE.Group();g.position.set(3.4-.07,0,14.2);g.rotation.y=-Math.PI/2;root.add(g);
+   box(g,0,0,1.9,.06,2.95,0,dark);box(g,-.45,.035,.9,.02,2.2,.02,oak);
+   const blinds=finishTexture(256,384,ctx=>{ctx.fillStyle='#a0612a';ctx.fillRect(0,0,256,384);ctx.fillStyle='#c47c3a';for(let y=0;y<384;y+=9)ctx.fillRect(0,y,256,6);
+     ctx.fillStyle='#161616';ctx.font='54px Georgia,serif';['BBA','CAREER','SERVICES'].forEach((t,k)=>ctx.fillText(t,22,120+k*62,220));});
+   const side=new THREE.Mesh(new THREE.PlaneGeometry(.75,2.05),new THREE.MeshStandardMaterial({map:blinds,roughness:.3}));side.position.set(.5,1.1,.04);g.add(side);
+   const tr=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.55),new THREE.MeshStandardMaterial({color:0x8fa3ad,roughness:.15}));tr.position.set(0,2.6,.04);g.add(tr);
+   box(g,0,.045,1.9,.03,.05,2.3,dark);box(g,.08,.045,.05,.03,2.95,0,dark);
+   const note=new THREE.Mesh(new THREE.PlaneGeometry(.22,.17),new THREE.MeshBasicMaterial({map:finishTexture(160,124,ctx=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,160,124);
+     ctx.fillStyle='#c22';ctx.font='700 15px sans-serif';ctx.textAlign='center';ctx.fillText('EMERGENCY EXIT',80,28);ctx.fillStyle='#111';ctx.fillText('PLEASE USE FRONT',80,62);ctx.fillText('ENTRANCE  →',80,90);})}));
+   note.position.set(-.45,1.55,.05);g.add(note);box(g,-.78,.07,.04,.04,.12,1.0,dark);}
+  plaqueAt(['','2.116'],3.4-.08,15.0,-Math.PI/2);
+  waypoints.push([-.9,13.2],[1.6,13.6],[2.5,14.2]);
   destination('gsb-lockers','Storage lockers beside 2.120','Short corridor between the Halliburton award wall and BBA Career Management 2.116; storage lockers line the right side.',[-.45,19.8],1.3,1.4);
-  waypoints.push([-.55,22.9],[-.55,20.0],[-.55,16],[-.75,13]);
+  waypoints.push([-.9,22.9],[-.9,20.0],[-.9,16.5],[-.9,14.4]);
   root.userData.lockerCorridor={...c,frontX,columns,rows};
 }
 
