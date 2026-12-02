@@ -132,6 +132,7 @@ function registerLevel(model, level, reference, alignment) {
   const sourceLights=[];
   model.scene.updateMatrixWorld(true);
   const before=new THREE.Vector3(),after=new THREE.Vector3(),inverse=new THREE.Matrix4();
+  const floorUvOrigin=toWorld([0,0]);
   model.scene.traverse(object=>{
     if(object.isLight){
       sourceLights.push(object);
@@ -143,12 +144,15 @@ function registerLevel(model, level, reference, alignment) {
     }
     if(level===4 || !object.isMesh) return;
     const geom=object.geometry.clone(),pos=geom.attributes.position;
+    const floorUV=object.userData.registeredFloorUV?geom.attributes.uv:null;
     inverse.copy(object.matrixWorld).invert();
     for(let i=0;i<pos.count;i++){
       before.fromBufferAttribute(pos,i).applyMatrix4(object.matrixWorld);
       const [wx,wz]=alignArchitecture(object,[before.x,before.z]);
       after.set(wx,before.y,wz).applyMatrix4(inverse);
       pos.setXYZ(i,after.x,after.y,after.z);
+      // Project the terrazzo in its aligned floor plane to keep thin triangles from stretching the tile pattern.
+      floorUV?.setXY(i,wz-floorUvOrigin[1],wx-floorUvOrigin[0]);
     }
     geom.computeVertexNormals();
     geom.computeBoundingBox();
