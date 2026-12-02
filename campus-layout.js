@@ -701,9 +701,30 @@ function addCbaLanding(f,reference,bridges) {
   const shared=objects.clone();
   const originals=[],copies=[];
   objects.traverse(o=>originals.push(o));shared.traverse(o=>copies.push(o));
+  if(f.level===5){
+    // The reference study area has double-height walls. Its Level 5 copy
+    // must stop at this floor's ceiling instead of protruding into Level 6.
+    shared.updateMatrixWorld(true);
+    const vertex=new THREE.Vector3(),bounds=new THREE.Box3();
+    shared.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      bounds.setFromObject(mesh);
+      if(bounds.max.y<=h+.001)return;
+      if(bounds.min.y>=h-.001){mesh.visible=false;return;}
+      const geometry=mesh.geometry.clone(),position=geometry.attributes.position;
+      const inverse=mesh.matrixWorld.clone().invert();
+      for(let i=0;i<position.count;i++){
+        vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+        vertex.y=Math.min(vertex.y,h);
+        vertex.applyMatrix4(inverse);position.setXYZ(i,vertex.x,vertex.y,vertex.z);
+      }
+      geometry.computeBoundingBox();geometry.computeBoundingSphere();
+      mesh.geometry=geometry;
+    });
+  }
   f.root.add(shared);
   const cameraSet=new Set(camera);
-  originals.forEach((o,i)=>{if(cameraSet.has(o))f.cam.push(copies[i]);});
+  originals.forEach((o,i)=>{if(cameraSet.has(o)&&copies[i].visible)f.cam.push(copies[i]);});
   shared.getObjectByName('CBA 4.200A plaque')?.parent.remove(shared.getObjectByName('CBA 4.200A plaque'));
   const directory=shared.getObjectByName('CBA floor directory');
   if(directory)f.directoryPanel=directory.children[1];
