@@ -3417,7 +3417,7 @@ return {scene,H,colliders,segs,camBlockers,point:V,zoneAt,ROOM_DB,ALIAS,NODES,EN
   elevatorFace:[[GSB_ELEVATORS.left,GSB_ELEVATORS.front],[GSB_ELEVATORS.right,GSB_ELEVATORS.front]].map(V),
   layoutSwingDoors:swingDoors.layoutSwingDoors,canPushThroughDoor:swingDoors.canPushThroughDoor,
   animate(dt,time,position){swingDoors.update(dt,position);},
-  hallwayFixtures:{makeBin,makeDrinkingFountain,makeFireCabinet,metal:M.brushed,oak:M.oak,base:M.base},
+  hallwayFixtures:{makeBin,makeDrinkingFountain,makeFireCabinet,stairDoubleDoor,metal:M.brushed,oak:M.oak,base:M.base},
   makeAvatar(c){const av=avatar(c);scene.remove(av.g,av.sh);return av;},
   bounds:[[X(350),Z(445)],[X(1620),Z(1612)]],
   footprint:[INTERIOR,NRG_ROOM,NRG_PRINT_ROOM,...NRG_STUDY_ENTRIES.map(room=>room.footprint),FORD_INTERIOR,FORDPOLY,OUTW].map(poly=>poly.map(V)),
