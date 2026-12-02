@@ -25,7 +25,8 @@ const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thir
 const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
-const lowerCeilingOpenings=[plazaVoid,middle.gsb,middle.cba];
+// Level 2's plaza ceiling already ends at the bulkhead. The upper opening extends inward over that soffit.
+const lowerCeilingOpenings=[middle.gsb,middle.cba];
 clipArchitecture(second.ceiling,lowerCeilingOpenings);
 for(const {pos,housing,panel} of second.ceilingFixtures){
   if(lowerCeilingOpenings.some(rect=>insideRect(secondFloor.plan(pos),rect,.4))){

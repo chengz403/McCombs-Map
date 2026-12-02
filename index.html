@@ -961,8 +961,6 @@ const lobbyTerrazzo = finishTexture(1024,1024,(ctx,random)=>{
 lobbyTerrazzo.wrapS = lobbyTerrazzo.wrapT = THREE.RepeatWrapping;
 lobbyTerrazzo.repeat.set(1/3.2,1/3.2);
 const lobbyFlooring = new THREE.MeshStandardMaterial({map:lobbyTerrazzo, roughness:.1, metalness:.06});
-const plazaPane = new THREE.MeshStandardMaterial({color:0xaabfc8, transparent:true, opacity:.1, roughness:.08, depthWrite:false});
-const bronzeGlass = new THREE.MeshStandardMaterial({color:0x2e251c, transparent:true, opacity:.52, roughness:.1, depthWrite:false});
 const ceilingTexture = finishTexture(256,256,(ctx,random)=>{
   ctx.fillStyle='#ece9e2';
   ctx.fillRect(0,0,256,256);
@@ -997,6 +995,8 @@ const hall = (x, y) => [(x - 79.2) * P + 11.7, (y - 589.7) * P + 24.7];
 const hx = x => (x - 79.2) * P + 11.7, hz = y => (y - 589.7) * P + 24.7;
 const plan = ([x, z]) => [(x - 11.7) / P + 79.2, (z - 24.7) / P + 589.7];
 const LOW = 3.12, HIGH = 4.45;                 // ceiling heights: aisle and passages, Hall of Honors
+const LB = {SZ:64.55, WX:-11.72, SX:.73, NZ:60.16, EAVE:4.4, EDGE:64.7};
+const deanFront = {start:56.22,end:63.21};
 const TALL = 8.4;                              // the double-height bay over the Hall of Honors entrance (coffered ceiling)
 const TALLZONE = {x1:730, x2:950, y1:217.8, y2:545.3};   // in Hall-plan units: the vestibule and the bay in front of it
 // GSB plan: north is to the right, 0.0959 m per unit (its door leaves are 9.5 units = 36 in). Rotated so plan x runs
@@ -1075,7 +1075,7 @@ function area(transform, polygon, height = LOW, holes = [], roofMesh = true, flo
   floorAreas.push(points);
   floorHoles.push(...rooms);
   ceilings.push({points, height});
-  surface(points, 0, floorMaterial, root, rooms);
+  if(floorMaterial)surface(points,0,floorMaterial,root,rooms);
   if (!roofMesh) return;
   const roof = surface(points, height, ceilingTile, ceiling, rooms);
   roof.rotation.x = Math.PI / 2;
@@ -1187,13 +1187,13 @@ area(world, rectangle(5.84,26.2,8.64,27.85));
 area(world,rectangle(41.88,56.05364,45.0,59.79664),LOW,[],false,lobbyFlooring);
 // The hallway ends at each closed door. Room destinations stay on the public side.
 const closedFronts = [];
-function alcove(transform, doorway, approach, width) {
+function alcove(transform, doorway, approach, width, finish = true) {
   const [x,z] = transform(...doorway), [ax,az] = transform(...approach);
   const length = Math.hypot(ax-x,az-z);
   const nx = (ax-x)/length, nz = (az-z)/length;
   const tx = nz, tz = -nx;
   area(world, [[ax+tx*width/2,az+tz*width/2],[x+tx*width/2,z+tz*width/2],
-    [x-tx*width/2,z-tz*width/2],[ax-tx*width/2,az-tz*width/2]]);
+    [x-tx*width/2,z-tz*width/2],[ax-tx*width/2,az-tz*width/2]],LOW,[],finish,finish?flooring:null);
   return {x,z,nx,nz,tx,tz,angle:Math.atan2(nx,nz)};
 }
 function room(transform, id, name, detail, doorway, approach, number) {
@@ -1204,11 +1204,16 @@ function room(transform, id, name, detail, doorway, approach, number) {
   destination(id,name,detail,[front.x+front.nx*.82,front.z+front.nz*.82]);
 }
 function elevator(transform,id,name,doorway,approach,cars) {
-  const front=alcove(transform,doorway,approach,cars===2?4.3:2.26);
+  const front=alcove(transform,doorway,approach,cars===2?4.3:2.26,cars!==2);
   if (cars===2) {
     const {x,z,nx,nz,tx,tz}=front;
     const cabin=(depth,side)=>[x-nx*depth+tx*side,z-nz*depth+tz*side];
-    area(world,[cabin(-.12,-2.15),cabin(-.12,2.15),cabin(1.48,2.15),cabin(1.48,-2.15)]);
+    area(world,[cabin(-.12,-2.15),cabin(-.12,2.15),cabin(1.48,2.15),cabin(1.48,-2.15)],LOW,[],false,null);
+    // Carry one floor and ceiling behind the edge of the main corridor finish.
+    const [ax,az]=transform(...approach),approachDepth=-Math.hypot(ax-x,az-z);
+    const pad=[cabin(approachDepth,-2.15),cabin(approachDepth,2.15),cabin(1.48,2.15),cabin(1.48,-2.15)];
+    surface(pad,-.025,lobbyFlooring,root);
+    surface(pad,LOW+.035,ceilingTile,ceiling);
   }
   closedFronts.push({...front,type:'elevator',id,cars});
   waypoints.push(transform(...approach));
@@ -1287,9 +1292,11 @@ const seenWall = new Set();
 for (const [a,b] of edges) {
   const dx=b[0]-a[0], dz=b[1]-a[1], length=Math.hypot(dx,dz);
   const breaks=[0,1];
-  for (const [bx,bz] of [[-11.72,54.4]]) {                 // fixed break at the end of the Dean's storefront
-    const t=((bx-a[0])*dx+(bz-a[1])*dz)/(length*length), qx=a[0]+dx*t-bx, qz=a[1]+dz*t-bz;
-    if (t>0 && t<1 && Math.hypot(qx,qz)<.01) breaks.push(t);
+  if(Math.max(a[0],b[0])<LB.WX+.48 && Math.abs(dz)>.01){
+    for(const z of [deanFront.start,deanFront.end]){
+      const t=(z-a[1])/dz;
+      if(t>0&&t<1)breaks.push(t);
+    }
   }
   for (const [c,d] of edges) {
     const ex=d[0]-c[0], ez=d[1]-c[1], cx=c[0]-a[0], cz=c[1]-a[1];
@@ -1320,11 +1327,13 @@ for (const [a,b] of edges) {
     const honorsGlazing=planX>=824.2 && planY>=217 && planY<=546;
     const [gpx,gpy] = gsbPlan([x,z]);
     const plazaGlass = Math.abs(gpx-341.5)<3 && gpy>384 && gpy<541;
-    const deanGlass = Math.abs(gpy-408.2)<1.6 && gpx>358 && gpx<428.6;      // the Dean's Office storefront, in bronze glass to 3.15 m
+    // The plaza curtain wall and Dean's Office have their own framed panels. Keep the traced collision boundary.
+    const deanSide=x<LB.WX+.48&&z>=deanFront.start&&z<LB.SZ-.17;
+    const stoneSide=Math.abs(x-LB.SX)<.07&&z>LB.NZ&&z<LB.SZ;
     const side = onFloor([x+nx,z+nz]) ? 1 : -1;
     const topOfWall = ceilingAt([x+side*nx*8,z+side*nz*8]) + .03;   // run slightly past the ceiling so no sky shows at the joint
     if(x>41.92&&z>55.9&&z<60.0)continue; // The exterior landing has open sides.
-    wallBetween(p,q,honorsGlazing?null:plazaGlass?plazaPane:deanGlass?bronzeGlass:paint,deanGlass?3.15:topOfWall);
+    wallBetween(p,q,honorsGlazing||plazaGlass||deanSide||stoneSide?null:paint,topOfWall);
   }
 }
 
@@ -1370,9 +1379,10 @@ for (const front of closedFronts) {
 
   if (type==='elevator') {
     const bank={id,nx,nz,cars:[]};
+    const recessed=id==='gsb-elevators';
+    if(recessed)trim(0,.103,2.37,4.04,.752,.082,elevatorBronze);
     for (let car=0;car<cars;car++) {
       const center=(car-(cars-1)/2)*1.94;
-      const recessed=id==='gsb-elevators';
       const cabinDepth=recessed?1.36:.16;
       trim(center,-cabinDepth,.014,1.62,2.28,.085,recessed?maple:darkPanel);
       trim(center,-cabinDepth/2,.012,1.57,.065,cabinDepth,kickPlate);
@@ -1391,7 +1401,7 @@ for (const front of closedFronts) {
       trim(center,.145,2.215,1.67,.12,.082,kickPlate);
       trim(center,.174,.006,1.57,.023,.165,kickPlate);
       trim(center,.157,2.49,.48,.245,.052,darkPanel);
-      plaque(center,.187,2.61,'▲  2',.37,.16,'#ffb46d');
+      plaque(center,.20,2.61,'▲  2',.37,.16,'#ffb46d');
       const lantern=trim(center-.304,.151,2.59,.045,.045,.027,elevatorGlow);
       lantern.userData.noMerge=true;
       bank.cars.push({leaves,lantern});
@@ -1406,13 +1416,13 @@ for (const front of closedFronts) {
       button.position.set(x+offset*tx+.15*nx,y,z+offset*tz+.15*nz);
       root.add(button);
     }
-    if (id==='gsb-elevators') {
+    if (recessed) {
       // Keep the car at this landing while the visible doors cycle.
       const barrier=trim(0,.12,0,3.75,.07,.09,frame);
       barrier.visible=false;
       solidMeshes.push(barrier);
     }
-    plaque(0,.086,2.92,cars===2?'GSB ELEVATORS':'CBA ELEVATOR',1.64,.24);
+    plaque(0,recessed ? .224 : .086,2.92,cars===2?'GSB ELEVATORS':'CBA ELEVATOR',1.64,.24);
     elevatorBanks.push(bank);
     continue;
   }
@@ -2318,26 +2328,37 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     box(root,EASTX-.012,30.0,.024,.62,.8,1.15,black);decal(.56,.74,new THREE.MeshBasicMaterial({map:t}),EASTX-.026,1.55,30.0,-Math.PI/2);}
 
   wallBetween([GSB_LOCKER_CORRIDOR.wallX,NORTH],[8.77,NORTH],paint,LOW);
-  // The lounge sits back from the fire doors, with framed glazing and a shallow oak surround.
-  const loungeX=8.36,lounge=new THREE.Group();
+  // The oak portal and its poster gallery sit west of the fire doors.
+  const loungeX=7.81,lounge=new THREE.Group();
   lounge.name='McCombs Success Scholars entrance';
   lounge.position.set(loungeX,0,NORTH+.08);root.add(lounge);
-  const glassInset=mat(0x72828a,.53),glassHighlight=mat(0xa4aaa7,.62),surround=mat(0x765332,.64);
+  const surround=mat(0x765332,.64),brass=mat(0xb38b53,.44);
   const trim=(x,z,w,d,h,y,material)=>box(lounge,x,z,w,d,h,y,material);
   trim(0,-.012,2.10,.054,2.77,0,surround);
   trim(0,.027,1.79,.055,2.47,0,black);
-  trim(-.40,.055,.88,.055,2.15,.02,oakLeaf);
-  trim(.50,.057,.81,.032,2.13,.074,glassInset);
-  trim(0,.057,1.72,.032,.28,2.20,glassInset);
-  trim(0,.077,.050,.023,.28,2.20,black);
-  trim(.043,.081,.045,.035,2.18,.026,black);
-  trim(.50,.079,.81,.029,.052,.19,black);
-  trim(-.40,.094,.59,.026,.67,1.12,black);
-  trim(-.40,.110,.51,.019,.59,1.16,glassInset);
-  trim(-.40,.122,.47,.003,.05,1.63,glassHighlight);
-  trim(.50,.083,.81,.017,.17,1.44,glassHighlight);
-  trim(-.04,.119,.065,.028,.25,.91,black);
-  trim(-.086,.146,.13,.039,.026,1.025,steel);
+  trim(-.36,.055,.98,.055,2.15,.025,doorWood);
+  trim(.155,.078,.057,.039,2.18,.026,black);
+  const glazing=new THREE.MeshStandardMaterial({roughness:.32,map:finishTexture(256,512,(ctx,random)=>{
+    const tint=ctx.createLinearGradient(0,0,256,512);
+    tint.addColorStop(0,'#b6bec0');tint.addColorStop(.52,'#7e8b8b');tint.addColorStop(1,'#4f5d61');
+    ctx.fillStyle=tint;ctx.fillRect(0,0,256,512);
+    ctx.fillStyle='rgba(236,235,221,.18)';
+    ctx.beginPath();ctx.moveTo(0,136);ctx.lineTo(256,43);ctx.lineTo(256,112);ctx.lineTo(0,202);ctx.fill();
+    for(let i=0;i<1200;i++)ctx.fillRect(random()*256,random()*512,1,1);
+  })});
+  for(const [x,w,y,h] of [[-.39,.56,.83,1.24],[.50,.60,.27,1.84],[0,1.69,2.21,.22]]){
+    trim(x,.087,w+.054,.026,h+.054,y-.027,deepWood);
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(w,h),glazing);
+    pane.position.set(x,y+h/2,.103);lounge.add(pane);
+  }
+  trim(.50,.107,.60,.025,.035,1.31,black);
+  trim(-.36,.092,.87,.023,.12,.05,kickPlate);
+  trim(-.36,.090,.65,.020,.06,.71,deepWood);
+  for(const y of [.24,1.09,1.96])trim(-.81,.094,.042,.027,.087,y,brass);
+  trim(.038,.104,.058,.028,.23,.89,black);
+  trim(.001,.135,.13,.049,.032,1.015,steel);
+  trim(1.12,.022,.071,.034,.109,1.02,black);
+  trim(1.12,.041,.039,.013,.025,1.079,brass);
   const star=finishTexture(96,96,ctx=>{
     ctx.strokeStyle='#4a3120';ctx.lineWidth=5;
     ctx.beginPath();ctx.arc(48,48,36,0,Math.PI*2);ctx.stroke();
@@ -2355,9 +2376,16 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     const rosette=new THREE.Mesh(new THREE.PlaneGeometry(.16,.16),starMaterial);
     rosette.position.set(side*.95,2.62,.02);lounge.add(rosette);
   }
-  for(const y of [2.58,2.62,2.66,2.70])trim(0,.021,1.57,.016,.01,y,deepWood);
-  sign('MSS Lounge',loungeX-.40,NORTH+.213,0,.37,.15,1.48,'#f5e9d5');
-  sign('McCombs Success Scholars',loungeX+.50,NORTH+.183,0,.72,.115,1.526,'#f5e9d5');
+  for(const y of [2.46,2.48,2.75])trim(0,.021,1.57,.016,.01,y,deepWood);
+  const header=finishTexture(960,160,ctx=>{
+    ctx.fillStyle='#573127';ctx.fillRect(0,0,960,160);
+    ctx.strokeStyle='#d2a66a';ctx.lineWidth=3;ctx.strokeRect(9,9,942,142);
+    ctx.textAlign='center';ctx.fillStyle='#f4e4c8';
+    ctx.font='600 52px Georgia,serif';ctx.fillText('McCombs Success Scholars',480,79,890);
+    ctx.font='600 28px sans-serif';ctx.fillText('MSS LOUNGE',480,124);
+  });
+  decal(1.63,.27,new THREE.MeshBasicMaterial({map:header}),loungeX,2.607,NORTH+.111);
+  sign('MSS Lounge',loungeX+.50,NORTH+.206,0,.53,.122,1.50,'#f5e9d5');
   plaque(['','2.118'],loungeX+1.21,1.55,NORTH+.082,0,.12,.20);
 
   // Low-detail illustrations keep the gallery in the same style as the rest of the floor.
@@ -2366,7 +2394,7 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
     ['Employer Networking','#8b9c9e','#d1c4af'],['Career Expos','#9b7e61','#cfab83'],
   ];
   for(const [i,[caption,tone,sky]] of gallery.entries()){
-    const x=3.28+i*1.04;
+    const x=2.73+i*1.04;
     const poster=finishTexture(192,256,ctx=>{
       ctx.fillStyle=sky;ctx.fillRect(0,0,192,256);
       ctx.fillStyle=tone;ctx.fillRect(0,103,192,153);
@@ -2410,10 +2438,10 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   const front=panel([['←',['Career Management','BBA Program','Canfield Business','Honors'],'left'],['↑',['Dean’s Office','Harkey Institute for','Entrepreneurial Studies','· Entrepreneurship Minor'],'center'],['→',['McCombs Success','Scholars'],'right']]);
   const back=panel([['←',['McCombs Success','Scholars'],'left'],['↑',['Hall of Honors','Faculty Honors Hall'],'center'],['→',['Career Management','BBA Program','Canfield Business','Honors'],'right']]);
   const sx=9.4,sz=(NORTH+SOUTH)/2;
-  box(root,sx,sz,.06,2.96,.6,2.21,black);
-  decal(2.9,.56,new THREE.MeshBasicMaterial({map:front}),sx+.032,2.51,sz,Math.PI/2);
-  decal(2.9,.56,new THREE.MeshBasicMaterial({map:back}),sx-.032,2.51,sz,-Math.PI/2);
-  for(const dz of [-1.1,1.1])box(root,sx,sz+dz,.02,.02,LOW-2.81,2.81,steel);
+  box(root,sx,sz,.06,2.25,.46,2.40,black);
+  decal(2.19,.42,new THREE.MeshBasicMaterial({map:front}),sx+.034,2.63,sz,Math.PI/2);
+  decal(2.19,.42,new THREE.MeshBasicMaterial({map:back}),sx-.034,2.63,sz,-Math.PI/2);
+  for(const dz of [-.84,.84])box(root,sx,sz+dz,.02,.02,LOW-2.86,2.86,steel);
 }
 destination('stair7','Stair 7 · Floor 2','West side of the cross corridor, off the GSB–CBA hallway.',[7.1,34.5]);
 
@@ -2446,7 +2474,6 @@ function plaques(transform,x,y,count,alongX) {
 // and the north edge of the glazed atrium (z). The atrium roof is a glazed mono-pitch roof that falls toward the plaza.
 const lmatCache = new Map();
 const lmat = (color, roughness = .85) => { const key = color+'|'+roughness; if (!lmatCache.has(key)) lmatCache.set(key, mat(color, roughness)); return lmatCache.get(key); };
-const LB = {SZ:64.55, WX:-11.72, SX:.73, NZ:60.16, EAVE:4.4, EDGE:64.7};
 LB.PITCH = Math.tan(Math.PI/6);                              // the glazed roof rises at 30 degrees toward the north
 LB.roofY = z => LB.EAVE + (LB.EDGE - z) * LB.PITCH;
 LB.RIDGE = LB.roofY(LB.NZ);
@@ -2520,7 +2547,7 @@ function letters(lines, widthM, heightM, {color='#a98040', shadow='rgba(40,25,10
 }
 const plane = (w,h,material,x,y,z,ry=0) => { const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material); m.position.set(x,y,z); m.rotation.y=ry; root.add(m); return m; };
 // A wall profile in the (z,y) plane: a flat sheet standing at x with its face looking toward +x (facing=1) or -x (facing=-1).
-function profile(x, facing, points, material, thickness=.1) {
+function profile(x, facing, points, material) {
   const shape=new THREE.Shape(points.map(([z,y])=>new THREE.Vector2(z,y)));
   const geo=new THREE.ShapeGeometry(shape);
   const mesh=new THREE.Mesh(geo,material); mesh.position.set(x,0,0); mesh.rotation.y=facing>0?Math.PI/2:-Math.PI/2;
@@ -2541,6 +2568,7 @@ function planter(x,z,s,leaves) {
   const {SZ,WX,SX,NZ,EAVE}=LB, zf=SZ-.13, DOOR=2.2, posts=[-10.6,-8.6,-6.5,-4.4,-2.4];
   const dark=new THREE.MeshStandardMaterial({color:0x1d1d1c, metalness:.3, roughness:.55});
   for (const x of posts) box(root,x,zf,.17,.15,2.24,0,dark);                              // door-set posts
+  const glazing=(xa,xb,y0,y1,z)=>plane(xb-xa,y1-y0,mClear,(xa+xb)/2,(y0+y1)/2,z);
   for (let i=0;i<4;i++) {
     const x0=posts[i], x1=posts[i+1], mid=(x0+x1)/2, w=(x1-x0-.17)/2;
     for (const side of [-1,1]) {
@@ -2549,6 +2577,7 @@ function planter(x,z,s,leaves) {
       box(root,cx,zf,w,.07,.14,DOOR-.14,dark);                                             // top rail
       box(root,cx,zf,w,.07,.3,.02,dark);                                                   // bottom rail
       box(root,cx,zf,w,.07,.15,.93,dark);                                                  // mid rail
+      glazing(cx-w/2+.04,cx+w/2-.04,.24,DOOR-.08,zf);
       box(root,cx,zf-.1,w*.8,.04,.045,1.03,mBrass);                                        // push bar
       for (const sx of [-1,1]) box(root,cx+sx*(w*.4),zf-.06,.04,.06,.07,1.03,mBrass);      // bar brackets
     }
@@ -2560,6 +2589,8 @@ function planter(x,z,s,leaves) {
   for (const x of [-11.3,-10.95]) mullion(x,0,2.3);
   for (let x=-1.5;x<=.7;x+=1.05) mullion(x,0,2.3);
   for (const [xa,xb] of [[WX,-10.6],[-2.4,SX]]) { box(root,(xa+xb)/2,gz,xb-xa,.1,.09,.9,dark); box(root,(xa+xb)/2,gz,xb-xa,.1,.2,0,dark); }
+  for(const [xa,xb] of [[WX,-10.6],[-2.4,SX]])glazing(xa,xb,.2,DOOR+.04,gz);
+  glazing(WX,SX,DOOR+.62,EAVE,gz);
   box(root,(WX+SX)/2,gz,SX-WX,.12,.58,DOOR+.04,dark);                                      // continuous fascia at the head-beam height
   for (let x=WX+.35;x<=SX;x+=1.0376) mullion(x,DOOR+.62,EAVE);                              // clerestory mullions, one per roof rafter
   box(root,(WX+SX)/2,gz,SX-WX,.12,.1,EAVE-.1,dark);                                       // eave beam
@@ -2568,7 +2599,7 @@ function planter(x,z,s,leaves) {
   wet.position.set(-11.0,.31,SZ-.55); wet.rotation.y=Math.PI/4; root.add(wet);
   box(root,-10.85,SZ-.22,.07,.07,1.05,0,mChrome);
   const sticker=new THREE.MeshBasicMaterial({color:0xf2cf1c});          // yellow round stickers on the door glass
-  for (const x of [-10.3,-9.0,-7.9,-6.0,-4.9]) { const d=new THREE.Mesh(new THREE.CircleGeometry(.055,16),sticker); d.position.set(x,1.5,zf-.04); root.add(d); }
+  for (const x of [-10.3,-9.0,-7.9,-6.0,-4.9]) { const d=new THREE.Mesh(new THREE.CircleGeometry(.055,16),sticker); d.position.set(x,1.5,zf-.04); d.rotation.y=Math.PI;root.add(d); }
   // outside: sky, buildings, an autumn tree and the paved plaza, painted on a backdrop behind the doors
   const view=finishTexture(2048,512,(ctx,random)=>{
     const g=ctx.createLinearGradient(0,0,0,512); g.addColorStop(0,'#4f8fd6'); g.addColorStop(.5,'#9cc4ec'); g.addColorStop(1,'#e8dcc6');
@@ -2591,6 +2622,16 @@ function planter(x,z,s,leaves) {
   });
   const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(60,15),new THREE.MeshBasicMaterial({map:view,toneMapped:false}));
   backdrop.position.set(-6,6.2,SZ+7.5); backdrop.rotation.y=Math.PI; root.add(backdrop);
+  const paving=finishTexture(256,256,(ctx,random)=>{
+    ctx.fillStyle='#a7a39a';ctx.fillRect(0,0,256,256);
+    for(let i=0;i<520;i++){
+      ctx.fillStyle=i%2?'rgba(76,71,62,.14)':'rgba(246,237,216,.22)';
+      ctx.fillRect(random()*256,random()*256,1+random()*2,1);
+    }
+    ctx.fillStyle='#827e75';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);
+  });
+  paving.wrapS=paving.wrapT=THREE.RepeatWrapping;paving.repeat.set(.9,.9);
+  surface(rectangle(WX-2,SZ-.04,SX+2,SZ+7.55),-.025,new THREE.MeshStandardMaterial({map:paving,roughness:.82}),root);
   // brick tower rising north of the roof, seen through the glass (photos 5, 6)
   const brick=finishTexture(256,256,(ctx,random)=>{ ctx.fillStyle='#b08a6a'; ctx.fillRect(0,0,256,256);
     for(let i=0;i<500;i++){ ctx.fillStyle=`rgba(${120+random()*60|0},${80+random()*40|0},${60+random()*30|0},.25)`; ctx.fillRect(random()*256,random()*256,10,3); }
@@ -2611,26 +2652,30 @@ function planter(x,z,s,leaves) {
   for (let x=WX+.35;x<=SX+.01;x+=1.0376) { const m=rafter.clone(); m.position.set(x,yc,zc); m.rotation.x=tilt; root.add(m); }
   for (const t of [0,.25,.5,.75,1]) { const m=new THREE.Mesh(new THREE.BoxGeometry(SX-WX,.13,.09),mDark);
     m.position.set((WX+SX)/2,EAVE+(RIDGE-EAVE)*t,EDGE-(EDGE-NZ)*t); m.rotation.x=tilt; root.add(m); }
-  // The lightwell opens toward the Level 3 balcony, with an end return at CBA.
-  box(root,SX+.02,NZ+.6,.14,1.3,RIDGE-3.04,3.12,mBlueMetal);
+  // Close the edge under the Level 3 balcony and leave the opening above its floor clear.
+  const slabTop=STORY,bulkheadDepth=.14;
+  box(root,(WX+SX)/2,NZ-bulkheadDepth/2,SX-WX,bulkheadDepth,slabTop-LOW+.04,LOW-.04,mBlueMetal);
+  box(root,(WX+SX)/2,NZ+.014,SX-WX,.032,.072,LOW-.072,mDark);
+  for(let x=WX+1.23;x<SX-.1;x+=1.23)box(root,x,NZ+.002,.012,.012,slabTop-LOW,LOW,mDark);
+  box(root,SX+.02,NZ+.6,.14,1.3,slabTop-LOW,LOW,mBlueMetal);
   // west wall above the storefront: the blue-grey metal panels again (two courses) and pale plaster above, under the roof line
   const wp=(z0,z1,y0,y1,m)=>profile(WX+.025,1,[[z0,y0],[z1,y0],[z1,Math.min(y1,LB.roofY(z1))],[z0,Math.min(y1,LB.roofY(z0))]],m);
-  wp(NZ,62.67,3.12,4.45,mBlueMetal); wp(NZ,62.67,4.45,5.8,lmat(0x6b7d96,.4)); wp(NZ,62.67,5.8,9,mUpperWall);
-  wp(62.67,SZ,2.95,9,mUpperWall);
+  wp(NZ,deanFront.end,LOW,4.45,mBlueMetal); wp(NZ,deanFront.end,4.45,5.8,lmat(0x6b7d96,.4)); wp(NZ,deanFront.end,5.8,9,mUpperWall);
+  wp(deanFront.end,LB.EDGE,LOW,9,mUpperWall);
   // east: stone Hall of Fame wall, a trapezoid under the sloping glass (travertine courses, bronze lettering, 6 x 4 plaques)
-  const z0=60.16, z1=64.35, face=SX-.17;
+  const z0=NZ, z1=LB.EDGE, face=SX-.035;
   profile(face,-1,[[z0,0],[z1,0],[z1,LB.roofY(z1)],[z0,LB.roofY(z0)]],stone);
-  box(root,SX-.08,(z0+z1)/2,.15,z1-z0,LB.roofY(z0)-.2,0,lmat(0xb9ae9a,.8)).visible=false;
   const hf=letters([['McCOMBS SCHOOL',92],['OF BUSINESS',92],['HALL OF FAME',92]],2.2,1.0,{color:'#9b7a3d'});
-  plane(2.2,1.0,hf,face-.012,2.78,61.9,-Math.PI/2);
-  const yrs=letters([['1952 – 1988',60]],1.0,.18,{color:'#8a6c3a'}); plane(1.0,.18,yrs,face-.012,2.2,61.9,-Math.PI/2);
+  const fameZ=62.42;
+  plane(2.2,1.0,hf,face-.012,2.78,fameZ,-Math.PI/2);
+  const yrs=letters([['1952 – 1988',60]],1.0,.18,{color:'#8a6c3a'}); plane(1.0,.18,yrs,face-.012,2.2,fameZ,-Math.PI/2);
   const pl=new THREE.Mesh(new THREE.BoxGeometry(.025,.3,.3),plaqueMats[0]);
   for (let c=0;c<6;c++) for (let r=0;r<4;r++) {
     const m=pl.clone(); m.material=plaqueMats[(r===1&&c===5)||(r===2&&c>=4)?1:0];
-    m.position.set(face-.014,.88+r*.37,61.9+(c-2.5)*.37); root.add(m);
+    m.position.set(face-.017,.88+r*.37,fameZ+(c-2.5)*.37); root.add(m);
   }
   // a white double outlet low on the wall behind the sofa
-  box(root,face-.01,61.1,.02,.08,.12,.32,lmat(0xece9e2,.5));
+  box(root,face-.012,fameZ-.18,.02,.08,.12,.32,lmat(0xece9e2,.5));
 }
 // ---- Atrium floor, mats, seating nook, railing and plants (photos 3, 5, 6) ------------------------------------------------------
 {
@@ -2673,21 +2718,21 @@ function planter(x,z,s,leaves) {
     for (const dz of [-len/2+.12,len/2-.12]) for (const dx of [-.3,.3]) part(dx,0,dz,.06,.1,.06);
     const hit=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,len),lmat(0x000000)); hit.position.set(cx,.45,cz); hit.rotation.y=rot; hit.visible=false; root.add(hit); solidMeshes.push(hit);
   }
-  sofa(.45,61.9,2.2,0,slate);                                 // against the stone wall, facing west
-  sofa(-.35,64.0,2.0,Math.PI/2,navy);                         // navy sofa along the glass in the south-east corner, facing north
+  sofa(.24,62.42,2.2,0,slate);                                // against the stone wall, facing west
+  sofa(-.61,63.91,1.82,-Math.PI/2,navy);                       // alongside the doors, facing inward
   const cube=(x,z,s,m)=>{ solidMeshes.push(Object.assign(box(root,x,z,s,s,s*.95,0,m),{visible:true})); };
-  cube(-.5,60.5,.46,ottomanMat); cube(-.5,63.2,.5,ottomanMat);
-  for (const z of [61.5,62.3]) {                              // small round tables on thin legs
-    const top=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.03,24),lmat(0xe9e9e6,.5)); top.position.set(-.3,.74,z); root.add(top);
-    box(root,-.3,z,.04,.04,.72,0,metalLeg); box(root,-.3,z,.4,.4,.02,0,metalLeg);
+  cube(-.52,61.12,.46,ottomanMat); cube(-.58,63.18,.44,ottomanMat);
+  for (const z of [61.94,62.68]) {                            // small round tables on thin legs
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.03,24),lmat(0xe9e9e6,.5)); top.position.set(-.57,.74,z); root.add(top);
+    box(root,-.57,z,.04,.04,.72,0,metalLeg); box(root,-.57,z,.32,.32,.02,0,metalLeg);
   }
-  { const g=new THREE.Group(); g.position.set(-1.25,0,60.45); g.rotation.y=Math.PI*.9; root.add(g);   // swivel chair on a five-star base
+  { const x=-1.04,z=60.73,g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=Math.PI*.9; root.add(g);   // swivel chair on a five-star base
     const seat=new THREE.Mesh(new THREE.BoxGeometry(.62,.12,.6),royal); seat.position.y=.46; g.add(seat);
     const back=new THREE.Mesh(new THREE.BoxGeometry(.62,.62,.1),royal); back.position.set(0,.8,-.3); back.rotation.x=-.16; g.add(back);
     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.4,10),metalLeg); stem.position.y=.24; g.add(stem);
     for (let k=0;k<5;k++){ const a=k*Math.PI*2/5, leg=new THREE.Mesh(new THREE.BoxGeometry(.34,.025,.04),metalLeg); leg.position.set(Math.cos(a)*.17,.03,Math.sin(a)*.17); leg.rotation.y=-a; g.add(leg); }
-    const hit=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.7),lmat(0x000000)); hit.visible=false; hit.position.set(-1.25,.45,60.45); root.add(hit); solidMeshes.push(hit); }
-  planter(.3,60.25,.7,34); planter(.3,63.55,.72,30);
+    const hit=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.7),lmat(0x000000)); hit.visible=false; hit.position.set(x,.45,z); root.add(hit); solidMeshes.push(hit); }
+  planter(.31,60.67,.63,34); planter(.31,63.94,.65,30);
   // black guard rail with a silver cap on its north end, round the south-east nook
   const flat=(x0,z0,x1,z1,y,h)=>{ const len=Math.hypot(x1-x0,z1-z0), m=new THREE.Mesh(new THREE.BoxGeometry(.07,h,len),mDark); m.position.set((x0+x1)/2,y,(z0+z1)/2); m.rotation.y=Math.atan2(x1-x0,z1-z0); root.add(m); };
   for (const z of [62.1,64.3]) box(root,-1.45,z,.07,.07,1.0,0,mDark);
@@ -2698,14 +2743,19 @@ function planter(x,z,s,leaves) {
 }
 // ---- Dean's Office storefront, interior, INFORMATION kiosk and the Kozmetsky podium (photos 4, 5) --------------------------------
 {
-  const {WX}=LB, xf=WX+.02, Z0=56.22, Z1=62.67, ZD=60.16;       // storefront runs z 56.22 to 62.67; the lobby ceiling ends at z 58.6, the atrium is higher
+  const {WX,NZ}=LB,xf=WX+.02,{start:Z0,end:Z1}=deanFront,ZD=NZ;
   const alum=new THREE.MeshStandardMaterial({color:0x26272a, metalness:.45, roughness:.5});
   const header=new THREE.MeshStandardMaterial({color:0x2e2f2c, metalness:.35, roughness:.55});
   // structural posts, the head rail, and the dark header band over the door section carrying the sign
-  for (const z of [Z0,56.62,58.42,ZD,Z1-.04]) box(root,xf+.04,z,.13,.09,3.14,0,alum);
+  for (const z of [Z0,56.62,58.42,ZD,62.0,Z1-.04]) box(root,xf+.04,z,.13,.09,3.14,0,alum);
   box(root,xf+.04,(Z0+Z1)/2,.13,Z1-Z0,.07,3.07,alum);
   box(root,xf+.045,(Z0+ZD)/2,.15,ZD-Z0,.55,2.3,header);                                 // header band
   box(root,xf+.04,(Z0+Z1)/2,.1,Z1-Z0,.06,.06,alum);                                     // base rail
+  const storefrontGlass=new THREE.MeshStandardMaterial({color:0x92a7a6,roughness:.19,transparent:true,opacity:.21,depthWrite:false,side:THREE.DoubleSide});
+  const window=(za,zb,ya,yb)=>plane(zb-za,yb-ya,storefrontGlass,xf+.045,(ya+yb)/2,(za+zb)/2,Math.PI/2);
+  window(Z0,ZD,2.85,3.07);
+  for(const [za,zb] of [[Z0,56.62],[58.42,ZD]])window(za,zb,.12,2.30);
+  window(ZD,Z1,.12,3.07);
   const dn=letters([["DEAN'S OFFICE",84]],1.25,.17,{color:'#6a5a3a',shadow:'rgba(0,0,0,.7)',weight:'600'});
   plane(1.25,.17,dn,xf+.125,2.62,57.5,Math.PI/2);
   // double door: an active leaf with a long vertical pull and a yellow disc, and a second leaf; fixed sidelights either side
@@ -2713,14 +2763,17 @@ function planter(x,z,s,leaves) {
     const zc=(za+zb)/2, w=zb-za-.03;
     for (const s of [-1,1]) box(root,xf+.06,zc+s*(w/2-.05),.08,.1,2.18,.03,alum);
     box(root,xf+.06,zc,.08,w,.13,2.1,alum); box(root,xf+.06,zc,.08,w,.16,.03,alum); box(root,xf+.06,zc,.08,w,.13,.95,alum);
+    window(za+.03,zb-.03,.19,2.1);
     if (pull) box(root,xf+.13,57.62,.045,.045,.95,.78,mChrome);
   }
   { const disc=new THREE.Mesh(new THREE.CircleGeometry(.05,16),new THREE.MeshBasicMaterial({color:0xf2cf1c})); disc.position.set(xf+.105,1.5,57.35); disc.rotation.y=Math.PI/2; root.add(disc); }
   // frosted dotted band across the glass at 1.2 m
   const dots=finishTexture(512,32,(ctx)=>{ ctx.clearRect(0,0,512,32); ctx.fillStyle='rgba(20,16,12,.95)'; for(let x=8;x<512;x+=32){ ctx.beginPath(); ctx.arc(x,16,5,0,Math.PI*2); ctx.fill(); } });
   dots.wrapS=THREE.RepeatWrapping; dots.repeat.set((Z1-Z0)/1.0,1);
-  const band=new THREE.Mesh(new THREE.PlaneGeometry(Z1-Z0,.1),new THREE.MeshBasicMaterial({map:dots,transparent:true,depthWrite:false}));
-  band.position.set(xf+.03,1.2,(Z0+Z1)/2); band.rotation.y=Math.PI/2; root.add(band);
+  const band=new THREE.Mesh(new THREE.PlaneGeometry(Z1-Z0,.1),new THREE.MeshBasicMaterial({map:dots,alphaTest:.5}));
+  band.position.set(xf+.054,1.2,(Z0+Z1)/2); band.rotation.y=Math.PI/2; root.add(band);
+  // Carry the terrazzo to the storefront where the original trace steps inward.
+  surface(rectangle(WX,Z1-1.0,WX+.46,LB.SZ-.01),.007,lobbyFlooring,root);
   // inside the office: warm cream walls (lit), a ceiling with troffers and track lights, reception desk, armchairs, sculpture
   const D=5.2, xb=WX-D;
   const cream=new THREE.MeshBasicMaterial({color:0xe9cf9a}), creamDim=new THREE.MeshBasicMaterial({color:0xcfb680});
@@ -2737,31 +2790,52 @@ function planter(x,z,s,leaves) {
   box(root,WX-1.3,60.6,.5,.5,.5,0,lmat(0x1f1b19,.6));                                                      // low table
   { const stand=box(root,WX-.9,60.35,.5,.5,.6,0,lmat(0x3a3027,.5)); void stand;                              // bronze sculpture on a stand, behind the glass
     for (let i=0;i<9;i++){ const f=new THREE.Mesh(new THREE.BoxGeometry(.03,.55,.1),lmat(0x4b4a30,.5)); f.position.set(WX-.9+Math.cos(i)*.14,.9,60.35+Math.sin(i)*.14); f.rotation.z=Math.cos(i)*.6; f.rotation.x=Math.sin(i)*.6; root.add(f); } }
-  // INFORMATION kiosk: a recessed black unit in the honey-wood pier at the south-west corner, with the Floor Map sign and framed map
-  { const kx=-11.36, zp0=62.67, zp1=64.5;
-    const pier=(z0,z1,h,y)=>box(root,kx+.04,(z0+z1)/2,.1,z1-z0,h,y,honey);
-    pier(62.67,63.2,3.0,0); pier(64.05,64.5,3.0,0); pier(63.2,64.05,.75,2.25);                                // wood on both sides of, and above, the opening
-    box(root,kx+.09,63.63,.04,.86,.05,2.22,lmat(0x6a3b17,.55));                                                  // bronze head trim
-    for (const z of [63.18,64.08]) box(root,kx+.08,z,.06,.05,2.25,0,lmat(0x6a3b17,.55));                         // bronze jambs
-    box(root,kx+.05,63.63,.02,.86,2.2,0,lmat(0x0e0e0f,.6));                                                      // dark recess
-    box(root,kx+.24,63.63,.4,.7,1.65,0,lmat(0x3a3d41,.55));                                                      // the kiosk body
-    box(root,kx+.46,63.63,.02,.5,.3,1.0,lmat(0x1c2f40,.2));                                                      // screen
-    box(root,kx+.46,63.63,.02,.6,.12,.86,lmat(0x2a2d31,.5));
-    const kt=letters([['TEXAS McCOMBS',34],['INFORMATION',62]],.78,.3,{color:'#efefef',shadow:'rgba(0,0,0,0)',weight:'700'}); plane(.78,.3,kt,kx+.46,1.9,63.63,Math.PI/2);
-    const fm=letters([['Floor Map',66]],.34,.12,{color:'#f4f6fb',shadow:'rgba(0,0,0,0)',weight:'600'});
-    box(root,kx+.1,62.86,.02,.36,.11,1.55,lmat(0x1d3f98,.5)); plane(.34,.1,fm,kx+.115,1.605,62.86,Math.PI/2);
-    box(root,kx+.1,62.86,.02,.44,.3,1.2,lmat(0x151416,.6));
-    const map=finishTexture(256,170,(ctx)=>{ ctx.fillStyle='#17181a'; ctx.fillRect(0,0,256,170); ctx.fillStyle='#e8863a'; ctx.fillRect(60,50,110,70); ctx.fillStyle='#f0efe8'; ctx.fillRect(110,30,90,26); ctx.fillStyle='#4a85bc'; ctx.fillRect(70,70,36,24); });
-    plane(.4,.26,new THREE.MeshBasicMaterial({map}),kx+.115,1.35,62.86,Math.PI/2); }
-  // George Kozmetsky Center for Business Education podium: white case with a sloped inset top holding two plaques
-  { const px=-11.0, pz=61.4, white=lmat(0xe9e6df,.55), wood=lmat(0xcdb98e,.6);
-    box(root,px,pz,.46,1.08,.82,.12,white); box(root,px,pz,.52,1.14,.12,0,wood);
-    const top=new THREE.Mesh(new THREE.BoxGeometry(.46,.06,1.0),white); top.position.set(px,.96,pz); top.rotation.z=.3; root.add(top);
-    box(root,px+.01,pz,.05,.98,.04,.99,wood);
-    box(root,px+.07,pz-.34,.03,.3,.16,1.02,lmat(0xa59769,.5)); box(root,px+.07,pz+.2,.03,.55,.12,1.03,lmat(0x6f5f3a,.5));
-    const pt=letters([['GEORGE KOZMETSKY',58],['CENTER FOR BUSINESS EDUCATION',36]],.95,.26,{color:'#8e7c52',shadow:'rgba(0,0,0,0)',weight:'700'});
-    plane(.95,.26,pt,px+.25,.62,pz,Math.PI/2);
-    const hit=box(root,px,pz,.6,1.15,1.1,0,white); hit.visible=false; solidMeshes.push(hit); }
+  // Recessed information kiosk in the wood pier beside the plaza doors.
+  {
+    const kx=xf+.07,za=63.55,zb=64.37,kz=(za+zb)/2,depth=.26,top=2.23;
+    const reveal=lmat(0x4a3325,.57),bronze=lmat(0x6a3b17,.55),casework=lmat(0x24292e,.55);
+    const pier=(left,right,h,y)=>box(root,kx-.055,(left+right)/2,.11,right-left,h,y,honey);
+    pier(Z1,za,LOW,0);pier(zb,LB.EDGE,LOW,0);pier(za,zb,LOW-top,top);
+    box(root,kx-depth,kz,.055,zb-za,top,0,reveal);
+    for(const z of [za,zb])box(root,kx-depth/2,z,depth,.035,top,0,reveal);
+    box(root,kx-depth/2,kz,depth,zb-za,.036,top-.036,reveal);
+    box(root,kx-.003,kz,.047,zb-za+.07,.045,top,bronze);
+    for(const z of [za-.022,zb+.022])box(root,kx-.003,z,.047,.045,top,0,bronze);
+    const kiosk=box(root,kx-.16,kz,.18,.68,2.04,.05,casework);
+    kiosk.name='Recessed information kiosk';
+    box(root,kx-.067,kz,.023,.48,.32,.98,lmat(0x40515b,.26));
+    box(root,kx-.063,kz,.024,.51,.056,1.43,mDark);
+    box(root,kx-.047,kz,.053,.61,.058,.85,casework);
+    const kt=letters([['TEXAS McCOMBS',34],['INFORMATION',62]],.63,.32,{color:'#dfdfd7',shadow:'transparent'});
+    plane(.63,.32,kt,kx-.065,1.82,kz,Math.PI/2);
+    const fm=letters([['Floor Map',66]],.34,.12,{color:'#f4f6fb',shadow:'transparent',weight:'600'});
+    const mapZ=(Z1+za)/2;
+    box(root,kx+.01,mapZ,.02,.28,.1,1.55,lmat(0x1d3f98,.5));
+    plane(.27,.09,fm,kx+.024,1.6,mapZ,Math.PI/2);
+    box(root,kx+.01,mapZ,.022,.29,.27,1.24,lmat(0x151416,.6));
+    if(typeof CAMPUS_ASSETS!=='undefined'){
+      const map=new THREE.TextureLoader().load(CAMPUS_ASSETS.minimap2);
+      map.encoding=THREE.sRGBEncoding;
+      plane(.26,.24,new THREE.MeshBasicMaterial({map}),kx+.025,1.375,mapZ,Math.PI/2);
+    }
+  }
+  // George Kozmetsky Center for Business Education stand with the two inset plaques.
+  {
+    const px=-11.22,pz=62.27,white=lmat(0xe9e6df,.55),wood=lmat(0xb6a181,.6);
+    const stand=box(root,px,pz,.48,1.12,.86,.10,white);
+    stand.name='George Kozmetsky stand';
+    box(root,px,pz,.54,1.17,.11,0,wood);
+    const top=new THREE.Group();
+    top.position.set(px,1.02,pz);top.rotation.z=-.53;root.add(top);
+    box(top,0,0,.44,1.16,.08,-.04,white);
+    for(const [z,w,material] of [[.39,.22,plaqueMats[1]],[-.15,.74,plaqueMats[0]]]){
+      box(top,0,z,.30,w,.012,.041,mDark);
+      box(top,0,z,.268,w-.036,.009,.054,material);
+    }
+    const pt=letters([['GEORGE KOZMETZKY',52],['CENTER FOR BUSINESS EDUCATION',31]],1.03,.25,{color:'#806a42',shadow:'transparent'});
+    plane(1.03,.25,pt,px+.244,.68,pz,Math.PI/2);
+    solidMeshes.push(stand);
+  }
 }
 // ---- Hall of Fame plaque wall along the west side of the lobby, benches, bin, hanging signs (photos 4, 5) -----------------------------
 {
@@ -2905,7 +2979,8 @@ function planter(x,z,s,leaves) {
   // GSB elevators (recoloured dark bronze below), orange banner and bins beside them
   // dark bronze surround of the GSB elevators: flanks beside the two doors (photo 4), orange banner on the right flank
   { const bronze=lmat(0x15110e,.45), xk=-4.915;
-    for (const [z0,z1] of [[49.9,51.0],[52.63,52.95],[54.57,56.14]]) box(root,xk,(z0+z1)/2,.06,z1-z0,3.05,0,bronze);
+    for (const [z0,z1,height] of [[49.9,51.0,3.05],[52.63,52.95,2.37],[54.57,56.14,3.05]])
+      box(root,xk,(z0+z1)/2,.06,z1-z0,height,0,bronze);
     box(root,xk-.04,55.4,.03,.52,1.35,.85,lmat(0xd9692a,.5));
     box(root,xk-.03,55.4,.012,.45,.06,2.0,lmat(0xf4efe6,.5)); }
   { const g=new THREE.Mesh(new THREE.CylinderGeometry(.2,.19,.82,22),lmat(0x74777a,.45)); g.position.set(-5.25,.41,55.7); root.add(g); }
@@ -3076,9 +3151,9 @@ function planter(x,z,s,leaves) {
     ctx.textAlign='right';ctx.font='37px Arial';ctx.fillText('Harkey Institute for',1430,78);ctx.fillText('Entrepreneurial Studies',1430,125);ctx.fillText('- Entrepreneurship Minor',1430,174);
     ctx.font='65px Arial';ctx.fillText('→',1500,124);
   });
-  box(root,-10.7,36.5,3.75,.10,.60,2.43,lmat(0x606a64,.5));
-  plane(3.65,.55,new THREE.MeshBasicMaterial({map:direction,side:THREE.DoubleSide}),-10.7,2.73,36.438,Math.PI);
-  for(const x of [-12.25,-9.15])box(root,x,36.5,.018,.018,.10,3.03,dark);
+  box(root,-10.7,36.5,2.80,.10,.46,2.57,lmat(0x606a64,.5));
+  plane(2.70,.41,new THREE.MeshBasicMaterial({map:direction,side:THREE.DoubleSide}),-10.7,2.80,36.438,Math.PI);
+  for(const x of [-11.8,-9.6])box(root,x,36.5,.018,.018,.10,3.03,dark);
   // Two slim tripod poster stands beside the escalator, leaving the main aisle open.
   for(const [i,x,z] of [[0,-7.55,41.3],[1,-7.8,43.4]]){
     const poster=finishTexture(480,640,ctx=>{
@@ -4122,13 +4197,12 @@ exitBox(781,845,0,2.95);
 // square white column where the passage meets the hall, next to the stair railing
 {const [cx_,cz]=W_(841,929),c=new THREE.Mesh(new THREE.BoxGeometry(.62,H,.62),M.wall);c.position.set(cx_,H/2,cz);scene.add(c);camBlockers.push(c);addCollider(cx_-.31,cz-.31,cx_+.31,cz+.31)}
 
-// sloped curtain-wall glazing over the open stair, brick building + plaza outside, and the stair itself
-{const xi=X(OX(835)),xo=X(OX(752)),z1=Z(OY(925)),z2=Z(OY(1060)),yb=-4.6;
+// The standalone floor needs its own curtain wall. In the campus, Level 2 supplies the continuous plaza glazing and stone end walls.
+if(!sharedPlaza){const xi=X(OX(835)),xo=X(OX(752)),z1=Z(OY(925)),z2=Z(OY(1060)),yb=-4.6;
  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute([xi,H,z1, xi,H,z2, xo,yb,z2, xo,yb,z1],3));gg.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));gg.setIndex([0,1,2,0,2,3]);gg.computeVertexNormals();
  const [c,x]=cvs(1024,512);x.clearRect(0,0,1024,512);x.fillStyle='rgba(200,215,220,.12)';x.fillRect(0,0,1024,512);
  x.strokeStyle='#3d4044';x.lineWidth=14;for(let i=0;i<=10;i++){x.beginPath();x.moveTo(i*102,0);x.lineTo(i*102,512);x.stroke()}x.lineWidth=10;for(let j=0;j<=5;j++){x.beginPath();x.moveTo(0,j*102);x.lineTo(1024,j*102);x.stroke()}
  {const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:tex(c),transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.1,metalness:.3}));scene.add(gm);camBlockers.push(gm)}
- if(!sharedPlaza){
  // outside: orange-brick building and stone plaza (unlit so it reads as daylight)
  const [bc,bx]=cvs(1024,512);bx.fillStyle='#bfe0f2';bx.fillRect(0,0,1024,512);bx.fillStyle='#d88c4e';bx.fillRect(0,40,1024,330);
  for(let r=0;r<40;r++){bx.fillStyle='rgba(120,60,25,.25)';bx.fillRect(0,40+r*8,1024,1)}for(let k=0;k<9;k++){bx.fillStyle='#5a3a26';bx.fillRect(40+k*112,90,34,96);bx.fillRect(40+k*112,230,34,96);bx.fillStyle='#c9b48e';bx.fillRect(44+k*112,94,26,88);bx.fillRect(44+k*112,234,26,88)}
@@ -4139,10 +4213,10 @@ exitBox(781,845,0,2.95);
  // straight flight down to the 2nd floor
  const sx0=X(OX(790)),sx1=X(OX(828)),za=Z(OY(935)),zb=Z(OY(1052)),n=24,stepM=std({color:0x8b7f74,roughness:.7});
  for(let i=0;i<n;i++){const z=za+(zb-za)*(i+.5)/n,y=-(i+.5)*4.6/n,st=new THREE.Mesh(new THREE.BoxGeometry(sx1-sx0,4.6/n,(zb-za)/n+.02),stepM);st.position.set((sx0+sx1)/2,y,z);scene.add(st)}
- const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}}
+ const sl=new THREE.PointLight(0xfff3df,.6,14,1.4);sl.position.set((sx0+sx1)/2,-1.5,(za+zb)/2);scene.add(sl);}
 
 // travertine end walls closing the balcony under the sloped glass (north one carries the Hall of Fame lettering)
-{const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,512,512);for(let i=0;i<700;i++){x.fillStyle=`rgba(150,125,90,${rnd()*.16})`;x.fillRect(0,rnd()*512,512,1)}
+if(!sharedPlaza){const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,512,512);for(let i=0;i<700;i++){x.fillStyle=`rgba(150,125,90,${rnd()*.16})`;x.fillRect(0,rnd()*512,512,1)}
  x.fillStyle='rgba(120,100,70,.35)';for(let r=0;r<6;r++){x.fillRect(0,r*86,512,2);x.fillRect((r%2)*170+40,r*86,2,86);x.fillRect((r%2)*170+300,r*86,2,86)}
  const st=tex(c,true);st.repeat.set(2,2.5);const stone=std({map:st,roughness:.65});
  box(OX(752),OY(919),OX(835),OY(925),-4.6,H,stone,{collide:false});
@@ -12900,7 +12974,8 @@ const secondFloor=registerLevel(second,2,middle,secondFloorAlignment(second,thir
 const levels=new Map([[2,secondFloor],[3,thirdFloor],[4,registerLevel(middle,4,middle)],[5,registerLevel(fifth,5,middle)]]);
 for(const f of levels.values())scene.add(f.root);
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
-const lowerCeilingOpenings=[plazaVoid,middle.gsb,middle.cba];
+// Level 2's plaza ceiling already ends at the bulkhead. The upper opening extends inward over that soffit.
+const lowerCeilingOpenings=[middle.gsb,middle.cba];
 clipArchitecture(second.ceiling,lowerCeilingOpenings);
 for(const {pos,housing,panel} of second.ceilingFixtures){
   if(lowerCeilingOpenings.some(rect=>insideRect(secondFloor.plan(pos),rect,.4))){
