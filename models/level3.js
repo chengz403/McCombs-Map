@@ -225,27 +225,40 @@ OB(1036,440,1075,500,0,H,M.wall,{mm:MMC.off});OB(1052,541,1075,545,0,H,M.wall,{m
 OB(1075,440,1095,545,0,H,M.wall,{mm:MMC.off});        // 3.134
 OB(893,300,1100,400,0,H,M.wall,{mm:MMC.ext});
 mmRects.push([560,860,600,1100,MMC.ext]);   // outside the west facade (open: seen through the sloped glass)
-// GSB 3.128 with its rounded hallway return and recessed entry.
-OB(1145,660,1205,878,0,H,M.wall,{mm:MMC.cls});
+// GSB 3.128 with a chamfered hallway corner and a recessed entry.
+const classroomWindowCenters=[775,805,835,853,870];
+const classroomWindowWall=1145,classroomWindowBack=1153,windowHalfSpan=2.3;
+OB(classroomWindowBack,660,1205,878,0,H,M.wall,{mm:MMC.cls});
+{
+  // Cut the openings through the front course of plaster and keep the room enclosed behind the glass.
+  const sill=.82,head=2.29,reveal={collide:false};
+  let edge=660;
+  for(const center of classroomWindowCenters){
+    const from=center-windowHalfSpan,to=center+windowHalfSpan;
+    OB(classroomWindowWall,edge,classroomWindowBack,from,0,H,M.wall,reveal);
+    OB(classroomWindowWall,from,classroomWindowBack,to,0,sill,M.wall,reveal);
+    OB(classroomWindowWall,from,classroomWindowBack,to,head,H,M.wall,reveal);
+    edge=to;
+  }
+  OB(classroomWindowWall,edge,classroomWindowBack,878,0,H,M.wall,reveal);
+  OB(classroomWindowWall-.18,660,classroomWindowWall+.15,878,0,.11,M.base,reveal);
+  addCollider(...W_(classroomWindowWall,660),...W_(classroomWindowBack,878));
+}
 OB(1162,878,1205,895,0,H,M.wall,{mm:MMC.cls});
 {
-  const bend=CLASS128_CORNER.map(p=>W_(...p)),[cx,cz]=W_(1162,878);
-  const solid=(height,finish,offset)=>{
-    const points=bend.map(([x,z])=>{
-      const radius=Math.hypot(x-cx,z-cz);
-      return new THREE.Vector2(x+(x-cx)*offset/radius,-z-(z-cz)*offset/radius);
-    });
-    points.push(new THREE.Vector2(cx,-cz));
-    const geometry=new THREE.ExtrudeGeometry(new THREE.Shape(points),{depth:height,bevelEnabled:false});
+  const [[ax,az],[bx,bz]]=CLASS128_CORNER.map(p=>W_(...p));
+  const triangle=(height,finish,offset)=>{
+    const corners=[[ax-offset,az],[bx,bz+offset],[bx,az]].map(([x,z])=>new THREE.Vector2(x,-z));
+    const geometry=new THREE.ExtrudeGeometry(new THREE.Shape(corners),{depth:height,bevelEnabled:false});
     geometry.rotateX(-Math.PI/2);
     const mesh=new THREE.Mesh(geometry,finish);scene.add(mesh);return mesh;
   };
-  const wall=solid(H,M.wall,0);wall.name='3.128 rounded hallway corner';camBlockers.push(wall);
-  solid(.11,M.base,.015);
-  for(const [i,[bx,bz]] of bend.slice(1).entries()){
-    const [ax,az]=bend[i];
-    segs.push({ax,az,bx,bz,h:.018});
-    if(bx<cx)addCollider(bx,az,cx,bz);
+  const wall=triangle(H,M.wall,0);wall.name='3.128 chamfered hallway corner';camBlockers.push(wall);
+  triangle(.11,M.base,.021);
+  segs.push({ax,az,bx,bz,h:.018});
+  for(let i=1;i<8;i++){
+    const t=i/8;
+    addCollider(ax+(bx-ax)*t,az+(bz-az)*(i-1)/8,bx,az+(bz-az)*t);
   }
 }
 OB(1236,600,1245,895,0,H,M.wall,{mm:MMC.cls});
@@ -887,23 +900,20 @@ OB(893,400,950,525,0,H,M.dark,{mm:MMC.ext});
 OD(921.5,525,'s',.7,.26,2.85,exitMat,.02);
 {const [x_,z_]=W_(921.5,532),m=new THREE.Mesh(new THREE.PlaneGeometry((OX(948)-OX(895))*S,1.3),std({color:0x3a3d40,roughness:.4,metalness:.5}));m.rotation.x=-Math.PI/2;m.position.set(x_,.008,z_);scene.add(m)}
 // Technology Services Help Desk (3.132).
-const HD=[1104,552,1168,622];
-{const [ax,az]=W_(HD[0],HD[1]),[bx,bz]=W_(HD[2],HD[3]);segs.push({ax,az,bx,bz,h:.3})}
+const HD=HELP_DESK_FRONT.slice(0,2).flat(),HD_SIDE=HELP_DESK_FRONT.slice(1).flat();
+for(const edge of [HD,HD_SIDE]){
+  const [ax,az]=W_(edge[0],edge[1]),[bx,bz]=W_(edge[2],edge[3]);
+  segs.push({ax,az,bx,bz,h:.285});
+}
 OSeg(1100,440,1262,604,M.wall,MMC.ext);
 OB(1095,440,1104,553,0,H,M.wall,{mm:MMC.off});
-{
-  const [front,north,back,south]=HELP_DESK_RETURN;
-  OB(front,600,1245,north,0,H,M.wall,{mm:MMC.off});
-  OB(back,north,1245,south,0,H,M.wall,{mm:MMC.off});
-  OB(front,south,1245,660,0,H,M.wall,{mm:MMC.off});
-  OB(front,north,front+2,south,2.39,H,M.wall,{collide:false});
-}
+OB(1175,604,1245,627,0,H,M.wall,{mm:MMC.off});
+OB(1145,627,1245,660,0,H,M.wall,{mm:MMC.off});
 OB(1100,300,1720,440,0,H,M.wall,{mm:MMC.ext});OB(1262,440,1720,600,0,H,M.wall,{mm:MMC.ext});
-mmPolys.push([[[1100,440],[1262,440],[1262,604]],MMC.ext],[[[1104,552],[1100,440],[1262,604],[1168,622]],MMC.off]);
+mmPolys.push([[[1100,440],[1262,440],[1262,604]],MMC.ext],[HELP_DESK_ROOM,MMC.off]);
 // side corridor between the block and 3.128: wood doors + slot windows on 3.128, teal-cushion benches on the block
 doorO(1145,705,'w',{w:1.0,h:2.3,label:'3.128',sub:'Active Learning Classroom'});
 doorO(1145,742,'w',{w:1.0,h:2.3});
-for(const oy of [775,805,835])OD(1145,oy,'w',.22,1.5,1.55,std({color:0x2c3a44,roughness:.15,metalness:.3}),.012);
 for(const [a,b] of [[728,754],[770,796]]){benchO(1108,a,1113,b);const [x_,z_]=W_(1110.5,(a+b)/2),cu=new THREE.Mesh(new THREE.BoxGeometry(.5,.06,(OY(b)-OY(a))*S),std({color:0x5f9e98,roughness:.8}));cu.position.set(x_,.5,z_);scene.add(cu)}
 // ---------- details from the loop photos (Nov 30) ----------
 const segLen=sg=>{const [ax,az]=W_(sg[0],sg[1]),[bx,bz]=W_(sg[2],sg[3]);return Math.hypot(bx-ax,bz-az)};
@@ -933,46 +943,78 @@ doorO(1108,857,'e',{w:1.0,h:2.3});
 {const [c,x]=cvs(200,420);x.fillStyle='#e8571f';x.fillRect(0,0,200,420);x.fillStyle='#fff';x.font='700 24px Rubik,sans-serif';x.fillText('Copy Services',26,52);x.font='400 13px Rubik,sans-serif';x.fillText('Copy · Mail · Printing',26,74);
  ['Self-Serve Copying','Course Packets','UT Branded Items','Marketing Decks','Poster Printing','Binding Options'].forEach((t,i)=>x.fillText(t,26,120+i*30));x.font='700 18px Rubik,sans-serif';x.fillText('STORE ENTRANCE ▶',26,388);
  const [bx_,bz_]=W_(1113,836),p=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.6),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide}));p.position.set(bx_,.82,bz_);p.rotation.y=Math.PI/2-.25;scene.add(p);addCollider(bx_-.25,bz_-.25,bx_+.25,bz_+.25);}
-// recessed slot windows on the 3.128 side of the side corridor
-{const [c,x]=cvs(64,256);const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,'#9a958c');g.addColorStop(.25,'#e9e5dc');g.addColorStop(.75,'#f1ede5');g.addColorStop(1,'#b9b4aa');x.fillStyle=g;x.fillRect(0,0,64,256);x.fillStyle='#d8d3c9';x.fillRect(0,236,64,20);
- const sm=std({map:tex(c),roughness:.6});for(const oy of [853,870])OD(1145,oy,'w',.3,1.55,1.55,sm,.012);}
-
-// Cream counter surround, burnt-orange enamel fascia and the separate support stations.
+// Recessed 3.128 glazing, with actual frames, sills and a softly lit interior behind the panes.
 {
- const toward=[1100,640],L=segLen(HD),header=2.33;
+  const frame=std({color:0x414341,metalness:.24,roughness:.53});
+  const glass=std({color:0x9dadad,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,roughness:.16});
+  const sill=std({color:0xc5c1b5,roughness:.61}),inside=std({color:0x9d9990,roughness:.79});
+  const shade=std({color:0xbab8ae,roughness:.88});
+  const width=(OY(2*windowHalfSpan)-OY(0))*S;
+  for(const [i,center] of classroomWindowCenters.entries()){
+    const unit=mountFace([classroomWindowWall,center-windowHalfSpan],[classroomWindowWall,center+windowHalfSpan],[1135,center]);
+    unit.name='3.128 recessed corridor window '+(i+1);
+    for(const side of [-1,1])box3(unit,.033,1.46,.065,side*(width/2-.017),1.555,-.135,frame);
+    for(const y of [.845,2.267])box3(unit,width,.047,.065,0,y,-.135,frame);
+    box3(unit,width+.032,.047,.217,0,.825,-.071,sill);
+    box3(unit,width-.065,1.382,.018,0,1.555,-.139,glass).name='3.128 inset glass pane';
+    box3(unit,width-.026,1.427,.031,0,1.557,-.425,inside);
+    box3(unit,width*.24,1.37,.022,width*.266,1.568,-.349,shade);
+    box3(unit,width-.071,.027,.043,0,2.169,-.314,M.light);
+  }
+}
+
+// Two service faces, with one work area wrapping behind the corner pillar.
+{
+ const header=2.33;
  const cream=std({color:0xeee8db,roughness:.78});
  const charcoal=std({color:0x393839,roughness:.51});
  const enamel=std({color:0xb75017,roughness:.29,metalness:.07});
  enamel.color.convertSRGBToLinear();
- const front=(t,w,h,d,y,mat,off=0)=>segBox(HD,t,w,h,d,y,mat,toward,off,false);
- const wall=(a,b,low,high)=>camBlockers.push(front((a+b)/2,(b-a)*L,high-low,.30,(low+high)/2,cream));
- wall(0,1,header,H);
- for(const [a,b] of [[0,.061],[.335,.391],[.944,1]])wall(a,b,0,header);
- for(const [a,b,trimHeight] of [[.061,.335,1.13],[.391,.944,1.055]]){
-   const t=(a+b)/2,w=(b-a)*L;
-   front(t,w,trimHeight,.30,trimHeight/2,cream);
-   front(t,w,.094,.325,.047,M.base);
-   front(t,w+.035,.052,.59,trimHeight+.025,charcoal,.038);
-   front(t,w,.034,.324,header-.015,charcoal,.005);
+ const mainView=[1100,640],sideView=[1127,616];
+ const L=segLen(HD),sideLength=segLen(HD_SIDE);
+ const onFace=(edge,toward)=>(t,w,h,d,y,mat,off=0)=>segBox(edge,t,w,h,d,y,mat,toward,off,false);
+ const front=onFace(HD,mainView),support=onFace(HD_SIDE,sideView);
+ for(const [place,length,windows] of [
+   [front,L,[[.053,.329,1.13],[.367,.969,1.055]]],
+   [support,sideLength,[[.065,.912,1.055]]],
+ ]){
+   const panel=(a,b,low,high)=>camBlockers.push(place((a+b)/2,(b-a)*length,high-low,.285,(low+high)/2,cream));
+   panel(0,1,header,H);
+   let edge=0;
+   for(const [a,b,sill] of windows){
+     const t=(a+b)/2,w=(b-a)*length;
+     panel(edge,a,0,header);
+     panel(a,b,0,sill);
+     place(t,w,.091,.310,.0455,M.base);
+     place(t,w+.031,.052,.60,sill+.026,charcoal,.039);
+     place(t,w,.034,.315,header-.016,charcoal,.004);
+     edge=b;
+   }
+   panel(edge,1,0,header);
+   place(.5,length+.021,.315,.055,2.56,enamel,.159);
  }
- front(.096,L*.069,.18,.29,1.22,cream);
- front(.5,L,.315,.054,2.56,enamel,.152);
- const wallCorner=600;
- const fasciaCorner=HD[0]+(HD[2]-HD[0])*(wallCorner-HD[1])/(HD[3]-HD[1]);
- const returnFace=[1144.8,wallCorner,fasciaCorner+.2,wallCorner];
- const [recessFront,recessNorth,recessBack,recessSouth]=HELP_DESK_RETURN;
- const sideReturn=[recessFront,wallCorner-.2,recessFront,recessSouth];
- segBox(returnFace,.5,segLen(returnFace),.315,.055,2.56,enamel,[1128,594],.028,false);
- segBox(sideReturn,.5,segLen(sideReturn),.315,.055,2.56,enamel,[1118,630],.028,false);
- const [title,letter]=cvs(1600,128);
- letter.textAlign='center';letter.textBaseline='middle';
- letter.font='500 68px Arial,sans-serif';
- letter.fillStyle='rgba(75,31,12,.65)';
- letter.fillText('TECHNOLOGY SERVICES HELP DESK',802,67);
- letter.fillStyle='#f3ebe2';
- letter.fillText('TECHNOLOGY SERVICES HELP DESK',800,64);
- segDecal(HD,.342,L*.557,.234,2.56,new THREE.MeshBasicMaterial({map:tex(title),transparent:true}),toward,.182);
+ const [pierX,pierZ]=W_(...HELP_DESK_FRONT[1]);
+ const pillar=box3(scene,.31,H,.31,pierX,H/2,pierZ,cream);
+ pillar.name='3.132 narrow shared counter pillar';
+ camBlockers.push(pillar);
+ addCollider(pierX-.155,pierZ-.155,pierX+.155,pierZ+.155);
+ box3(scene,.338,.091,.338,pierX,.0455,pierZ,M.base);
+ // Finish the short end of the fascia at the corner so the orange band reads as a single run.
+ box3(scene,.18,.315,.18,pierX-.074,2.56,pierZ+.073,enamel);
 
+ for(const [line,edge,side,t,width] of [
+   ['TECHNOLOGY SERVICES HELP DESK',HD,mainView,.503,L*.79],
+   ['CLASSROOM SUPPORT',HD_SIDE,sideView,.502,sideLength*.84],
+ ]){
+   const [title,letter]=cvs(1000,128);
+   letter.textAlign='center';letter.textBaseline='middle';
+   letter.font='600 62px Arial,sans-serif';
+   letter.fillStyle='rgba(75,31,12,.65)';letter.fillText(line,501,67,948);
+   letter.fillStyle='#f3ebe2';letter.fillText(line,500,64,948);
+   const name=segDecal(edge,t,width,.224,2.56,
+     new THREE.MeshBasicMaterial({map:tex(title),transparent:true,depthWrite:false}),side,.189);
+   name.name=line==='CLASSROOM SUPPORT'?'Classroom Support counter fascia':'Technology Services Help Desk counter fascia';
+ }
  // Small blue and cream notices clustered on the lower left counter.
  const [cards,ink]=cvs(512,224);
  ink.textBaseline='middle';ink.textAlign='center';
@@ -990,7 +1032,7 @@ doorO(1108,857,'e',{w:1.0,h:2.3});
    for(let i=0;i<3;i++)ink.fillRect(x+w*.2,y+h*(.56+i*.105),w*(.6-i*.10),2);
    ink.globalAlpha=1;
  }
- segDecal(HD,.202,1.43,.625,.67,new THREE.MeshBasicMaterial({map:tex(cards),transparent:true}),toward,.166);
+ segDecal(HD,.191,1.28,.565,.67,new THREE.MeshBasicMaterial({map:tex(cards),transparent:true}),mainView,.153);
 
  // Computer backs, paperwork and display stands stay inside the counter line.
  for(const t of [.49,.73]){
@@ -1003,6 +1045,15 @@ doorO(1108,857,'e',{w:1.0,h:2.3});
  front(.236,.17,.23,.04,1.305,cream,-.12);
  front(.811,.25,.08,.22,1.15,charcoal,-.07);
  front(.811,.20,.025,.16,1.207,cream,-.07);
+ const station=mountFace(HELP_DESK_FRONT[1],HELP_DESK_FRONT[2],sideView,.49);
+ station.name='Technology Services Classroom Support station';
+ box3(station,.45,.30,.045,-.31,1.328,-.182,M.dark);
+ box3(station,.108,.105,.056,-.31,1.168,-.176,M.black);
+ box3(station,.233,.024,.146,-.31,1.099,-.165,charcoal);
+ box3(station,.24,.041,.188,.37,1.108,-.084,charcoal);
+ box3(station,.209,.017,.164,.37,1.137,-.078,cream);
+ box3(station,.151,.052,.14,.61,1.111,.047,std({color:0x715849,roughness:.66}));
+
 
  // The oak cubbies sit directly inside the opening rather than on a flat printed panel.
  const rear=[1100,440,1262,604],rearView=[1150,560],rearLength=segLen(rear);
@@ -1037,20 +1088,16 @@ doorO(1108,857,'e',{w:1.0,h:2.3});
  const along=bx-ax,depth=bz-az;
  const apron=(t,out)=>[ax+along*t-depth/L*out,az+depth*t+along/L*out];
  const vinylMat=std({map:vinyl,roughness:.43});
- for(const outline of [
-   [[1104,552],[1100,440],[1262,604],[1168,622]].map(p=>W_(...p)),
-   [apron(.01,.13),apron(.857,.13),apron(.857,1.54),apron(.01,1.54)],
-   [[recessFront-.1,recessNorth],[recessBack,recessNorth],[recessBack,recessSouth],[recessFront-.1,recessSouth]].map(p=>W_(...p)),
- ]){
-   const shape=new THREE.Shape();
-   outline.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));
-   const floor=new THREE.Mesh(new THREE.ShapeGeometry(shape),vinylMat);
-   floor.rotation.x=-Math.PI/2;floor.position.y=.009;scene.add(floor);
- }
+ const [endX,endZ]=W_(...HELP_DESK_FRONT[2]);
+ const shape=new THREE.Shape([
+   ...HELP_DESK_ROOM.slice(0,-1).map(p=>W_(...p)),
+   [endX-1.43,endZ-.012],[endX-1.43,bz+.47],apron(.013,1.38),
+ ].map(([x,z])=>new THREE.Vector2(x,-z)));
+ const floor=new THREE.Mesh(new THREE.ShapeGeometry(shape),vinylMat);
+ floor.rotation.x=-Math.PI/2;floor.position.y=.009;scene.add(floor);
 
- for(const t of [.35,.68]){
-   front(t,1.23,.027,.57,H-.022,M.light,-1.55);
- }
+ for(const t of [.35,.68])front(t,1.23,.027,.57,H-.022,M.light,-1.55);
+ support(.56,1.0,.027,.46,H-.022,M.light,-1.27);
  const [lightX,lightZ]=W_(1168,566),light=new THREE.PointLight(0xfff5e7,.56,8,1.5);
  light.position.set(lightX,H-.28,lightZ);scene.add(light);
  const [binX,binZ]=apron(.041,.41),binPaint=std({color:0xc45e29,roughness:.61});
@@ -1064,38 +1111,7 @@ doorO(1108,857,'e',{w:1.0,h:2.3});
  addCollider(binX-.2,binZ-.2,binX+.2,binZ+.2);
  exitBox(1090,598,Math.PI/4);
 
- // The hallway turns into a separate support recess beyond the slanted counter.
- const service=mountFace([recessBack,recessNorth],[recessBack,recessSouth],[recessFront,633],.5,.045);
- service.name='Technology Help Desk recessed side counter';
- const backPanel=std({color:0xd9d2c4,roughness:.74});
- box3(service,1.94,2.30,.038,0,1.15,-.011,backPanel);
- box3(service,1.82,.894,.30,0,.447,.122,cream);
- box3(service,1.91,.064,.466,0,.924,.209,charcoal);
- for(const x of [-.586,0,.586]){
-   box3(service,.541,.649,.026,x,.474,.286,oak);
-   box3(service,.172,.022,.029,x,.718,.306,M.dark);
- }
- box3(service,1.79,.087,.029,0,.047,.289,M.base);
- const [sign,signInk]=cvs(552,146);
- signInk.fillStyle='#26292e';signInk.fillRect(0,0,552,146);
- signInk.fillStyle='#b4562b';signInk.fillRect(0,0,552,9);
- signInk.fillStyle='#f0e8db';signInk.textAlign='center';signInk.font='600 44px '+SIGNF;
- signInk.fillText('CLASSROOM SUPPORT',276,68);
- signInk.font='500 26px Rubik,sans-serif';signInk.fillText('Technology Services · 3.132',276,114);
- box3(service,1.28,.373,.033,0,1.83,.023,M.frame);
- facedGraphic(service,1.236,.330,0,1.83,.042,tex(sign));
- for(const [x,y,w,h,bg,ink] of [[-.51,1.40,.29,.39,0xf3eee2,charcoal],[.46,1.40,.38,.318,0x40566a,cream]]){
-   box3(service,w,h,.021,x,y,.019,std({color:bg,roughness:.79}));
-   for(let line=0;line<4;line++)box3(service,w*.68,.008,.003,x,y+.075-line*.043,.031,ink);
- }
- box3(service,.282,.091,.196,-.53,1.003,.217,M.dark);
- box3(service,.271,.015,.175,-.53,1.057,.216,M.wall);
- box3(service,.262,.037,.173,.50,.973,.235,oak);
- const [cabinetX,cabinetZ]=W_(recessBack,(recessNorth+recessSouth)/2);
- addCollider(cabinetX-.50,cabinetZ-.92,cabinetX,cabinetZ+.92);
- const [recessX,recessZ]=W_(1157,633);
- box3(scene,1.05,.042,.47,recessX,H-.045,recessZ,M.frame);
- box3(scene,.991,.018,.409,recessX,H-.071,recessZ,M.light);
+
 }
 // wood door between the copy center and the help desk (3.134)
 doorO(1085,545,'s',{w:1.0,h:2.3,label:'3.134'});
@@ -1866,7 +1882,7 @@ const ROOM_DB={
 const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3302':'3303','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
   'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3303','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','sustainability':'3303','globalsustainability':'3303','sustainabilityinstitute':'3303','activelearning':'3128','activelearningclassroom':'3128','corporaterelations':'3126','foundationrelations':'3126','salemcenterforpolicy':'3124','policy':'3124','ticker':'3124','stockticker':'3124','bathroom':'restroom','toilet':'restroom','printing':'3136','printer':'3136','copies':'3136','mbalounge':'3142','mslounge':'3142','eventroom':'3304','cbaeventsroom':'3304','courtyard':'3400','snacks':'3308','sodamachine':'3308','drinks':'3308','escalators':'escalator','bloomberg':'schwab','bloombergs':'schwab','bloombergterminal':'schwab','bloombergterminals':'schwab','terminal':'schwab','terminals':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
-const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1296,1046],[1323,1047],[1348,1038],[1364,1038],[1375,1038],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1139,636],[1155,636],[1080,575],[1033,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
+const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1296,1046],[1323,1047],[1348,1038],[1364,1038],[1375,1038],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1133,615],[1080,575],[1033,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
 const ENTRANCES=[
   {id:'ferc',name:'FERC · Financial Education and Research Center',pos:[1369,1034],look:[1375,1049]},
   {id:'north',name:'GSB north entrance · by Salem Center',outdoor:true,pos:[1405,858],look:[1290,960]},
