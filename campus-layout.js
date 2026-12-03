@@ -245,14 +245,35 @@ function secondFloorAlignment(model, upper, reference) {
   const [gsbWest,,gsbEast]=reference.gsb,[cbaWest,,cbaEast,cbaSouth]=reference.cba;
   const balconyEast=upper.toWorld([upper.model.plazaVoid[2],0])[0];
   const gsbDoors=model.gsbDoors.map((x,i)=>[x,upper.toWorld(upper.model.gsbDoors[i])[0]]);
-  return {
-    x:axisAlignment([
-      [-60.16,balconyEast-1.2],[model.banks.gsb[0],gsbX],...gsbDoors,[-44.3,gsbWest],
-      [model.banks.cba[0],cbaX],[-37.1,gsbEast],[model.hallStart,cbaWest-4.3],
-      [model.hallLandings[0],cbaWest],[model.hallLandings[1],cbaEast],
-    ]),
-    z:axisAlignment([[model.banks.gsb[1],gsbZ],[model.banks.cba[1],cbaZ],[model.hallWall,cbaSouth+.10]]),
-  };
+  const anchors=[
+    [-60.16,balconyEast-1.2],[model.banks.gsb[0],gsbX],...gsbDoors,[-44.3,gsbWest],
+    [model.banks.cba[0],cbaX],[-37.1,gsbEast],[model.hallStart,cbaWest-4.3],
+    [model.hallLandings[0],cbaWest],[model.hallLandings[1],cbaEast],
+  ];
+  const x=axisAlignment(anchors);
+  const z=axisAlignment([[model.banks.gsb[1],gsbZ],[model.banks.cba[1],cbaZ],[model.hallWall,cbaSouth+.10]]);
+  // Keep each diagonal donor wall on one linear scale. Blend back toward the
+  // existing elevator alignment across the lobby, using the same map for movement and rendering.
+  const ranges=model.donorWallXRanges;
+  const ends=ranges.flat();
+  const straight=axisAlignment([
+    ...anchors.filter(([a])=>!ranges.some(([lo,hi])=>a>lo&&a<hi)),
+    ...ends.map(a=>[a,x.world(a)]),
+  ]);
+  const cuts=[...new Set([...anchors.map(([a])=>a),...ends])].sort((a,b)=>a-b);
+  const weight=depth=>THREE.MathUtils.clamp((-11.8-depth)/2.0,0,1);
+  const worldX=(a,t)=>THREE.MathUtils.lerp(x.world(a),straight.world(a),t);
+  const toWorld=([a,b])=>[worldX(a,weight(b)),z.world(b)];
+  function toLocal([a,b]){
+    const depth=z.local(b),t=weight(depth);
+    if(t===0)return [x.local(a),depth];
+    if(t===1)return [straight.local(a),depth];
+    const i=cuts.findIndex(cut=>worldX(cut,t)>=a);
+    if(i<1)return [x.local(a),depth];
+    const lo=cuts[i-1],hi=cuts[i],start=worldX(lo,t),end=worldX(hi,t);
+    return [THREE.MathUtils.lerp(lo,hi,(a-start)/(end-start)),depth];
+  }
+  return {toWorld,toLocal};
 }
 
 function addBalconySoffit(lower,upper){
