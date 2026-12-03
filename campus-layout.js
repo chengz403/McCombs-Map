@@ -675,7 +675,7 @@ function addStairOneHall(f,reference,[left,front]){
   f.zoneAt=p=>p[1]>front&&walkable.some(area=>insideRect(p,area))?'Stair 1 · Floor '+f.level:zoneAt(p);
 }
 
-function addCbaLanding(f,reference,bridges) {
+function addCbaLanding(f,reference) {
   const [w,n,e,s]=reference.cba;
   f.nodes.push([w-.77,n-1.61],[e+.75,n-1.61],[e+.80,n-.42]);
   if(f.level===4)return;
@@ -700,7 +700,7 @@ function addCbaLanding(f,reference,bridges) {
     [[west,north],[west,hammerBack]],
     [[west,hammerBack],[hammerRight,hammerBack]],
     [[hammerRight,hammerBack],[hammerRight,south]],
-    [[bridges?.west[1]??hammerRight,south],[bridges?.east[0]??deskLeft,south]],
+    [[hammerRight,south],[deskLeft,south]],
     [[deskLeft,south],[deskLeft,deskBack]],
     [[deskLeft,deskBack],[east,deskBack]],
     [[east,deskBack],[east,south]],
@@ -777,7 +777,6 @@ function addCbaLanding(f,reference,bridges) {
   const approach=[center,crossing],entry=[center,study+.40];
   const studyAisle=[center,n-3.4];
   f.nodes.push(gsb,junction,approach,entry,studyAisle,[w-.95,n-3.4],[e+.86,n-3.4]);
-  if(f.level===3)f.nodes.push([-45.5,16.25],[-47.5,20],[-49,31.75]);
   f.cbaConnector={gsb,junction,approach,entry,hall,loungeWall};
   f.entrances.push({id:'gsb-cba',name:'GSB · toward the CBA walkway',pos:gsb,look:junction});
   const landing=[w-1.07,n-1.56];
@@ -788,161 +787,502 @@ function addCbaLanding(f,reference,bridges) {
     studyFloor.some(rect=>insideRect(p,rect))?'CBA study area · escalator landings':zoneAt(p);
 }
 
-function addHonorsUpperLevel(f,lower,bay,layout){
-  const [west,north,east,south]=bay;
-  const {north:bridgeNorth,west:[westMouth,westInner],east:[eastInner,eastMouth]}=layout;
-  const room=[westMouth,south,eastMouth,south+7.4];
+function addThirdFloorCbaLanding(f,lower,reference,bay){
+  const [bayWest,bayNorth,bayEast,baySouth]=bay;
+  const [wellWest,wellNorth,wellEast,mouth]=reference.cba;
+  const {bounds,connector,ceiling}=reference.cbaStudy;
+  const [west,north,east]=bounds;
+  const room=[west+.96,baySouth,east-.34,baySouth+7.4];
   const [roomWest,roomNorth,roomEast,roomSouth]=room;
-  const deckWidth=2.18,westStep=layout.westLanding+.12,eastStep=layout.eastLanding+.12;
+  // The original upper-window backdrop sits immediately outside the new classroom glazing.
+  clipArchitecture(lower.model.honorsUpperBackdrop,[[roomWest-.10,roomSouth-.12,roomEast+.10,roomSouth+.75]]);
   const bridges=[
-    {side:'west',approach:[westMouth,bridgeNorth,westInner,westStep],
-      deck:[westMouth,westStep,westMouth+deckWidth,roomNorth+.07]},
-    {side:'east',approach:[eastInner,bridgeNorth,eastMouth,eastStep],
-      deck:[eastMouth-deckWidth,eastStep,eastMouth,roomNorth+.07]},
+    {side:'west',left:wellWest-2.55,right:wellWest-.42,entry:'exit'},
+    {side:'east',left:wellEast+.56,right:wellEast+2.72,entry:'legacy'},
   ];
-  const ceilingY=f.model.H-.045,lowerCeiling=-.25;
-  const paleStone=material(0xd1c6b4),beam=material(0x44413d);
-  const frosted=new THREE.MeshBasicMaterial({color:0xcde1e8,toneMapped:false});
-  const bronze=material(0x3e2920,{metalness:.38,roughness:.48});
-  const coffer=material(0xf0e9d9),oak=material(0x806142);
-  const glazing=material(0xc8e2e2,{side:THREE.DoubleSide,transparent:true,opacity:.16,depthWrite:false,roughness:.12});
-  const carpet=material(0x54646a),deskTop=material(0xb59470),seating=material(0x596a74);
+  const {west:hallWest,east:hallEast,center,crossing,study}=connector;
+  const hall=[hallWest,crossing,hallEast,study+.012];
+  const H=f.model.H,ceilingY=H-.047,doorTop=2.23;
   const group=new THREE.Group();
-  group.name='Hall of Honors upper bay and skybridge';
+  group.name='Level 3 CBA landing, FERC and Legacy Events Room';
   f.root.add(group);
-  const slab=([w,n,e,s],bottom,top,mat)=>box3(group,e-w,top-bottom,s-n,(w+e)/2,(bottom+top)/2,(n+s)/2,mat);
-  const panel=(a,b,bottom,top,depth,mat)=>{
-    const width=meters(a,b);
-    const mesh=box3(group,width,top-bottom,depth,(a[0]+b[0])/2,(bottom+top)/2,(a[1]+b[1])/2,mat);
+  const wallPaint=material(0xdfdbd1),stone=lower.model.honorsColumnFinish;
+  const bronze=material(0x342a23,{metalness:.36,roughness:.42});
+  const black=material(0x1d2020,{metalness:.32,roughness:.37});
+  const brass=material(0xa08757,{metalness:.57,roughness:.39});
+  const chrome=material(0xb5b2a9,{metalness:.51,roughness:.33});
+  const oak=reference.hallwayFixtures.oak,coffer=material(0xdbd6c9),wood=material(0x705137);
+  const steel=material(0x46474a,{metalness:.38,roughness:.45});
+  const chairMat=material(0x101215,{roughness:.56});
+  const glazing=material(0xb8dce5,{side:THREE.DoubleSide,transparent:true,opacity:.12,depthWrite:false,roughness:.16});
+  const glassShade=material(0x515456,{side:THREE.DoubleSide,transparent:true,opacity:.79,depthWrite:false});
+  const baseboard=material(0x211f1d);
+  const photoTexture=(width,height,draw)=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    draw(canvas.getContext('2d'));
+    const map=new THREE.CanvasTexture(canvas);
+    map.encoding=THREE.sRGBEncoding;
+    return map;
+  };
+  const textFace=(lines,w,h,x,y,z,{angle=0,background='#eee9dd',ink='#272320',size=74}={})=>{
+    const map=photoTexture(768,Math.max(108,Math.round(768*h/w)),ctx=>{
+      ctx.fillStyle=background;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+      ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.strokeRect(4,4,760,ctx.canvas.height-8);
+      ctx.fillStyle=ink;ctx.font=`600 ${size}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';
+      lines.forEach((line,i)=>ctx.fillText(line,384,(i+.5)*ctx.canvas.height/lines.length,716));
+    });
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map}));
+    m.position.set(x,y,z);m.rotation.y=angle;group.add(m);return m;
+  };
+  const slab=([a,b,c,d],bottom,top,finish)=>box3(group,c-a,top-bottom,d-b,(a+c)/2,(top+bottom)/2,(b+d)/2,finish);
+  const panel=(a,b,bottom,top,depth,finish)=>{
+    const mesh=box3(group,meters(a,b),top-bottom,depth,(a[0]+b[0])/2,(bottom+top)/2,(a[1]+b[1])/2,finish);
     mesh.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
     return mesh;
   };
+  const boundary=(a,b,h=.051)=>f.walls.push({a,b,h});
+  const wall=(a,b,height=H,finish=wallPaint)=>{
+    const body=panel(a,b,0,height,.145,finish);
+    f.cam.push(body);boundary(a,b,.072);
+    panel(a,b,0,.095,.161,baseboard);
+    return body;
+  };
+  const solid=(x,z,width,depth)=>f.boxes.push({minX:x-width/2,maxX:x+width/2,minZ:z-depth/2,maxZ:z+depth/2});
+  const surface=([a,b,c,d],y,finish,reverse=false)=>{
+    const shape=new THREE.PlaneGeometry(c-a,d-b);
+    const uv=shape.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,a+uv.getX(i)*(c-a),uv.getY(i)*(d-b)-d);
+    const mesh=new THREE.Mesh(shape,finish);
+    mesh.rotation.x=reverse?Math.PI/2:-Math.PI/2;
+    mesh.position.set((a+c)/2,y,(b+d)/2);group.add(mesh);
+    return mesh;
+  };
+  function overheadExit(x,z,yaw=0){
+    const sign=new THREE.Group();
+    sign.name='Ceiling-mounted Legacy Events Room exit sign';
+    sign.position.set(x,0,z);sign.rotation.y=yaw;group.add(sign);
+    box3(sign,.23,.13,.08,0,ceilingY-.07,0,chrome);
+    box3(sign,.38,.172,.091,0,ceilingY-.185,0,wallPaint);
+    const map=photoTexture(256,112,ctx=>{
+      ctx.fillStyle='#f0e1d0';ctx.fillRect(0,0,256,112);
+      ctx.fillStyle='#b61616';ctx.font='bold 84px Arial';ctx.textAlign='center';ctx.fillText('EXIT',128,86);
+    });
+    const mat=new THREE.MeshBasicMaterial({map});
+    for(const side of [-1,1]){
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(.345,.145),mat);
+      face.position.set(0,ceilingY-.186,side*.049);
+      face.rotation.y=side<0?Math.PI:0;sign.add(face);
+    }
+  }
+  function light(x,z,width=1.19,depth=.54){
+    box3(group,width+.05,.034,depth+.05,x,ceilingY-.012,z,steel);
+    box3(group,width,.022,depth,x,ceilingY-.032,z,lightPanelMat);
+    f.lightSpots.push({pos:[x,f.y+ceilingY-.32,z],color:new THREE.Color(0xffeed5),intensity:.56,range:8});
+  }
+  function glazedRun(a,b,bottom,top,finish=black,count=Math.max(1,Math.round(meters(a,b)/1.34))){
+    const p=t=>a.map((x,i)=>x+(b[i]-x)*t);
+    for(let i=0;i<count;i++){
+      const glassBay=panel(p((i+.024)/count),p((i+.976)/count),bottom,top,.019,glazing);
+      glassBay.name='Level 3 clear atrium glazing';
+      f.cam.push(glassBay);
+    }
+    for(let i=0;i<=count;i++){
+      const [x,z]=p(i/count);
+      box3(group,.062,top-bottom+.058,.062,x,(bottom+top)/2,z,finish);
+    }
+    for(const y of [bottom,top])panel(a,b,y-.032,y+.032,.096,finish);
+  }
+  function guard(a,b){
+    const wind=panel(a,b,.095,.997,.024,glazing);
+    wind.name='Legacy Events Room skybridge glass guard';
+    f.cam.push(wind);
+    panel(a,b,.983,1.049,.086,black);
+    panel(a,b,.018,.098,.065,black);
+    const posts=Math.ceil(meters(a,b)/1.23);
+    for(let i=0;i<=posts;i++){
+      const x=a[0]+(b[0]-a[0])*i/posts,z=a[1]+(b[1]-a[1])*i/posts;
+      box3(group,.045,1.01,.049,x,.54,z,black);
+    }
+    boundary(a,b,.049);
+  }
 
-  // The concrete coffers are visible beyond the bronze fascia and classroom glass.
-  const roof=slab([west,north+.78,east,south],ceilingY-.12,ceilingY+.015,coffer);
-  roof.name='Hall of Honors coffered ceiling';
-  slab([west,north,east,north+.78],ceilingY-.12,ceilingY+.015,frosted);
-  for(let x=west+.2;x<east;x+=1.63){
-    panel([x,north],[x,north+.78],ceilingY-.19,ceilingY-.095,.06,bronze);
-    panel([x,north+.78],[x,south],ceilingY-.39,ceilingY-.083,.23,coffer);
-    panel([x,north+.80],[x,south],ceilingY-.15,ceilingY-.085,.37,coffer);
+  // Keep the Level 3 landings open. Only the footprint of the connector and escalator well is shared with Level 4.
+  clearStairHall(f,[west-.035,north-.019,east+.036,bayNorth-.018]);
+  f.cbaPartition=[west-.18,crossing,Infinity,Infinity];
+  const apron=[[west,north,east,wellNorth],[west,wellNorth,wellWest,mouth],[wellEast,wellNorth,east,mouth]];
+  for(const rect of [hall,...apron]){
+    surface(rect,.011,reference.floor.material);
+    surface(rect,ceilingY+.015,ceiling,true);
+    f.extensions.push(rect);
   }
-  for(let z=north+.8;z<south;z+=2.1){
-    panel([west,z],[east,z],ceilingY-.39,ceilingY-.085,.24,coffer);
+  for(const [a,b] of [[[hallWest,crossing],[hallWest,north]],[[hallEast,crossing],[hallEast,north]],
+    [[hallEast,north],[east,north]],[[west,north],[west,mouth]],[[east,north],[east,25.87]],
+    [[east,28.43],[east,mouth]]])wall(a,b);
+  const [westBridge,eastBridge]=bridges;
+  for(const [a,b] of [[west,westBridge.left],[westBridge.right,eastBridge.left],[eastBridge.right,east]]){
+    const pier=wall([a,mouth],[b,mouth],H,wallPaint);
+    pier.name='CBA skybridge portal surround';
   }
-  for(const [a,b] of [[[west,north],[westMouth,north]],[[westInner,north],[eastInner,north]],[[eastMouth,north],[east,north]],
-    [[west,north],[west,south]],[[east,north],[east,south]]])panel(a,b,lowerCeiling,ceilingY,.16,paleStone);
-  panel([west,south],[east,south],lowerCeiling,.27,.20,bronze);
-  panel([west,south-.108],[east,south-.108],lowerCeiling-.016,lowerCeiling+.018,.022,beam);
-  for(let x=west+.8;x<east;x+=1.6)
-    box3(group,.010,.48,.01,x,.01,south-.106,beam);
-  for(const [a,b] of [[[west,south],[roomWest,south]],[[roomEast,south],[east,south]]]){
-    panel(a,b,.24,ceilingY,.15,plaster);
+  for(const [a,b] of [[west,westBridge.left],[westBridge.right,westBridge.right+1.36],
+    [eastBridge.left-1.36,eastBridge.left],[eastBridge.right,east]]){
+    panel([a+.035,mouth-.079],[b-.035,mouth-.079],.10,H-.10,.036,black);
+    for(let x=a+.08;x<b-.04;x+=.088)box3(group,.014,H-.244,.029,x,H/2,mouth-.106,bronze);
   }
-  for(const z of [north+.32,north+.68])panel([west,z],[east,z],ceilingY-.22,ceilingY-.11,.063,beam);
+  for(const [x,z] of [[center,19.2],[.48,22.05],[.95,25.3],[.93,27.97],[5,24.5],[9,24.5],
+    [13.3,24.58],[15.7,27.68],[16.5,24.53]])light(x,z);
+
+  // The FERC frontage sits across the landing from the brass portal. The glass looks into a shallow lab interior.
+  const frontLeft=4.05,frontRight=east-.025,frontZ=22.12,backZ=north+.13;
+  const labSide=[frontLeft,backZ,frontRight,frontZ];
+  const windows=[[5.63,8.32],[10.1,12.89]];
+  const fercDoor={left:14.47,right:15.56};
+  slab(labSide,-.055,.013,material(0x74675a));
+  slab(labSide,ceilingY-.073,ceilingY+.016,wallPaint);
+  wall([frontLeft,backZ],[frontLeft,frontZ]);wall([frontRight,frontZ],[frontRight,backZ]);
+  const labBack=material(0xab9165);
+  panel([frontLeft,backZ],[frontRight,backZ],.019,ceilingY,.1,labBack);
+  const wainscot=material(0x101311,{metalness:.36,roughness:.25});
+  const doorX=(fercDoor.left+fercDoor.right)/2,bottom=1.02,head=2.54;
+  let prior=frontLeft;
+  for(const [a,b] of [...windows,[fercDoor.left,fercDoor.right],[frontRight,frontRight]]){
+    if(a>prior)panel([prior,frontZ],[a,frontZ],0,ceilingY+.019,.144,wallPaint);
+    prior=b;
+  }
+  for(const [a,b] of windows){
+    panel([a,frontZ],[b,frontZ],0,bottom,.137,wallPaint);
+    panel([a,frontZ],[b,frontZ],head,ceilingY+.019,.137,wallPaint);
+    glazedRun([a,frontZ+.021],[b,frontZ+.021],bottom,head,black,2);
+  }
+  panel([fercDoor.left,frontZ],[fercDoor.right,frontZ],doorTop+.07,ceilingY+.019,.143,wallPaint);
+  const fercLeaf=box3(group,1.034,doorTop,.073,doorX,doorTop/2,frontZ+.026,oak);
+  fercLeaf.name='FERC 3.120 closed oak classroom entrance';
+  f.cam.push(fercLeaf);
+  for(const x of [fercDoor.left,fercDoor.right])box3(group,.065,doorTop+.071,.142,x,(doorTop+.071)/2,frontZ+.028,black);
+  box3(group,1.16,.055,.14,doorX,doorTop+.049,frontZ+.031,black);
+  box3(group,.068,.155,.029,doorX-.382,.98,frontZ+.077,black);
+  box3(group,.125,.033,.055,doorX-.355,1.001,frontZ+.101,black);
+  const fercSign=textFace(['Financial Education &','Research Center Classroom'],1.42,.275,doorX,2.61,frontZ+.085,{size:55});
+  fercSign.name='FERC classroom entrance sign';
+  textFace(['3.120'],.18,.168,doorX-.734,1.47,frontZ+.082,{background:'#292824',ink:'#f7ebd4',size:94});
+  textFace(['Classroom','hours'],.19,.145,doorX+.16,1.67,frontZ+.069,{size:60});
+  textFace(['Open'],.18,.108,doorX+.15,1.49,frontZ+.069,{size:88});
+  for(const [a,b] of [[frontLeft,fercDoor.left],[fercDoor.right,frontRight]]){
+    panel([a,frontZ+.074],[b,frontZ+.074],.025,1.011,.035,wainscot);
+    panel([a,frontZ+.097],[b,frontZ+.097],.987,1.021,.036,bronze);
+    for(let x=a+.69;x<b-.02;x+=.7)box3(group,.008,.93,.011,x,.515,frontZ+.097,steel);
+  }
+  boundary([frontLeft,frontZ],[frontRight,frontZ],.079);
+  const hanging=textFace(['Financial Education','and Research Center'],1.40,.285,7.45,2.79,frontZ+1.015,{size:58});
+  hanging.name='FERC hanging corridor sign';
+  for(const x of [6.95,7.95])box3(group,.027,ceilingY-2.88,.028,x,(ceilingY+2.88)/2,frontZ+1.022,black);
+  const directoryMap=new THREE.TextureLoader().load(CAMPUS_ASSETS.minimap3);
+  directoryMap.encoding=THREE.sRGBEncoding;
+  box3(group,.391,.479,.036,9.20,1.54,frontZ+.083,black);
+  const directory=new THREE.Mesh(new THREE.PlaneGeometry(.349,.439),new THREE.MeshBasicMaterial({map:directoryMap}));
+  directory.position.set(9.20,1.54,frontZ+.103);group.add(directory);
+  for(const [a,b] of windows){
+    const counterZ=frontZ-.70;
+    for(const x of [a+.66,b-.66]){
+      box3(group,1.16,.83,.48,x,.432,counterZ,oak);
+      box3(group,1.19,.052,.55,x,.865,counterZ,wood);
+      box3(group,.39,.284,.045,x,1.176,counterZ+.05,black);
+      box3(group,.35,.244,.009,x,1.182,counterZ+.075,material(0x526b83,{emissive:0x263448}));
+      box3(group,.047,.14,.038,x,.978,counterZ+.042,black);
+      box3(group,.17,.031,.12,x,.912,counterZ+.045,steel);
+      box3(group,.366,.42,.195,x,.75,counterZ+.455,chairMat);
+    }
+    box3(group,1.59,.029,.36,(a+b)/2,ceilingY-.104,frontZ-.87,lightPanelMat);
+  }
+  const runner=material(0x50585e);
+  slab([doorX-.67,frontZ+.091,doorX+.70,24.63],.015,.023,runner).name='FERC ramp floor runner';
+  const rampEdge=doorX+.745,railEnd=24.55;
+  const railBody=panel([rampEdge,frontZ+.12],[rampEdge,railEnd],.021,.80,.125,wainscot);
+  railBody.name='FERC ramp black guard';
+  f.cam.push(railBody);boundary([rampEdge,frontZ+.10],[rampEdge,railEnd],.065);
+  for(const y of [.84,.984])panel([rampEdge,frontZ+.09],[rampEdge,railEnd],y-.020,y+.020,.070,chrome);
+  for(const z of [frontZ+.16,23.38,railEnd-.03])box3(group,.041,.193,.043,rampEdge,.886,z,chrome);
+  const stairPost=box3(group,.256,H,.36,east-.152,H/2,25.7,material(0xb66c49));
+  stairPost.name='Stair 4 orange pier';
+  textFace(['STAIR 4','Floor 3'],.188,.23,east-.152,1.61,25.506,{angle:Math.PI,background:'#262522',ink:'#f3e6c9',size:83});
+  glazedRun([east-.028,25.89],[east-.028,28.41],.09,ceilingY-.06,black,2);
+  panel([east,25.87],[east,28.43],0,.087,.135,wallPaint);
+  panel([east,25.87],[east,28.43],ceilingY-.06,H,.135,wallPaint);
+  boundary([east,25.87],[east,28.43]);
+  const stairBacking=box3(group,.10,ceilingY,2.57,east+1.73,ceilingY/2,27.15,material(0x555e60));
+  stairBacking.name='Stair 4 glazed landing backdrop';
+  slab([east+.025,25.89,east+1.74,28.44],-.097,.011,steel);
+  for(let i=0;i<9;i++)box3(group,1.04,.153,.293,east+.964,.11+i*.206,25.98+i*.279,steel);
+  const stairRail=panel([east+.42,25.98],[east+.42,28.21],.92,.97,.027,chrome);
+  stairRail.rotation.x=-.63;stairRail.position.y=1.78;
+  overheadExit(15.03,25.62);
+  // A short run of built-in lockers faces the first landing. The walking aisle stays open.
+  for(let i=0;i<9;i++){
+    const z=21.47+i*.408;
+    box3(group,.285,1.20,.401,west+.16,.654,z,black);
+    box3(group,.041,1.12,.377,west+.316,.656,z,steel);
+    box3(group,.028,.11,.029,west+.352,.79,z+.121,chrome);
+  }
+  solid(west+.17,23.105,.36,3.72);
+
+  // The two bridges share a dark deck finish and clear rails, with distinctly framed entrances.
+  const deckStone=reference.floor.material.clone();
+  deckStone.color.setHex(0x405764);deckStone.roughness=.18;deckStone.metalness=.14;
+  const rib=material(0x282722),floorFascia=material(0x34312e);
+  const strips=[];
+  const enter=(key,name,{dest,look,details,teleport})=>{
+    const entry={key,level:3,name,full:details,dest,beacon:dest};
+    f.rooms.set(key,entry);
+    f.nodes.push(dest);
+    if(teleport)f.entrances.push({id:key,name,pos:dest,look});
+    return entry;
+  };
+  for(const {side,left,right,entry} of bridges){
+    const x=(left+right)/2,width=right-left,far=roomNorth+.11;
+    const deck=[left,mouth-.019,right,far];
+    const plate=slab(deck,-.26,.001,floorFascia);
+    plate.name='Hall of Honors '+side+' skybridge deck';
+    surface(deck,.015,deckStone);
+    slab([left-.06,mouth,right+.06,roomNorth],ceilingY-.104,ceilingY+.034,black);
+    for(let z=mouth+.084;z<roomNorth-.035;z+=.115)box3(group,width+.08,.021,.034,x,ceilingY-.111,z,rib);
+    guard([left,mouth+.06],[left,roomNorth]);
+    guard([right,mouth+.06],[right,roomNorth]);
+    const portalMetal=entry==='legacy'?brass:black,passage=1.38;
+    const [insideLeft,insideRight]=[x-passage/2,x+passage/2];
+    box3(group,width+.052,H-doorTop-.016,.224,x,(H+doorTop)/2,mouth,stone);
+    box3(group,width,.050,.148,x,doorTop+.017,mouth-.117,portalMetal);
+    for(const px of [left,insideLeft,insideRight,right]){
+      box3(group,.052,doorTop,.092,px,doorTop/2,mouth-.122,portalMetal);
+    }
+    for(const [a,b] of [[left,insideLeft],[insideRight,right]]){
+      if(entry==='legacy'){
+        for(let px=a+.037;px<b-.021;px+=.061)box3(group,.019,doorTop-.046,.046,px,doorTop/2,mouth-.109,brass);
+        box3(group,b-a,.046,.053,(a+b)/2,1.02,mouth-.108,brass);
+      }else glazedRun([a,mouth-.102],[b,mouth-.102],.053,doorTop,black,1);
+      boundary([a,mouth-.13],[b,mouth-.13]);
+    }
+    for(let y=2.35;y<2.82;y+=.047)box3(group,width-.09,.016,.049,x,y,mouth-.132,portalMetal);
+    const name=entry==='legacy'?'LEGACY EVENTS ROOM':'EXIT ONLY';
+    const portalSign=textFace([name],width-.21,.187,x,2.601,mouth-.163,
+      {angle:Math.PI,background:entry==='legacy'?'#a58b5d':'#262723',ink:entry==='legacy'?'#28231b':'#f2e8d5',size:85});
+    portalSign.name=entry==='legacy'?'Legacy Events Room brass entrance':'Legacy Events Room exit-only entrance';
+    if(entry==='exit'){
+      const sx=left+.31,sz=mouth-.48;
+      box3(group,.276,.027,.276,sx,.023,sz,black);
+      box3(group,.026,1.12,.026,sx,.573,sz,black);
+      textFace(['EXIT ONLY','LEGACY EVENTS ROOM'],.49,.24,sx,1.125,sz-.021,
+        {angle:Math.PI,background:'#211e19',ink:'#f0e6d5',size:77});
+      solid(sx,sz,.26,.26);
+    }
+    overheadExit(x,roomNorth-.61);
+    const key='hallofhonors'+side+'skybridge';
+    const dest=[x,(mouth+roomNorth)/2],look=[x,roomNorth+.4];
+    enter(key,'Hall of Honors '+side+' skybridge',{dest,look,details:'Level 3 · Legacy Events Room',teleport:true});
+    f.nodes.push([x,mouth-.79],[x,mouth+.48],[x,roomNorth-.55],[x,roomNorth+.54]);
+    strips.push(deck);
+  }
+
+  // Preserve the tall, coffered volume seen from both bridges and the Level 2 Hall of Honors.
+  slab([bayWest,bayNorth,bayEast,baySouth],ceilingY+.035,ceilingY+.215,coffer);
+  const [innerWest,innerEast]=[bridges[0].right,bridges[1].left];
+  for(let z=bayNorth+.58;z<baySouth;z+=1.78){
+    panel([innerWest,z],[innerEast,z],ceilingY-.279,ceilingY+.034,.233,coffer);
+  }
+  for(let x=innerWest+.85;x<innerEast;x+=2.43){
+    panel([x,bayNorth],[x,baySouth],ceilingY-.279,ceilingY+.038,.240,coffer);
+  }
+  for(const [x,sign] of [[bayWest,1],[bayEast,-1]]){
+    panel([x,bayNorth],[x,baySouth],-.29,ceilingY+.032,.164,stone);
+    panel([x+sign*.09,bayNorth],[x+sign*.09,baySouth],-.31,-.067,.031,bronze);
+  }
+  for(const [a,b] of [[bayWest,roomWest],[roomEast,bayEast]])panel([a,baySouth],[b,baySouth],-.28,ceilingY,.16,stone);
   for(const p of lower.model.honorsBayColumns){
     const [x,z]=lower.plan(p);
-    const column=new THREE.Mesh(new THREE.CylinderGeometry(.448,.448,ceilingY-lowerCeiling,36),lower.model.honorsColumnFinish);
-    column.position.set(x,(ceilingY+lowerCeiling)/2,z);
-    group.add(column);
-    for(const y of [.60,1.90]){
-      const joint=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.013,36),bronze);
-      joint.position.set(x,y,z);group.add(joint);
-    }
+    const col=new THREE.Mesh(new THREE.CylinderGeometry(.439,.439,ceilingY+.23,36),stone);
+    col.position.set(x,(ceilingY-.25)/2,z);group.add(col);
+    f.cam.push(col);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.463,.441,.31,32),coffer);
+    cap.position.set(x,ceilingY-.327,z);group.add(cap);
   }
 
-  const rail=(a,b)=>{
-    const railWidth=meters(a,b);
-    panel(a,b,.10,.97,.033,glass);
-    panel(a,b,.97,1.03,.075,beam);
-    panel(a,b,.02,.10,.064,beam);
-    for(let t=0;t<railWidth-.05;t+=1.29){
-      const x=a[0]+(b[0]-a[0])*t/railWidth,z=a[1]+(b[1]-a[1])*t/railWidth;
-      box3(group,.054,1.04,.054,x,.52,z,beam);
+  const carpetTexture=photoTexture(384,384,ctx=>{
+    ctx.fillStyle='#414044';ctx.fillRect(0,0,384,384);
+    for(let y=0;y<384;y+=4){
+      ctx.fillStyle=y%12===0?'#4d4848':'#49474a';ctx.fillRect(0,y,384,1);
     }
-    f.walls.push({a,b,h:.035});
-  };
-  const bridgeRects=[];
-  for(const {side,approach,deck} of bridges){
-    const [left,,right,step]=approach,[deckLeft,,deckRight]=deck;
-    const [narrowEdge,wideEdge]=side==='west'?[right,deckRight]:[left,deckLeft];
-    for(const section of [approach,deck]){
-      const slabMesh=slab(section,-.24,.018,bronze);
-      slabMesh.name='Hall of Honors '+side+' skybridge deck';
-      slab(section,.017,.032,paleStone);
-      bridgeRects.push(section);
+    for(const [x,y,r,color] of [[52,138,26,'#5e5b58'],[230,50,34,'#57575a'],[203,290,34,'#69564c'],[336,230,22,'#666260']]){
+      ctx.beginPath();ctx.fillStyle=color;ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
     }
-    rail([narrowEdge,bridgeNorth],[narrowEdge,step]);
-    rail([narrowEdge,step],[wideEdge,step]);
-    rail([deckLeft,step],[deckLeft,roomNorth]);
-    rail([deckRight,step],[deckRight,roomNorth]);
-    const approachCenter=(left+right)/2,deckCenter=(deckLeft+deckRight)/2;
-    const dest=[deckCenter,(step+roomNorth)/2],key='hallofhonors'+side+'skybridge';
-    f.nodes.push([approachCenter,bridgeNorth-.56],[approachCenter,bridgeNorth+.36],[approachCenter,step+.58],
-      dest,[deckCenter,roomNorth-.52]);
-    f.rooms.set(key,{key,level:f.level,name:'Hall of Honors '+side+' skybridge',full:'Level 3',dest,beacon:dest});
-  }
+  });
+  carpetTexture.wrapS=carpetTexture.wrapT=THREE.RepeatWrapping;
+  carpetTexture.repeat.set(.39,.39);
+  slab(room,-.24,.011,floorFascia);
+  surface(room,.017,material(0xbbb2a6,{map:carpetTexture})).name='Legacy Events Room patterned charcoal carpet';
+  slab(room,ceilingY-.038,ceilingY+.067,coffer);
 
-  slab(room,-.14,.038,carpet);
-  const roomWalls=[[[roomWest,roomNorth],[roomWest,roomSouth]],[[roomWest,roomSouth],[roomEast,roomSouth]],
-    [[roomEast,roomSouth],[roomEast,roomNorth]]];
-  for(const [a,b] of roomWalls)addWall(f,a,b,ceilingY);
-  const glazingWest=bridges[0].deck[2],glazingEast=bridges[1].deck[0],glassTop=ceilingY-.25;
-  const windowSpan=(glazingEast-glazingWest)/4;
-  for(let bay=0;bay<4;bay++){
-    const left=glazingWest+bay*windowSpan,right=left+windowSpan;
-    const window=panel([left+.053,roomNorth],[right-.053,roomNorth],.14,glassTop,.024,glazing);
-    window.name='Hall of Honors classroom glass bay';
-    const slatWidth=right-left-.16;
-    for(let i=0;i<14;i++)
-      box3(group,slatWidth,.033,.036,(left+right)/2,.205+i*.048,roomNorth+.13,oak);
-    box3(group,slatWidth+.06,.059,.108,(left+right)/2,.895,roomNorth+.11,bronze);
+  const brickTexture=photoTexture(512,192,ctx=>{
+    ctx.fillStyle='#bfa993';ctx.fillRect(0,0,512,192);
+    const colors=['#875944','#98624a','#9f6a50','#8e5c47','#aa745b'];
+    for(let row=0;row<8;row++)for(let col=-1;col<8;col++){
+      ctx.fillStyle=colors[((row*7+col*3)%5+5)%5];
+      ctx.fillRect(col*67+(row%2)*33,24*row,64,21);
+      ctx.fillStyle='rgba(56,29,17,.12)';ctx.fillRect(col*67+(row%2)*33,24*row+17,64,3);
+    }
+  });
+  brickTexture.wrapS=brickTexture.wrapT=THREE.RepeatWrapping;brickTexture.repeat.set(5,2.5);
+  const brick=material(0xc9ad99,{map:brickTexture});
+  const front=[roomWest,roomEast];
+  const glassBands=[];
+  let edge=front[0];
+  for(const {left,right} of bridges){
+    if(left>edge)glassBands.push([edge,left]);
+    edge=right;
   }
-  const uprights=[roomWest,...Array.from({length:5},(_,i)=>glazingWest+i*windowSpan),roomEast];
-  for(const x of uprights)box3(group,.117,glassTop,.14,x,glassTop/2,roomNorth,bronze);
-  const frontage=[[roomWest,roomNorth],[roomEast,roomNorth]];
-  panel(...frontage,glassTop,ceilingY,.152,bronze);
-  panel(...frontage,.02,.14,.136,bronze);
-  for(const [left,right] of [[roomWest,glazingWest],[glazingEast,roomEast]]){
+  if(edge<front[1])glassBands.push([edge,front[1]]);
+  for(const [a,b] of glassBands){
+    if(b-a<.07)continue;
+    glazedRun([a,roomNorth],[b,roomNorth],.113,ceilingY-.07,bronze,Math.max(1,Math.round((b-a)/1.47)));
+    panel([a,roomNorth],[b,roomNorth],-.25,.12,.155,bronze);
+    panel([a,roomNorth],[b,roomNorth],2.54,2.602,.09,bronze);
+    guard([a,roomNorth+.118],[b,roomNorth+.118]);
+    for(let y=.14;y<.83;y+=.047)panel([a+.032,roomNorth+.067],[b-.032,roomNorth+.067],y,y+.015,.031,brass);
+    boundary([a,roomNorth],[b,roomNorth]);
+  }
+  for(const {left,right} of bridges){
     const x=(left+right)/2;
-    const door=panel([left+.065,roomNorth],[right-.065,roomNorth],.15,2.25,.028,glazing);
-    door.name='Hall of Honors classroom closed glass doors';
-    panel([left+.065,roomNorth],[right-.065,roomNorth],2.26,glassTop,.026,glazing);
-    panel([left,roomNorth],[right,roomNorth],2.22,2.29,.09,bronze);
-    box3(group,.048,2.18,.069,x,1.17,roomNorth,bronze);
-    for(const dx of [-.117,.117])box3(group,.023,.20,.071,x+dx,1.04,roomNorth-.04,beam);
-  }
-  f.walls.push({a:frontage[0],b:frontage[1],h:.067});
-  slab(room,ceilingY-.05,ceilingY,plaster);
-  for(let z=roomNorth+1.14;z<roomSouth-.65;z+=1.93){
-    panel([roomWest+.15,z],[roomEast-.15,z],ceilingY-.28,ceilingY-.043,.18,coffer);
-    for(const x of [roomWest+1.4,(roomWest+roomEast)/2,roomEast-1.4]){
-      box3(group,1.91,.032,.86,x,ceilingY-.095,z+.56,oak);
-      box3(group,.39,.024,.32,x,ceilingY-.128,z+.57,lightPanelMat);
+    const open=[x-.70,x+.70];
+    for(const [a,b] of [[left,open[0]],[open[1],right]]){
+      glazedRun([a,roomNorth],[b,roomNorth],.069,doorTop+.064,bronze,1);
+      boundary([a,roomNorth],[b,roomNorth]);
+    }
+    glazedRun([left,roomNorth],[right,roomNorth],doorTop+.079,ceilingY-.015,bronze,2);
+    for(let y=2.37;y<ceilingY-.045;y+=.052)box3(group,right-left-.061,.013,.036,x,y,roomNorth+.036,wood);
+    // The glass leaves are held back along the jambs, as at the photographed room entrance.
+    for(const dx of [-.725,.725]){
+      const jamb=x+dx;
+      glazedRun([jamb,roomNorth+.037],[jamb,roomNorth+.641],.071,doorTop,bronze,1);
+      box3(group,.041,.197,.040,jamb+.037,1.055,roomNorth+.577,chrome);
     }
   }
-  const board=box3(group,4.45,1.04,.05,(roomWest+roomEast)/2,1.63,roomSouth-.10,material(0xecece4));
-  board.name='Upper Hall of Honors classroom whiteboard';
-  for(const x of [roomWest+1.9,roomWest+4.55,roomWest+7.2]){
-    for(let z=roomNorth+1.65;z<roomSouth-1;z+=1.63){
-      const desk=box3(group,1.72,.085,.69,x,.78,z,deskTop);
-      desk.name='Upper Hall of Honors classroom desk';
-      for(const dx of [-.72,.72])box3(group,.06,.74,.51,x+dx,.37,z,beam);
-      for(const dx of [-.45,.45]){
-        box3(group,.065,.41,.34,x+dx,.21,z-.66,beam);
-        box3(group,.39,.10,.40,x+dx,.46,z-.66,seating);
-        box3(group,.39,.42,.055,x+dx,.67,z-.88,seating);
-      }
-      f.boxes.push({minX:x-.86,maxX:x+.86,minZ:z-.94,maxZ:z+.35});
+  for(const [x,direction] of [[roomWest,1],[roomEast,-1]]){
+    wall([x,roomNorth],[x,roomSouth],ceilingY,brick);
+    for(const z of [roomNorth+1.50,roomNorth+4.60]){
+      const materialArt=photoTexture(255,190,ctx=>{
+        ctx.fillStyle='#d9c9a8';ctx.fillRect(0,0,255,190);ctx.lineWidth=4;ctx.strokeStyle='#4e4434';
+        ctx.strokeRect(3,3,249,184);
+        for(let i=0;i<22;i++){
+          const xp=28+(i*41)%202, yp=30+(i*29)%124;
+          ctx.fillStyle=i%2?'#6e7766':'#987956';
+          ctx.beginPath();ctx.ellipse(xp,yp,9+(i%4)*5,4+(i%3),i*.47,0,Math.PI*2);ctx.fill();
+        }
+      });
+      const frame=panel([x+direction*.079,z-.528],[x+direction*.079,z+.528],1.38,2.21,.042,bronze);
+      const art=new THREE.Mesh(new THREE.PlaneGeometry(1.009,.774),new THREE.MeshBasicMaterial({map:materialArt}));
+      art.position.set(frame.position.x+direction*.025,1.796,z);
+      art.rotation.y=direction*Math.PI/2;group.add(art);
     }
-    box3(group,1.58,.023,.49,x,ceilingY-.068,roomNorth+2.55,lightPanelMat);
+  }
+  glazedRun([roomWest,roomSouth],[roomEast,roomSouth],.085,ceilingY-.06,bronze,12);
+  panel([roomWest,roomSouth],[roomEast,roomSouth],-.27,.10,.15,bronze);
+  boundary([roomWest,roomSouth],[roomEast,roomSouth],.065);
+  for(let i=0;i<12;i++){
+    const x=roomWest+(i+.5)*(roomEast-roomWest)/12,w=(roomEast-roomWest)/12-.062;
+    box3(group,w,.57,.021,x,2.92,roomSouth-.068,glassShade);
+  }
+  const exteriorTrees=[material(0x71844c),material(0x949444),material(0x657b54)];
+  for(let i=0;i<11;i++){
+    const x=roomWest-2+i*1.94,z=roomSouth+2.28+(i%3)*1.70;
+    const canopy=new THREE.Mesh(new THREE.IcosahedronGeometry(1.54+(i%3)*.14,1),exteriorTrees[i%3]);
+    canopy.position.set(x,.45+(i%4)*.61,z);canopy.scale.set(1.07,.83,1);group.add(canopy);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.081,.125,4.4,10),wood);
+    trunk.position.set(x,-2.32,z);group.add(trunk);
+  }
+  box3(group,roomEast-roomWest+8,.14,12,(roomWest+roomEast)/2,-3.85,roomSouth+6.14,material(0xaba48e));
+  const frontRail=[roomSouth-.227,roomSouth-.211];
+  panel([roomWest+.09,frontRail[0]],[roomEast-.08,frontRail[0]],.93,.992,.081,oak);
+  for(let y=.17;y<.91;y+=.090)panel([roomWest+.1,frontRail[1]],[roomEast-.09,frontRail[1]],y,y+.016,.023,steel);
+  for(let x=roomWest+.13;x<roomEast;x+=1.32)box3(group,.040,.94,.045,x,.477,frontRail[1],steel);
+
+  const sideScreen=roomWest+2.05;
+  surface([roomWest+.03,roomNorth+.035,sideScreen,roomSouth-.074],.021,material(0x5e4434,{map:oak.map}));
+  for(const [a,b] of [[roomNorth+.07,roomNorth+2.79],[roomNorth+4.35,roomSouth-.079]]){
+    panel([sideScreen,a],[sideScreen,b],.019,.80,.062,oak);
+    glazedRun([sideScreen,a],[sideScreen,b],.80,ceilingY-.095,oak,Math.ceil((b-a)/.74));
+    boundary([sideScreen,a],[sideScreen,b],.048);
   }
 
-  f.extensions.push(...bridgeRects,room);
+  for(const z of [roomNorth+1.32,roomNorth+3.72,roomNorth+6.05]){
+    for(let x=roomWest+1.40;x<roomEast-1.09;x+=2.77){
+      const depth=1.77;
+      box3(group,2.31,.042,depth,x,ceilingY-.058,z,wood);
+      for(let dz=-depth/2+.028;dz<depth/2;dz+=.060){
+        box3(group,2.32,.031,.022,x,ceilingY-.084,z+dz,oak);
+      }
+    }
+    for(const x of [roomWest+2.65,(roomWest+roomEast)/2,roomEast-2.62]){
+      const drop=ceilingY-.50;
+      box3(group,.021,.38,.021,x,drop+.193,z,steel);
+      const dish=new THREE.Mesh(new THREE.CylinderGeometry(.265,.174,.068,24),coffer);
+      dish.position.set(x,drop,z);group.add(dish);
+      const diffuser=new THREE.Mesh(new THREE.CylinderGeometry(.102,.108,.027,20),lightPanelMat);
+      diffuser.position.set(x,drop-.044,z);group.add(diffuser);
+    }
+  }
+  const tableTop=material(0xdad8d2,{roughness:.57});
+  // Keep the perimeter and central aisle open. The classroom rows face the brick end of the room.
+  for(let row=0;row<7;row++){
+    const x=roomWest+3.10+row*1.52;
+    for(const dz of [1.02,2.39,4.97,6.33]){
+      const z=roomNorth+dz;
+      box3(group,.71,.056,1.13,x,.759,z,tableTop).name='Legacy Events Room training table';
+      for(const [dx,offset] of [[-.28,-.47],[.28,.47]]){
+        box3(group,.041,.706,.038,x+dx,.375,z+offset,steel);
+        box3(group,.39,.041,.038,x,.035,z+offset,steel);
+      }
+      const seatX=x+.541;
+      box3(group,.385,.065,.414,seatX,.454,z,chairMat);
+      const back=box3(group,.072,.357,.407,seatX+.158,.656,z,chairMat);
+      back.rotation.z=-.13;
+      box3(group,.044,.339,.044,seatX,.281,z,steel);
+      box3(group,.354,.034,.040,seatX,.093,z,steel);
+      box3(group,.040,.031,.330,seatX,.092,z,steel);
+      for(const dx of [-.136,.136])box3(group,.052,.065,.050,seatX+dx,.058,z,chairMat);
+      solid(x+.187,z,1.115,1.146);
+    }
+  }
+
+  const approach=[center,crossing],entry=[center,study+.41];
+  const gsb=f.toWorld(f.model.cbaHallStart),junction=f.toWorld(f.model.cbaJunction);
+  f.cbaConnector={gsb,junction,approach,entry,hall};
+  f.entrances.push({id:'gsb-cba',name:'GSB · toward the CBA walkway',pos:gsb,look:junction});
+  const landing=[1.34,24.65];
+  enter('cbaesc','CBA escalators',{dest:landing,look:[3.64,28.27],details:'Level 3 · approach to FERC and the skybridges',teleport:true});
+  const ferc=[doorX,frontZ+.66];
+  const existing=f.rooms.get('3120');
+  const fercRoom={...existing,dest:ferc,beacon:ferc};
+  for(const [key,room] of f.rooms){
+    if(room.tag==='3.120')f.rooms.set(key,{...fercRoom,key});
+  }
+  f.rooms.set('ferc',fercRoom);
+  f.entrances.push({id:'ferc',name:'FERC · Financial Education and Research Center',pos:[13.40,24.8],look:[doorX,frontZ]});
+  const classDest=[roomWest+2.32,roomNorth+3.73];
+  const legacy=enter('3202','Legacy Events Room',{dest:classDest,look:[roomEast-2.05,classDest[1]],
+    details:'Floating classroom · CBA 3.202 · Level 3',teleport:true});
+  f.rooms.set('legacyeventsroom',legacy);
+  f.rooms.set('floatingclassroom',legacy);
+  f.rooms.set('skybridge',f.rooms.get('hallofhonorseastskybridge'));
+  f.nodes.push(gsb,junction,approach,entry,[.98,22.65],[1.01,27.34],[wellWest-1.03,27.91],
+    [3.55,24.78],[6.86,24.76],[10.38,24.77],[13.53,24.72],[14.55,24.86],
+    [14.98,23.55],ferc,[16.57,26.18],[15.74,27.76],
+    [roomWest+1.60,roomNorth+1.10],[roomWest+1.59,classDest[1]],[(roomWest+roomEast)/2,classDest[1]],
+    [roomEast-1.20,roomNorth+1.03],[roomEast-1.48,classDest[1]],[-45.5,16.25],[-47.5,20],[-49,31.75]);
+  f.extensions.push(...strips,room);
   const zoneAt=f.zoneAt;
-  f.zoneAt=p=>insideRect(p,room)?'Hall of Honors · upper classroom':
-    bridgeRects.some(rect=>insideRect(p,rect))?'Hall of Honors · skybridge':zoneAt(p);
-  return [west,bridgeNorth,east,roomSouth];
+  f.zoneAt=p=>insideRect(p,room)?'Legacy Events Room · floating classroom':
+    strips.some(rect=>insideRect(p,rect))?'Hall of Honors · skybridge':
+    insideRect(p,[frontLeft,frontZ,frontRight,24.96])?'Financial Education and Research Center':
+    apron.some(rect=>insideRect(p,rect))?'CBA escalators · Level 3':insideRect(p,hall)?'GSB–CBA walkway':zoneAt(p);
+  return [west,north,east,roomSouth];
 }
 
 function addSixthFloorShaftGuard(f,a,b) {

@@ -1306,6 +1306,9 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   solidMeshes.push(orangeCol);cameraBlockers.push(orangeCol);
 }
 
+const honorsUpperBackdrop=new THREE.Group();
+honorsUpperBackdrop.name='Hall of Honors upper window backdrop';
+root.add(honorsUpperBackdrop);
 // ---- Double-height bay over the Hall of Honors entrance: tall glass, brick, the Level 3 edge above, coffers -------
 {
   const bx1=hx(TALLZONE.x1), bx2=hx(TALLZONE.x2), bz1=hz(TALLZONE.y1), bz2=hz(TALLZONE.y2);
@@ -1327,15 +1330,15 @@ for (const [py1,py2] of [[HP.north,FW.y1],[FW.y2,HP.south]])
   const blinds=finishTexture(256,128,(ctx)=>{ctx.fillStyle='#2e3a40';ctx.fillRect(0,0,256,128);ctx.fillStyle='rgba(220,214,190,.75)';
     for(let y=0;y<128;y+=6)ctx.fillRect(0,y,256,3);ctx.fillStyle='#14181a';for(let x=0;x<256;x+=64)ctx.fillRect(x,0,4,128);});
   blinds.wrapS=THREE.RepeatWrapping;
-  const edge=(ax,az,bx,bz)=>{
+  const edge=(ax,az,bx,bz,parent=root)=>{
     const len=Math.hypot(bx-ax,bz-az), ang=-Math.atan2(bz-az,bx-ax), mx=(ax+bx)/2, mz=(az+bz)/2;
-    box(root,mx,mz,len,.36,.7,HIGH-.02,bronzeDark,ang);                 // fascia under the slab edge
-    box(root,mx,mz,len,.3,.08,HIGH+.68,mat(0x111111,.5),ang);
+    box(parent,mx,mz,len,.36,.7,HIGH-.02,bronzeDark,ang);                 // fascia under the slab edge
+    box(parent,mx,mz,len,.3,.08,HIGH+.68,mat(0x111111,.5),ang);
     const t=blinds.clone();t.needsUpdate=true;t.repeat.set(len/2.4,1);
-    box(root,mx,mz,len,.14,TALL-HIGH-.76,HIGH+.76,new THREE.MeshStandardMaterial({map:t,roughness:.2,metalness:.2}),ang);
-    box(root,mx,mz,len,.2,.06,HIGH+1.75,mat(0xc9c2a0,.5),ang);             // rail line of the Level 3 glass
+    box(parent,mx,mz,len,.14,TALL-HIGH-.76,HIGH+.76,new THREE.MeshStandardMaterial({map:t,roughness:.2,metalness:.2}),ang);
+    box(parent,mx,mz,len,.2,.06,HIGH+1.75,mat(0xc9c2a0,.5),ang);             // rail line of the Level 3 glass
   };
-  edge(bx1,bz1,vx,bz1); edge(bx1,bz2,vx,bz2); edge(bx1,bz1,bx1,bz2);
+  edge(bx1,bz1,vx,bz1); edge(bx1,bz2,vx,bz2); edge(bx1,bz1,bx1,bz2,honorsUpperBackdrop);
   // Coffered concrete ceiling: a deep beam grid over a recessed panel field.
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(bx2-bx1,bz2-bz1),concrete);
   ceil.rotation.x=Math.PI/2;ceil.position.set((bx1+bx2)/2,TALL,(bz1+bz2)/2);root.add(ceil);
@@ -4609,7 +4612,7 @@ const elevatorFace=[2.41,-2.41].map(offset=>point([
 ]));
 return {scene,H:LOW,point,colliders,
   cbaElevatorMount:{pos:point(cbaLiftMount),rotation:0,edges:[-1.27,1.27].map(d=>point([cbaLiftMount[0],cbaLiftMount[1]+d])),height:LOW-.19},segs,camBlockers:[...wallMeshes,...cameraBlockers,...solidMeshes.filter(m=>m.visible)],
-  ceiling,ceilingFixtures,honorsHall,honorsBay,honorsEntry,honorsBayColumns:HP.columns.slice(0,2).map(p=>hall(...p)),honorsDirectory,
+  ceiling,ceilingFixtures,honorsHall,honorsBay,honorsEntry,honorsBayColumns:HP.columns.slice(0,2).map(p=>hall(...p)),honorsDirectory,honorsUpperBackdrop,
   honorsColumnFinish:travertine,elevatorBulletin,
   footprint,holes,bounds,mapPlan,ROOM_DB,ENTRANCES,zoneAt,crossCenter,
   donorWallXRanges:northwest.donors.map(([a,b])=>[-Math.max(a[1],b[1])-.55,-Math.min(a[1],b[1])+.55]),

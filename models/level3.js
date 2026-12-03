@@ -261,9 +261,6 @@ const STAIRT=(()=>{const [c,x]=cvs(256,512);x.fillStyle='#7d8287';x.fillRect(0,0
 const CORPT=(()=>{const [c,x]=cvs(256,600);x.fillStyle='#8a5530';x.fillRect(0,0,256,600);for(let i=0;i<140;i++){x.fillStyle=`rgba(60,30,10,${rnd()*.22})`;x.fillRect(rnd()*256,0,1+rnd()*2,600)}
   x.fillStyle='#2a2522';x.fillRect(40,50,176,300);x.fillStyle='#e9cf9c';x.fillRect(48,58,160,284);x.fillStyle='#c9a46a';x.fillRect(48,250,160,92);x.fillStyle='rgba(255,255,255,.3)';x.beginPath();x.moveTo(52,62);x.lineTo(110,62);x.lineTo(52,160);x.fill();
   x.fillStyle='#cfd2d4';x.fillRect(196,330,44,10);x.fillStyle='#b9bcbf';x.fillRect(0,545,256,55);return tex(c)})();
-const GLASST=(()=>{const [c,x]=cvs(256,512);x.fillStyle='#1d2228';x.fillRect(0,0,256,512);x.fillStyle='#3d566a';x.fillRect(14,14,228,484);
-  for(let i=0;i<5;i++){x.fillStyle=['#35e06b','#ff3b30','#f2f2f2'][i%3];x.fillRect(30,40+i*16,90+rnd()*90,6)}   // trading-screen glow behind the glass
-  x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.moveTo(20,20);x.lineTo(90,20);x.lineTo(20,140);x.fill();x.fillStyle='#c9ccce';x.fillRect(210,200,10,110);return tex(c)})();
 function doorO(ox,oy,dir,o={}){
   const w=o.w||1.0,h=o.h||2.15,mapT=o.tex||DOORLEAF;
   const d=DIR[dir],ax=d.n[1]!==0?1:0,az=d.n[0]!==0?1:0;     // unit step along the wall
@@ -283,7 +280,6 @@ const DOORS=[
   [1276,1048,'e',{label:'3.116'}],
   // lobby
   [1300,893,'s',{tex:CORPT,h:2.2,label:'CORPORATE & FOUNDATION',sub:'Relations · 3.126'}],
-  [1305,1095,'w',{tex:GLASST,w:1.1,h:2.3,label:'FINANCIAL EDUCATION',sub:'& Research Center · 3.120'}],
   // CBA south strip (doors face the corridor)
   [898,1141,'s',{label:'3.312'}],[925,1141,'s',{label:'3.310'}],[1005,1141,'s',{label:'Custodial',sub:'3.306'}],
   [1100,1141,'s',{tex:STAIRT,label:'STAIR',sub:'CBA'}],
@@ -1078,13 +1074,10 @@ const staff=avatar({shirt:0x2f3a4a,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111
  {const [c,x]=cvs(256,640);x.fillStyle='#1d3f7a';x.fillRect(0,0,256,640);x.fillStyle='#fff';x.font='600 22px Georgia,serif';x.fillText('The University of Texas',20,50);x.font='700 26px Georgia,serif';x.fillText('Global Sustainability',14,90);x.fillText('Leadership',14,122);
   x.fillStyle='#e8571f';x.beginPath();x.arc(128,250,70,0,7);x.fill();x.fillStyle='#fff';x.font='700 30px Rubik,sans-serif';x.fillText('WHERE PROFITS',18,400);x.fillText('MEET PURPOSE',22,436);
   const [x_,z_]=W_(1250,1176),p=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.9),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide}));p.position.set(x_,.98,z_);p.rotation.y=-Math.PI/2+.3;scene.add(p);addCollider(x_-.2,z_-.2,x_+.2,z_+.2)}
- // Schwab lab end: brushed signs, black wainscot, the big pivot door standing open
- const plate=(top,bot)=>{const [c,x]=cvs(1024,180);x.fillStyle='#111';x.fillRect(0,0,1024,180);x.fillStyle='#cfd2d4';x.fillRect(10,10,1004,160);x.fillStyle='#1d1d1f';x.font='600 42px Georgia,serif';x.textAlign='center';x.fillText(top,512,72);x.font='600 54px Georgia,serif';x.fillText(bot,512,140);return new THREE.MeshBasicMaterial({map:tex(c)})};
+ // Black wainscot at the east hallway and Stair 7.
  const wains=std({color:0x121214,roughness:.15,metalness:.2});
  for(const [oy0,oy1] of [[1065,1141],[1141,1148]]){const L=(OY(oy1)-OY(oy0))*S;OD(1305,(oy0+oy1)/2,'w',L,.95,.6,wains,.015)}
  OD(1290,1062,'s',.4,.26,2.55,new THREE.MeshBasicMaterial({map:plaqueTex('STAIR 7','Floor 3')}),.02);
- {const [c,x]=cvs(512,128);x.fillStyle='#2b2d30';x.fillRect(0,0,512,128);x.fillStyle='#f4f2ee';x.fillRect(8,8,496,112);x.fillStyle='#2b2d30';x.font='500 34px Rubik,sans-serif';x.fillText('Financial Education',24,56);x.fillText('and Research Center  →',24,100);
-  const m=new THREE.MeshBasicMaterial({map:tex(c)}),[sx,sz]=W_(1290,1080),s=new THREE.Mesh(new THREE.BoxGeometry(1.6,.4,.05),[M.dark,M.dark,M.dark,M.dark,m,m]);s.position.set(sx,2.8,sz);scene.add(s)}
  fountainO(1276,1078,'e');
  for(const [ox,oy] of [[1150,1162],[1230,1162]])lightO(ox,oy);}
 

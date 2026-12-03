@@ -71,16 +71,8 @@ for(const id of [2,3,5]){
   addStairOneHall(level,middle,id===5?level.plan([875,822]):lowerStairMouth);
 }
 const mainElevators=[...levels.values()].filter(level=>level.model.elevatorFace).map(level=>addMainElevatorBank(level,middle));
-const {hammerRight,hammerBack,deskLeft,deskBack,bounds:cbaBounds}=middle.cbaStudy;
-const honorsBridges={
-  north:cbaBounds[3],
-  west:[hammerRight,hammerRight+1.02],
-  east:[deskLeft-1.02,deskLeft],
-  westLanding:hammerBack,
-  eastLanding:deskBack,
-};
-for(const id of [3,4,5])addCbaLanding(levels.get(id),middle,id===3?honorsBridges:null);
-const honorsUpper=addHonorsUpperLevel(thirdFloor,secondFloor,honorsBay,honorsBridges);
+const honorsUpper=addThirdFloorCbaLanding(thirdFloor,secondFloor,middle,honorsBay);
+for(const id of [4,5])addCbaLanding(levels.get(id),middle);
 const court=new THREE.Group();
 court.name='Shared CBA atrium';
 scene.add(court);
@@ -390,7 +382,7 @@ const numberRooms=new Map();
 for(const r of rooms){
   if(/^\d\d{3}[a-z]{0,2}$/.test(r.key||'')&&!numberRooms.has(r.key))numberRooms.set(r.key,r);
 }
-const selectedNames=new Set(['2116','2120','2126','2130','2132','3124','3126','3118','3302','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a','6402','6420','6422','6424']);
+const selectedNames=new Set(['2116','2120','2126','2130','2132','3120','3124','3126','3118','3202','3302','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a','6402','6420','6422','6424']);
 const roomOptions=Array.from(numberRooms.entries()).filter(([id,r])=>
   !/restroom|bathroom|\bmen\b|\bwomen\b/i.test(r.name) && r.tag!=='MEN' && r.tag!=='WOMEN'
 ).map(([id,r])=>{
