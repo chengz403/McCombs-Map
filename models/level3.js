@@ -117,7 +117,7 @@ function OB(a,b,c,d,y0,y1,mat,o={}){if(o.mm)mmRects.push([a,b,c,d,o.mm]);const m
   return m}
 function OD(ox,oy,dir,w,h,yc,mat,off){return decal(OX(ox),OY(oy),dir,w,h,yc,mat,off)}
 function wallSeg(ax,az,bx,bz,mat,o={}){
-  const t=o.t||.3,len=Math.hypot(bx-ax,bz-az),ang=Math.atan2(bz-az,bx-ax);
+  const t=o.t||.3,len=Math.hypot(bx-ax,bz-az)+(o.overlap||0),ang=Math.atan2(bz-az,bx-ax);
   const m=new THREE.Mesh(new THREE.BoxGeometry(len,H,t),mat);
   m.position.set((ax+bx)/2,H/2,(az+bz)/2);m.rotation.y=-ang;scene.add(m);camBlockers.push(m);
   const bb=new THREE.Mesh(new THREE.BoxGeometry(len,.11,t+.03),M.base);bb.position.set((ax+bx)/2,.055,(az+bz)/2);bb.rotation.y=-ang;scene.add(bb);
@@ -131,6 +131,44 @@ function segDecal(sg,t,w,h,yc,mat,toward,off=.17){
   const px=ax+(bx-ax)*t,pz=az+(bz-az)*t;if((tx-px)*nx+(tz-pz)*nz<0){nx=-nx;nz=-nz}
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);p.position.set(px+nx*off,yc,pz+nz*off);p.rotation.y=Math.atan2(nx,nz);scene.add(p);return p;
 }
+function mountFace(a,b,toward,t=.5,out=0){
+  const [ax,az]=W_(...a),[bx,bz]=W_(...b),[tx,tz]=W_(...toward);
+  const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz),mx=ax+t*dx,mz=az+t*dz;
+  let nx=-dz/length,nz=dx/length;
+  if((tx-mx)*nx+(tz-mz)*nz<0){nx=-nx;nz=-nz;}
+  const group=new THREE.Group();
+  group.position.set(mx+nx*out,0,mz+nz*out);group.rotation.y=Math.atan2(nx,nz);scene.add(group);
+  return group;
+}
+function facedGraphic(parent,w,h,x,y,z,map){
+  const surface=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,transparent:true}));
+  surface.position.set(x,y,z);parent.add(surface);return surface;
+}
+function closedOakDoor(parent,{w=.96,h=2.15,vision=null,finish,sign,clear=false,latchSide=1}={}){
+  const hardware=M.frame,oak=finish||restroomDesign.hallwayFixtures.oak;
+  for(const x of [-w/2-.029,w/2+.029])box3(parent,.061,h+.051,.07,x,(h+.051)/2,.018,hardware);
+  box3(parent,w+.115,.058,.073,0,h+.025,.018,hardware);
+  if(vision){
+    const {left,right,bottom,top}=vision;
+    for(const [a,b,c,d] of [[-w/2,0,left,h],[right,0,w/2,h],[left,0,right,bottom],[left,top,right,h]])
+      box3(parent,c-a,d-b,.041,(a+c)/2,(b+d)/2,0,oak);
+    for(const x of [left,right])box3(parent,.028,top-bottom+.025,.045,x,(top+bottom)/2,.017,hardware);
+    for(const y of [bottom,top])box3(parent,right-left,.028,.046,(left+right)/2,y,.017,hardware);
+    box3(parent,right-left-.015,top-bottom-.017,.018,(left+right)/2,(top+bottom)/2,.011,
+      clear?M.glass:std({color:0x777368,roughness:.37}));
+  }else box3(parent,w,h,.046,0,h/2,0,oak);
+  const latch=latchSide*(w/2-.12);
+  box3(parent,.046,.086,.030,latch,1.002,.036,hardware);
+  box3(parent,.13,.032,.057,latch-latchSide*.045,.993,.065,hardware);
+  for(const y of [.19,1.02,1.92])box3(parent,.035,.082,.024,-latchSide*(w/2-.012),y,.026,hardware);
+  if(sign){
+    facedGraphic(parent,.16,.237,latchSide*(w/2+.148),1.5,.071,sign);
+    box3(parent,.063,.113,.029,latchSide*(w/2+.16),1.13,.042,hardware);
+    box3(parent,.046,.011,.008,latchSide*(w/2+.16),1.169,.060,std({color:0x376e4b,emissive:0x234b32}));
+  }
+}
+const framedOak=restroomDesign.hallwayFixtures.oak.clone();
+framedOak.color.setHex(0x8e5936);
 const MMC={cls:'#1e8fd0',off:'#ee6c24',rest:'#2fa84f',core:'#9a7b68',cba:'#c4552b',ext:'#2a2320'};
 M.aqua=std({color:0xd5e6e4,roughness:.9});
 
@@ -188,13 +226,15 @@ OB(1075,440,1095,545,0,H,M.wall,{mm:MMC.off});        // 3.134
 OB(893,300,1100,400,0,H,M.wall,{mm:MMC.ext});
 mmRects.push([560,860,600,1100,MMC.ext]);   // outside the west facade (open: seen through the sloped glass)
 // GSB 3.128 with its recessed entry
-const ALC={x1:OX(1205),x2:OX(1236),back:OY(875),face:OY(895)};
 OB(1145,600,1205,895,0,H,M.wall,{mm:MMC.cls});
 OB(1236,600,1245,895,0,H,M.wall,{mm:MMC.cls});
-OB(1205,600,1236,875,0,H,M.wall,{mm:MMC.cls});
-OB(1205,875,1236,895,2.55,H,M.wall,{collide:false});
+OB(1205,600,1236,884,0,H,M.wall,{mm:MMC.cls});
+OB(1205,884,1236,895,2.47,H,M.wall,{collide:false});
 // 3.126 Corporate & Foundation Relations suite and its angled wall
-OB(1245,600,1312,893,0,H,M.wall,{mm:MMC.off});
+OB(1245,600,1312,859,0,H,M.wall,{mm:MMC.off});
+OB(1245,859,1280,893,0,H,M.wall);OB(1306,859,1312,893,0,H,M.wall);
+OB(1280,859,1306,893,2.36,H,M.wall,{collide:false});
+addCollider(...W_(1280,892.7),...W_(1306,893.8));
 OB(1312,600,1405,812,0,H,M.wall,{mm:MMC.off});
 const DIAG=[1312,893,1405,812];OSeg(...DIAG,M.aqua,MMC.off);
 mmPolys.push([[[1312,893],[1312,812],[1405,812]],MMC.off]);
@@ -208,11 +248,11 @@ OB(1305,1062,1720,1182,0,H,M.wall,{mm:MMC.cls});
 // GSB south strip: elevators / 3.102 / stair 3.1S1, 3.108, restrooms / 3.114 / 3.116
 OB(880,1028,893,1063,0,H,M.wall,{mm:MMC.core});
 OB(975,1013,1043,1063,0,H,M.wall,{mm:MMC.core});
-OB(1043,988,1276,1063,0,H,M.wall,{mm:MMC.rest});
+OB(1043,988,1252,1063,0,H,M.wall,{mm:MMC.rest});
 // between the buildings + CBA south strip (rooms facing the CBA corridor)
 OB(780,1060,852,1141,0,H,M.wall,{mm:MMC.cba});
 OB(518,1085,780,1141,0,H,M.wall,{mm:MMC.cba});
-OB(884,1063,940,1141,0,H,M.wall,{mm:MMC.cba});OB(940,1063,985,1100,0,H,M.wall,{mm:MMC.cba});OB(985,1063,1030,1141,0,H,M.wall,{mm:MMC.cba});OB(1030,1063,1080,1088,0,H,M.wall,{mm:MMC.cba});OB(1030,1088,1040,1118,0,H,M.wall,{mm:MMC.cba});OB(1070,1088,1080,1118,0,H,M.wall,{mm:MMC.cba});OB(1080,1063,1276,1141,0,H,M.wall,{mm:MMC.cba});
+OB(884,1063,940,1141,0,H,M.wall,{mm:MMC.cba});OB(940,1063,985,1100,0,H,M.wall,{mm:MMC.cba});OB(985,1063,1030,1141,0,H,M.wall,{mm:MMC.cba});OB(1030,1063,1080,1088,0,H,M.wall,{mm:MMC.cba});OB(1030,1088,1040,1118,0,H,M.wall,{mm:MMC.cba});OB(1070,1088,1080,1118,0,H,M.wall,{mm:MMC.cba});OB(1080,1063,1252,1141,0,H,M.wall,{mm:MMC.cba});
 // CBA rooms south of the corridor, and its west end (rest of CBA not built yet)
 // soffit over the escalators
 
@@ -230,30 +270,13 @@ function railing(ax,az,bx,bz){
 OSeg(760,850,835,925,M.wall,MMC.ext);   // solid wall where the diagonal railing used to leave an open gap to the outside
 railing(X(VOID[2]),Z(VOID[1]),X(VOID[2]),Z(VOID[3]));
 
-// ---------- GSB 3.128 entry: recessed alcove with double doors ----------
+// The 3.128 door is set to the right in the plaster recess.
 {
-  const backZ=Z(ALC.back), faceZ=Z(ALC.face), cxA=X((ALC.x1+ALC.x2)/2);
-  const leafW=.92, leafH=2.3, open=1.86, fm=M.frame;
-  const addB=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o};
-  addB(.08,leafH+.08,.14,cxA-open/2-.04,(leafH+.08)/2,backZ+.05,fm);
-  addB(.08,leafH+.08,.14,cxA+open/2+.04,(leafH+.08)/2,backZ+.05,fm);
-  addB(open+.16,.08,.14,cxA,leafH+.04,backZ+.05,fm);
-  addB(.05,leafH,.08,cxA,leafH/2,backZ+.05,fm);
-  const lt=doorLeafTex();
-  for(const s of [-1,1]){
-    const leaf=addB(leafW,leafH,.05,cxA+s*(leafW/2+.02),leafH/2,backZ+.04,new THREE.MeshStandardMaterial({map:lt,roughness:.55}));
-    if(s>0)leaf.scale.x=-1;
-    addB(leafW*.78,.06,.06,cxA+s*(leafW/2+.02),1.02,backZ+.11,M.steel);
-    for(const e of [-1,1])addB(.05,.12,.08,cxA+s*(leafW/2+.02)+e*leafW*.38,1.02,backZ+.09,M.dark);
-  }
-  const tr=new THREE.Mesh(new THREE.PlaneGeometry(open+.16,2.55-leafH-.12),new THREE.MeshStandardMaterial({color:0x5d7480,roughness:.1,metalness:.3}));
-  tr.position.set(cxA,(2.55+leafH+.08)/2,backZ+.02);scene.add(tr);
-  decal(ALC.x1,(ALC.back+ALC.face)/2,'e',.62,.36,1.55,new THREE.MeshBasicMaterial({map:(()=>{const [c,x]=cvs(256,150);x.fillStyle='#2f3236';x.fillRect(0,0,256,150);x.fillStyle='#bf5700';x.fillRect(0,0,256,8);x.fillStyle='#fff';x.font=`700 54px ${SIGNF}`;x.fillText('3.128',20,74);x.font=`500 22px ${SIGNF}`;x.fillStyle='#d4d6d8';x.fillText('GSB ACTIVE LEARNING',20,108);x.fillText('CLASSROOM',20,134);return tex(c)})()}),.02);
-  const cr=new THREE.Mesh(new THREE.BoxGeometry(.03,.14,.09),M.black);cr.position.set(X(ALC.x2)-.02,1.15,backZ+.5);scene.add(cr);
-  const led=new THREE.Mesh(new THREE.PlaneGeometry(.02,.02),new THREE.MeshBasicMaterial({color:0x37d36b}));led.rotation.y=-Math.PI/2;led.position.set(X(ALC.x2)-.036,1.19,backZ+.5);scene.add(led);
-  decal((ALC.x1+ALC.x2)/2,ALC.face,'s',1.9,.475,2.88,new THREE.MeshBasicMaterial({map:signTex('GSB 3.128','Active Learning Classroom')}),.02);
-  const dl=new THREE.Mesh(new THREE.CircleGeometry(.12,18),M.light);dl.rotation.x=Math.PI/2;dl.position.set(cxA,2.549,(backZ+faceZ)/2);scene.add(dl);
-  const pl2=new THREE.PointLight(0xfff0dc,.35,5,1.6);pl2.position.set(cxA,2.3,(backZ+faceZ)/2);scene.add(pl2);
+  const door=mountFace([1205,884],[1236,884],[1220,900],.71,.016);
+  door.name='3.128 recessed Active Learning Classroom door';
+  closedOakDoor(door,{w:1.07,h:2.20,sign:plaqueTex('3.128','Classroom'),latchSide:-1});
+  const [x,z]=W_(1220,889);
+  box3(scene,.97,.024,.47,x,2.447,z,M.light);
 }
 
 // ---------- doors & room signs (official map px) ----------
@@ -279,9 +302,6 @@ const DOORS=[
   [975,1000,'e',{tex:STAIRT,label:'STAIR 1',sub:'Floor 3 · 3.1S1'}],
   [1025,1013,'n',{label:'3.108'}],
   [1043,1000,'w',{label:'MEN',sub:'Restroom'}],
-  [1276,1048,'e',{label:'3.116'}],
-  // lobby
-  [1300,893,'s',{tex:CORPT,h:2.2,label:'CORPORATE & FOUNDATION',sub:'Relations · 3.126'}],
   // CBA south strip (doors face the corridor)
   [898,1141,'s',{label:'3.312'}],[925,1141,'s',{label:'3.310'}],[1005,1141,'s',{label:'Custodial',sub:'3.306'}],
   [1100,1141,'s',{tex:STAIRT,label:'STAIR',sub:'CBA'}],
@@ -297,22 +317,69 @@ for(const dd of DOORS)doorO(...dd);
 // wayfinding at the connectors and the ends that aren't built yet
 const signO=(ox,oy,dir,a,b,y=2.2,w=2.2)=>OD(ox,oy,dir,w,w*.25,y,new THREE.MeshBasicMaterial({map:signTex(a,b)}),.02);
 signO(884,1100,'w','CBA  ↓','Events Room · Atrium · Lounge');
-signO(1276,1100,'e','CBA  ↓','South corridor · 3.303 · 3.304');
 
 // ---------- details from the photos ----------
-// Shared accessible restroom bay at the end of the escalator wall.
+// The accessible restroom doors stay flat, with a shallow wood curve toward Stair 7.
 {
- const [x,z]=W_(1276,1011.5),corner=988,end=1035;
- const width=Z(OY(end))-Z(OY(corner));
- const bay=restroomDesign.cladRestroomBay(width,H,null,'3.114');
- bay.position.set(x+.205,0,z);bay.rotation.y=Math.PI/2;scene.add(bay);
- addCollider(x,Z(OY(corner)),x+.21,Z(OY(end)));
- const [west]=W_(1187,corner),span=x+.207-west;
- const oak=restroomDesign.restroomCladding(span,H);
- const siding=new THREE.Mesh(new THREE.PlaneGeometry(span,H),oak);
- siding.position.set(west+span/2,H/2,Z(OY(corner))-.011);siding.rotation.y=Math.PI;scene.add(siding);
- const marker=bay.getObjectByName('Women’s accessible restroom projecting sign').clone(true);
- marker.position.set(x-.16,2.55,Z(OY(corner))-.013);marker.rotation.y=Math.PI;scene.add(marker);
+  const [north,straight,curveEnd,doorEnd,recessNorth,recessSouth,returnSouth,corridorEnd]=STAIR7_RESTROOM_EDGE;
+  const fixture=restroomDesign.hallwayFixtures,front=1277.5;
+  const width=W_(...straight)[1]-W_(...north)[1], [bx,bz]=W_(front,(north[1]+straight[1])/2);
+  const bay=restroomDesign.cladRestroomBay(width,H,null,'3.114');
+  bay.position.set(bx,0,bz);bay.rotation.y=Math.PI/2;scene.add(bay);
+  // The opaque back of the bay meets the recessed door leaves.
+  OB(1252,north[1],front-2.05,straight[1],0,H,M.wall);
+  addCollider(...W_(front-1.95,north[1]),...W_(front,straight[1]));
+  const lobby=[1187,north[1]],toward=[1290,1037];
+  const northWall=mountFace(lobby,north,[1220,975],.5,.083);
+  const capWidth=W_(...north)[0]-W_(...lobby)[0];
+  box3(northWall,capWidth,H,.14,0,H/2,-.075,restroomDesign.restroomCladding(capWidth,H));
+  const [nw,nz]=W_(...lobby);
+  const [ne]=W_(...north);
+  addCollider(nw,nz-.073,ne,nz+.067);
+
+  const from=W_(...straight),to=W_(...curveEnd);
+  const bend=new THREE.QuadraticBezierCurve(new THREE.Vector2(...from),
+    new THREE.Vector2(from[0],from[1]+.96),new THREE.Vector2(...to)).getPoints(10).map(v=>[v.x,v.y]);
+  bend.push(W_(...doorEnd));
+  const sides=bend.slice(1).map((b,i)=>[bend[i],b]);
+  const total=sides.reduce((sum,[a,b])=>sum+Math.hypot(b[0]-a[0],b[1]-a[1]),0);
+  const cladding=restroomDesign.restroomCladding(total,H);
+  let distance=0;
+  for(const [a,b] of sides){
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const body=wallSeg(...a,...b,M.wall,{t:.145,overlap:.018});
+    const skin=new THREE.Mesh(new THREE.PlaneGeometry(length+.018,H),cladding);
+    const uv=skin.geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setX(i,(distance+(length+.018)*(1-uv.getX(i)))/total);
+    skin.position.copy(body.position);
+    const yaw=body.rotation.y+Math.PI;
+    skin.rotation.y=yaw;skin.position.x+=Math.sin(yaw)*.077;skin.position.z+=Math.cos(yaw)*.077;
+    scene.add(skin);distance+=length;
+  }
+  const oakDoor=mountFace(curveEnd,doorEnd,toward,.51,.079);
+  oakDoor.name='3.116 oak door on the restroom return';
+  closedOakDoor(oakDoor,{w:.91,sign:plaqueTex('3.116')});
+  const fountain=fixture.makeDrinkingFountain(),bubbler=mountFace(straight,curveEnd,toward,.20,.125);
+  bubbler.add(fountain);
+  const [fx,fz]=[bubbler.position.x,bubbler.position.z];
+  addCollider(fx,fz-.26,fx+.39,fz+.26);
+
+  for(const [a,b] of [[doorEnd,recessNorth],[recessNorth,recessSouth],[recessSouth,returnSouth],[returnSouth,corridorEnd]]){
+    wallSeg(...W_(...a),...W_(...b),M.wall,{t:.15,overlap:.023});
+  }
+  wallSeg(...W_(...corridorEnd),...W_(1252,1141),M.wall,{t:.15,overlap:.025});
+  const whiteDoor=std({color:0xd1cec3,roughness:.68});
+  const stair=mountFace(recessNorth,recessSouth,[1290,1080],.54,.083);
+  stair.name='Stair 7 recessed door';
+  closedOakDoor(stair,{w:.94,finish:whiteDoor,sign:plaqueTex('STAIR 7','Floor 3')});
+  const [px,pz]=W_(1271.2,1092.1);
+  const pier=box3(scene,.29,H,.52,px,H/2,pz,M.wall);
+  pier.name='Stair 7 sign pier';camBlockers.push(pier);addCollider(px-.145,pz-.26,px+.145,pz+.26);
+  box3(scene,.315,.1,.545,px,.05,pz,M.base);
+  const sign=OD(1271.2,1095,'s',.27,.26,2.46,new THREE.MeshBasicMaterial({map:plaqueTex('STAIR 7','Floor 3')}),.015);
+  sign.name='Stair 7 Floor 3 mounted sign';
+  const [hx,hz]=W_(1287,1084),light=box3(scene,1.0,.035,.47,hx,H-.031,hz,M.light);
+  light.name='Stair 7 alcove ceiling light';
 }
 {const [c,x]=cvs(768,460);
  x.fillStyle='#3a2618';x.fillRect(0,0,768,460);x.fillStyle='#e9e1d3';x.fillRect(16,16,736,428);
@@ -322,6 +389,18 @@ signO(1276,1100,'e','CBA  ↓','South corridor · 3.303 · 3.304');
  let i=0;for(let r=0;r<3;r++)for(let k=0;k<3;k++){const f=fl[i++];const fx=290+k*152+(rnd()*14-7),fy=30+r*136+(rnd()*10-5);
    x.save();x.translate(fx+66,fy+60);x.rotate((rnd()-.5)*.08);x.fillStyle=f[2];x.fillRect(-66,-60,132,120);x.fillStyle='#fff';x.font=`700 17px ${SIGNF}`;x.fillText(f[0],-58,-30);x.font='400 14px Rubik,sans-serif';x.fillText(f[1],-58,-8);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(-58,16,70,4);x.fillRect(-58,26,90,4);x.fillStyle='#fff';x.fillRect(30,24,26,26);x.restore()}
  OD(1250,988,'n',2.4,1.44,1.55,new THREE.MeshStandardMaterial({map:tex(c),roughness:.8}),.03);}
+{
+  const tower=mountFace([1187,988],[1277.5,988],[1250,976],.904,.11);
+  box3(tower,.562,.94,.09,0,1.99,0,M.black);
+  const map=new THREE.TextureLoader().load(CAMPUS_ASSETS.salemEscalatorScreen);map.encoding=THREE.sRGBEncoding;
+  facedGraphic(tower,.517,.895,0,1.99,.05,map).name='GSB escalator portrait screen';
+  for(const [ox,label,color] of [[1265,'LANDFILL',0x989b98],[1271,'RECYCLE',0x224d78]]){
+    const [x,z]=W_(ox,982),bin=restroomDesign.hallwayFixtures.makeBin(color,label,true);
+    bin.position.set(x,0,z);bin.rotation.y=Math.PI;scene.add(bin);
+    addCollider(x-.258,z-.258,x+.258,z+.258);
+  }
+}
+
 // column at the mouth of the side corridor
 {const [cx_,cz]=W_(1098,902),c=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,H,24),M.column);c.position.set(cx_,H/2,cz);scene.add(c);camBlockers.push(c);addCollider(cx_-.36,cz-.36,cx_+.36,cz+.36)}
 // fire hose cabinet + switch beside the 3.128 entry
@@ -362,16 +441,47 @@ easel(OX(845),OY(985),'#1d3557','BREAK THE MOLD','Speaker series',Math.PI/2);
    const w=1268/cols.length;cols.forEach((col,i)=>{const x0=6+i*w;if(i){x.fillStyle='#2f3236';x.fillRect(x0,30,3,140)}x.fillStyle='#2b2d30';x.font=`700 42px ${SIGNF}`;
      const ar=col[0],L=col.slice(1);if(ar==='←')x.fillText('←',x0+16,60);if(ar==='↑')x.fillText('↑',x0+16,60);if(ar==='→')x.fillText('→',x0+w-44,60);
      x.font=`500 30px Rubik,sans-serif`;L.forEach((t,k)=>x.fillText(t,x0+(ar==='→'?18:60),58+k*40))});return new THREE.MeshBasicMaterial({map:tex(c)})};
- const east=face([['←','Frito Lay Student','Leadership Center','CBA Event Room'],['→','Collaboration Center','UT Copy Center','Media Services Counter']]);
+ const east=face([['↑','Frito Lay Student','Leadership Center','CBA Event Room'],['→','McCombs','Media Services Counter','UT Copy Center']]);
  const west=face([['←','Collaboration Center','UT Copy Center','Media Services','Counter'],['↑','McCombs','Alumni Network Office','Legacy Event Room'],['→','Frito Lay Student','Leadership Center','CBA Event Room']]);
  const [sx_,sz_]=W_(905,950);const s=new THREE.Mesh(new THREE.BoxGeometry(.06,.62,3.8),[east,west,M.dark,M.dark,M.dark,M.dark]);s.position.set(sx_,2.76,sz_);scene.add(s);
  for(const dz of [-1.5,1.5]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,H-3.07,6),M.steel);r.position.set(sx_,(H+3.07)/2,sz_+dz);scene.add(r)}}
 
 // ---------- east lobby: 3.126, Salem Center 3.124 + stock ticker, north entrance ----------
-// 3.126 sidelight with the department plaque
-{const [c,x]=cvs(300,420);x.fillStyle='#3a2a20';x.fillRect(0,0,300,420);x.fillStyle='#e7c995';x.fillRect(14,14,272,392);x.fillStyle='#caa46b';x.fillRect(14,300,272,106);x.fillStyle='#6b4a2f';x.fillRect(30,330,120,8);
- x.fillStyle='#fbfaf6';x.fillRect(30,120,240,90);x.fillStyle='#bf5700';x.fillRect(30,120,6,90);x.fillStyle='#333';x.font='500 13px Rubik,sans-serif';x.fillText('The University of Texas at Austin',44,142);x.fillText('McCombs School of Business',44,160);x.font=`700 17px ${SIGNF}`;x.fillText('CORPORATE & FOUNDATION',44,184);x.fillText('RELATIONS · 3.126',44,202);
- OD(1278,893,'s',1.3,1.82,1.25,new THREE.MeshBasicMaterial({map:tex(c)}),.014);}
+{
+  const entry=mountFace([1280,893],[1306,893],[1293,903],.5,.025);
+  entry.name='3.126 Corporate and Foundation Relations glazed frontage';
+  const door=new THREE.Group();door.position.x=.582;entry.add(door);
+  const vision={left:-.422,right:.422,bottom:.32,top:2.04};
+  closedOakDoor(door,{w:1.22,h:2.23,vision,finish:framedOak,clear:true,latchSide:-1});
+  const head=2.36,width=W_(1306,893)[0]-W_(1280,893)[0];
+  for(const x of [-width/2,-.077,width/2])box3(entry,.070,head,.093,x,head/2,.017,M.black);
+  for(const y of [.041,1.22,head-.042])box3(entry,width/2-.071,.054,.092,-width/4-.034,y,.015,M.black);
+  box3(entry,width,.076,.108,0,head-.043,.017,M.black);
+  box3(entry,1.119,head-.113,.016,-.658,head/2,.005,M.glass);
+  const [c,x]=cvs(560,174);x.fillStyle='#e3dbca';x.fillRect(0,0,560,174);
+  x.fillStyle='#2c2520';x.font='500 27px Georgia';x.fillText('McCombs School of Business',23,58);
+  x.fillStyle='#724523';x.font='600 25px Arial';x.fillText('CORPORATE & FOUNDATION RELATIONS',23,117,512);
+  facedGraphic(door,.735,.232,0,1.425,.032,tex(c));
+  facedGraphic(entry,.159,.217,-width/2-.245,1.53,.026,plaqueTex('3.126'));
+  for(const [index,ox] of [1262,1269].entries()){
+    const [c,ctx]=cvs(210,308);
+    ctx.fillStyle='#e2dbce';ctx.fillRect(0,0,210,308);
+    ctx.strokeStyle='#676057';ctx.lineWidth=5;ctx.strokeRect(4,4,202,300);
+    ctx.fillStyle='#3a3832';ctx.textAlign='center';ctx.font='600 18px Georgia';
+    ctx.fillText(index?'TEXAS McCOMBS':'THE UNIVERSITY OF TEXAS',105,59,174);
+    for(let i=0;i<14;i++)ctx.fillRect(38+i%3*6,90+i*12,130-i%4*9,1.8);
+    OD(ox,893,'s',.46,.672,1.61,new THREE.MeshBasicMaterial({map:tex(c)}),.024);
+  }
+  const [x0,z0]=W_(1293,880),desk=std({color:0xb38958,roughness:.66});
+  const carpet=std({color:0x555854,roughness:.98});
+  OB(1280,859,1306,893,.005,.022,carpet,{cam:false,collide:false});
+  box3(scene,1.24,.064,.622,x0,.75,z0,desk);
+  for(const x of [x0-.535,x0+.535])box3(scene,.068,.70,.575,x,.394,z0,desk);
+  box3(scene,.488,.345,.04,x0+.215,1.012,z0-.147,M.dark);
+  box3(scene,.43,.081,.46,x0-.29,.467,z0+.748,M.dark);
+  box3(scene,.427,.397,.072,x0-.29,.682,z0+.937,M.dark);
+  box3(scene,1.45,.025,.46,x0,H-.033,z0,M.light);
+}
 // wall clock on a bracket, showing the real time
 const [ckc,ckx]=cvs(256,256);const clockTex=tex(ckc);(clockTex.userData??={}).liveCanvas=true;let lastSec=-1;
 function drawClock(){const d=new Date(),s=d.getSeconds();if(s===lastSec)return;lastSec=s;const x=ckx;x.clearRect(0,0,256,256);x.fillStyle='#fbfbf8';x.beginPath();x.arc(128,128,122,0,7);x.fill();x.strokeStyle='#222';x.lineWidth=8;x.stroke();
@@ -384,16 +494,77 @@ drawClock();
  const cm=new THREE.MeshBasicMaterial({map:clockTex});
  for(const s of [1,-1]){const f=new THREE.Mesh(new THREE.CircleGeometry(.22,32),cm);f.position.set(cxw+s*.042,cy,cz);f.rotation.y=s*Math.PI/2;scene.add(f)}
  const br=new THREE.Mesh(new THREE.BoxGeometry(.05,.06,.34),M.dark);br.position.set(cxw,cy+.27,wz+.17);scene.add(br);}
-// trash can, AED, events screen on the angled wall
-{const [tx_,tz]=W_(1322,912),t=new THREE.Mesh(new THREE.CylinderGeometry(.24,.22,.8,20),std({color:0x8f9396,metalness:.5,roughness:.45}));t.position.set(tx_,.4,tz);scene.add(t);addCollider(tx_-.25,tz-.25,tx_+.25,tz+.25)}
-{const [c,x]=cvs(128,160);x.fillStyle='#f4f4f2';x.fillRect(0,0,128,160);x.strokeStyle='#999';x.lineWidth=4;x.strokeRect(2,2,124,156);x.fillStyle='#d62828';x.font=`700 34px ${SIGNF}`;x.textAlign='center';x.fillText('AED',64,48);x.beginPath();x.moveTo(64,130);x.bezierCurveTo(10,95,30,60,64,82);x.bezierCurveTo(98,60,118,95,64,130);x.fill();
- segDecal(DIAG,.62,.42,.52,1.45,new THREE.MeshBasicMaterial({map:tex(c)}),[1340,920]);}
-{const [c,x]=cvs(256,160);x.fillStyle='#111';x.fillRect(0,0,256,160);x.fillStyle='#16324f';x.fillRect(8,8,240,144);x.fillStyle='#fff';x.font=`700 26px ${SIGNF}`;x.fillText('MCCOMBS EVENTS',22,48);x.font='400 16px Rubik,sans-serif';x.fillStyle='#cfe0f0';x.fillText('Salem Center talk · 5:30 PM',22,84);x.fillText('Finance Club · 3.120',22,110);
- segDecal(DIAG,.3,1.0,.62,1.8,new THREE.MeshBasicMaterial({map:tex(c)}),[1340,920]);}
-// column in front of the north entrance doors
-{const [cxx,czz]=W_(1440,862),c=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,H,24),std({color:0x515c62,roughness:.6}));c.position.set(cxx,H/2,czz);scene.add(c);camBlockers.push(c);addCollider(cxx-.38,czz-.38,cxx+.38,czz+.38)}
+// North entrance wall displays, dedication, and the teal lobby column.
+{
+  const wallPoint=t=>mountFace(DIAG.slice(0,2),DIAG.slice(2),[1380,900],t,.154);
+  const board=(parent,name,width,height,y,asset,frame=M.black)=>{
+    box3(parent,width+.071,height+.064,.052,0,y,.027,frame);
+    const map=new THREE.TextureLoader().load(asset);map.encoding=THREE.sRGBEncoding;
+    facedGraphic(parent,width,height,0,y,.056,map).name=name;
+  };
+  const directory=wallPoint(.39);
+  board(directory,'North lobby third-floor directory',2.09,.99,1.47,CAMPUS_ASSETS.salemNorthDirectory);
+  board(directory,'North lobby event display',1.18,.65,2.403,CAMPUS_ASSETS.salemNorthScreen);
+  const end=wallPoint(.833),orange=std({color:0xb16d39,roughness:.69});
+  const wallLength=Math.hypot(...W_(...DIAG.slice(2)).map((v,i)=>v-W_(...DIAG.slice(0,2))[i]));
+  box3(end,wallLength*.335,H-.012,.018,0,H/2,.006,orange);
+  box3(end,wallLength*.335,.092,.038,0,.047,.024,M.base);
+  board(end,'George Kozmetsky dedication display',1.10,1.24,1.55,CAMPUS_ASSETS.salemNorthDedication,framedOak);
+  for(const x of [-.39,.39]){
+    box3(end,.076,.104,.071,x,2.99,.245,M.dark);
+    box3(end,.051,.038,.052,x,2.936,.245,M.light);
+  }
+  const hazard=wallPoint(.145);
+  box3(hazard,.315,.346,.076,0,1.39,.055,M.red);
+  const [c,x]=cvs(160,176);x.fillStyle='#eee6d7';x.fillRect(0,0,160,176);
+  x.fillStyle='#9e201b';x.font='800 42px Arial';x.textAlign='center';x.fillText('AED',80,66);
+  x.beginPath();x.moveTo(80,150);x.bezierCurveTo(5,108,27,70,80,100);
+  x.bezierCurveTo(134,70,155,108,80,150);x.fill();
+  facedGraphic(hazard,.259,.285,0,1.397,.096,tex(c));
+  const caution=std({color:0xd0ad33,roughness:.64});
+  const stand=wallPoint(.948);stand.position.add(new THREE.Vector3(.31,0,.31));
+  for(const side of [-1,1]){
+    const panel=box3(stand,.254,.625,.024,0,.318,side*.057,caution);panel.rotation.x=-side*.178;
+    for(const x of [-.112,.112])box3(stand,.044,.031,.070,x,.018,side*.121,caution);
+  }
+  box3(stand,.21,.042,.064,0,.632,0,caution);
+  const [label,ctx]=cvs(128,128);
+  ctx.fillStyle='#d1ac36';ctx.fillRect(0,0,128,128);
+  ctx.fillStyle='#322d21';ctx.font='800 24px Arial';ctx.textAlign='center';
+  ['CAUTION','WET FLOOR'].forEach((line,i)=>ctx.fillText(line,64,45+i*33,120));
+  const warning=facedGraphic(stand,.162,.17,0,.35,.071,tex(label));warning.rotation.x=-.178;
+  for(const [t,label,color] of [[.06,'LANDFILL',0x9a9c94],[.125,'RECYCLE',0x214b74]]){
+    const mount=wallPoint(t),bin=restroomDesign.hallwayFixtures.makeBin(color,label,true);bin.position.z=.43;mount.add(bin);
+    const a=bin.position.clone().applyAxisAngle(new THREE.Vector3(0,1,0),mount.rotation.y).add(mount.position);
+    addCollider(a.x-.245,a.z-.245,a.x+.245,a.z+.245);
+  }
+}
+{
+  const [x,z]=W_(1388,876),finish=std({color:0x2d5964,roughness:.67});
+  const column=new THREE.Mesh(new THREE.CylinderGeometry(.353,.353,H,36),finish);
+  column.name='North Salem lobby teal column';column.position.set(x,H/2,z);scene.add(column);camBlockers.push(column);
+  const shoe=new THREE.Mesh(new THREE.CylinderGeometry(.363,.363,.080,36),M.base);
+  shoe.position.set(x,.04,z);scene.add(shoe);
+  addCollider(x-.36,z-.36,x+.36,z+.36);
+}
 // north entrance: glass storefront along the angled opening, looking out to the stairs and trees
-OSeg(...ENT,M.dark,'#2fd36b');
+{
+  const a=ENT.slice(0,2),b=ENT.slice(2),[ax,az]=W_(...a),[bx,bz]=W_(...b);
+  const frontage=mountFace(a,b,[1380,900]),length=Math.hypot(bx-ax,bz-az),bays=8,span=length/bays,head=2.58;
+  frontage.name='GSB north entrance framed glass doors';
+  for(let i=0;i<=bays;i++)box3(frontage,.071,head,.118,-length/2+i*span,head/2,0,M.black);
+  for(const [y,h] of [[.049,.096],[1.013,.105],[2.246,.062],[head,.097]])
+    box3(frontage,length,h,.123,0,y,0,M.black);
+  box3(frontage,length,H-head,.157,0,(H+head)/2,-.015,M.wall);
+  for(let i=0;i<bays;i++){
+    const x=-length/2+(i+.5)*span;
+    box3(frontage,span-.059,head-.111,.013,x,head/2,-.018,M.glass);
+    if(i===0||i===bays-1)continue;
+    box3(frontage,span-.178,.048,.057,x,1.04,.081,M.steel);
+    for(const offset of [-1,1])box3(frontage,.061,.083,.079,x+offset*(span-.22)/2,1.04,.062,M.black);
+  }
+  segs.push({ax,az,bx,bz,h:.063});
+}
 {const [c,x]=cvs(2048,540);
  const g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,'#cfe2ec');g.addColorStop(1,'#eef2ea');x.fillStyle=g;x.fillRect(0,0,2048,540);
  x.fillStyle='#d8c6a6';x.fillRect(300,60,520,190);x.fillStyle='#c4ad88';for(let i=0;i<10;i++)for(let j=0;j<3;j++)x.fillRect(320+i*50,80+j*55,30,30);
@@ -403,16 +574,24 @@ OSeg(...ENT,M.dark,'#2fd36b');
  x.fillStyle='#a0705a';x.fillRect(0,385,2048,155);x.strokeStyle='rgba(70,40,30,.35)';x.lineWidth=2;for(let y=395;y<540;y+=14){x.beginPath();x.moveTo(0,y);x.lineTo(2048,y);x.stroke()}
  x.fillStyle='#4b5d3a';x.fillRect(0,360,2048,26);
  for(const [px,py] of [[520,250],[600,330],[1180,360],[1450,345]]){x.fillStyle='#2b2b30';x.fillRect(px,py,14,40);x.beginPath();x.arc(px+7,py-7,8,0,7);x.fill()}
- x.fillStyle='#16181a';x.fillRect(0,0,2048,22);x.fillRect(0,518,2048,22);x.fillRect(0,0,22,540);x.fillRect(2026,0,22,540);
- for(let i=1;i<8;i++)x.fillRect(i*256-9,0,18,540);
- x.fillRect(0,64,2048,14);x.fillRect(0,380,2048,16);
- x.fillStyle='#c9ccce';for(let i=0;i<8;i++)x.fillRect(i*256+50,280,156,10);
  const [ea,ez]=W_(ENT[0],ENT[1]),[eb,ezb]=W_(ENT[2],ENT[3]),EL=Math.hypot(eb-ea,ezb-ez);
- segDecal(ENT,.5,EL-.2,2.6,1.3,new THREE.MeshBasicMaterial({map:tex(c)}),[1380,900]);}
+ const scenery=segDecal(ENT,.5,EL+.83,2.71,1.33,new THREE.MeshBasicMaterial({map:tex(c)}),[1380,900],-.29);
+ scenery.name='North entrance glass backdrop';}
 const exitMat=(()=>{const [c,x]=cvs(256,96);x.fillStyle='#1a1a1a';x.fillRect(0,0,256,96);x.fillStyle='#ff3b30';x.font=`700 70px ${SIGNF}`;x.textAlign='center';x.textBaseline='middle';x.fillText('EXIT',128,52);return new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false})})();
 segDecal(ENT,.22,.7,.26,3.0,exitMat,[1380,900],.19);
 {const [mx_,mz_]=W_(1418,858),[ea,ez]=W_(ENT[0],ENT[1]),[eb,ezb]=W_(ENT[2],ENT[3]);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(eb-ea,ezb-ez)-.6,1.8),std({color:0x3c3632,roughness:1}));m.rotation.x=-Math.PI/2;m.rotation.z=-Math.atan2(ezb-ez,eb-ea);m.position.set(mx_,.006,mz_);scene.add(m);
+ const [c,ctx]=cvs(64,64);ctx.fillStyle='#333230';ctx.fillRect(0,0,64,64);
+ ctx.fillStyle='#42413e';for(let i=0;i<64;i+=4)ctx.fillRect(i,0,1,64);
+ ctx.fillStyle='#302f2d';for(let i=0;i<64;i+=3)ctx.fillRect(0,i,64,1);
+ const rugTex=tex(c,true);rugTex.repeat.set(10,7);
+ const rug=std({map:rugTex,roughness:.99}),width=(Math.hypot(eb-ea,ezb-ez)-.73)/2;
+ const angle=Math.atan2(ezb-ez,eb-ea);
+ for(const side of [-1,1]){
+   const offset=side*(width+.064)/2;
+   const mat=new THREE.Mesh(new THREE.PlaneGeometry(width,1.69),rug);
+   mat.rotation.set(-Math.PI/2,0,-angle);
+   mat.position.set(mx_+offset*Math.cos(angle),.008,mz_+offset*Math.sin(angle));scene.add(mat);
+ }
  const [hx,hz]=W_(1392,882);const s=new THREE.Mesh(new THREE.BoxGeometry(.05,.26,.7),[exitMat,exitMat,M.dark,M.dark,M.dark,M.dark]);s.position.set(hx,3.0,hz);s.rotation.y=-Math.atan2(ezb-ez,eb-ea);scene.add(s);
  const r=new THREE.Mesh(new THREE.BoxGeometry(.04,.17,.04),M.dark);r.position.set(hx,3.21,hz);scene.add(r);}
 
@@ -493,19 +672,77 @@ const SALEM_FRONT=(()=>{const [mx,mz]=segMid(DOORI),[nx,nz]=segN(DOORI);return [
   tileGeometry.rotateX(-Math.PI/2);
   const tiles=new THREE.Mesh(tileGeometry,std({map:tileTex,roughness:.58}));
   tiles.name='Salem Center passage tile';tiles.position.y=.012;scene.add(tiles);
-  for(let i=1;i<south.length;i++){
-    const a=south[i-1],b=south[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
-    const handrail=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,length+.025,12),M.steel);
-    handrail.position.set((a[0]+b[0])/2,.91,(a[1]+b[1])/2-.128);
-    handrail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/length,0,dz/length));
-    scene.add(handrail);
-    for(const ratio of [.22,.78])box3(scene,.038,.038,.11,a[0]+ratio*dx,.909,a[1]+ratio*dz-.095,M.steel);
+  const bandPoints=[[1347,1048.6],[1352.4,1048.6],[1352.4,1026.4],[1347,1026.4]];
+  const bandShape=new THREE.Shape(bandPoints.map(p=>{
+    const [x,z]=W_(...p);return new THREE.Vector2(x,-z);
+  }));
+  const bandGeometry=new THREE.ShapeGeometry(bandShape);bandGeometry.rotateX(-Math.PI/2);
+  const blueBand=new THREE.Mesh(bandGeometry,std({color:0x456c8b,roughness:.72}));
+  blueBand.position.y=.014;blueBand.name='Salem corridor blue tile stripe';scene.add(blueBand);
+  const rail=std({color:0x343734,roughness:.52,metalness:.36});
+  for(const [side,offset] of [[south,-.132],[north,.132]]){
+    for(let i=1;i<side.length;i++){
+      const a=side[i-1],b=side[i],span=b[0]-a[0];
+      const start=i===1&&side===south ? .58 : 0;
+      const end=i===side.length-1 ? .47 : 1;
+      const dx=span*(end-start),dz=(b[1]-a[1])*(end-start),length=Math.hypot(dx,dz),middle=(start+end)/2;
+      const handrail=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,length+.019,12),rail);
+      handrail.position.set(a[0]+span*middle,.92,a[1]+(b[1]-a[1])*middle+offset);
+      handrail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/length,0,dz/length));
+      scene.add(handrail);
+      for(const t of [.22,.78]){
+        const ratio=start+(end-start)*t;
+        box3(scene,.038,.038,.11,a[0]+ratio*span,.918,a[1]+ratio*(b[1]-a[1])+offset*.75,rail);
+      }
+    }
   }
-  for(const [ox,oy] of [[1323,1046],[1344,1038]]){
+  for(const [ox,oy] of [[1323,1046],[1344,1038],[1362,1037],[1378,1037]]){
     const [x,z]=W_(ox,oy);
     box3(scene,1.03,.035,.48,x,H-.028,z,M.dark);
     box3(scene,.981,.017,.436,x,H-.046,z,M.light);
   }
+
+  const equipment=mountFace(...SALEM_PASSAGE[0].slice(0,2),[1310,1046],.29,.091);
+  equipment.name='3.120A corridor equipment door';
+  closedOakDoor(equipment,{w:.86,h:2.15,sign:plaqueTex('3.120A','Equipment'),latchSide:-1});
+  const endWall=mountFace(SALEM_PASSAGE[1].at(-1),SALEM_PASSAGE[0].at(-1),[1378,1037],.5,.089);
+  const lower=std({color:0x1b1c1b,roughness:.38});
+  const endWidth=south.at(-1)[1]-north.at(-1)[1],doorOffset=-.21*endWidth;
+  for(const [a,b] of [[-endWidth/2,doorOffset-.49],[doorOffset+.49,endWidth/2]]){
+    box3(endWall,b-a,.65,.046,(a+b)/2,.355,.024,lower);
+    box3(endWall,b-a,.05,.076,(a+b)/2,.70,.029,rail);
+  }
+  const control=mountFace(SALEM_PASSAGE[1].at(-1),SALEM_PASSAGE[0].at(-1),[1378,1037],.29,.121);
+  control.name='3.122 media control room door';
+  closedOakDoor(control,{w:.88,finish:framedOak,sign:plaqueTex('3.122','Control room')});
+  const classroom=mountFace(...SALEM_PASSAGE[0].slice(-2),[1378,1039],.79,.097);
+  classroom.name='FERC 3.120 Salem side corridor door';
+  const vision={left:.10,right:.265,bottom:.94,top:1.73};
+  closedOakDoor(classroom,{w:1.01,h:2.19,vision,finish:framedOak,sign:plaqueTex('3.120','Classroom')});
+  const [signCanvas,signCtx]=cvs(500,143);
+  signCtx.fillStyle='#eae3cb';signCtx.fillRect(0,0,500,143);
+  signCtx.strokeStyle='#2c2722';signCtx.lineWidth=6;signCtx.strokeRect(3,3,494,137);
+  signCtx.fillStyle='#282520';signCtx.textAlign='center';signCtx.font='600 30px Georgia';
+  signCtx.fillText('Financial Education &',250,59);
+  signCtx.fillText('Research Center Classroom',250,107);
+  facedGraphic(classroom,1.17,.335,0,2.49,.053,tex(signCanvas));
+  for(const [label,y] of [['CLASSROOM HOURS',1.636],['OPEN',1.362],['NO FOOD OR DRINKS',.86]]){
+    const [notice,ctx]=cvs(208,135);
+    ctx.fillStyle='#f2eee4';ctx.fillRect(0,0,208,135);
+    ctx.font='700 22px Arial';ctx.fillStyle=label.startsWith('NO')?'#9d2f28':'#2c332e';
+    ctx.textAlign='center';ctx.fillText(label,104,49,181);
+    ctx.strokeStyle='#a49c89';ctx.strokeRect(7,7,194,121);
+    facedGraphic(classroom,.188,.122,-.226,y,.033,tex(notice));
+  }
+  const [binX,binZ]=W_(1380,1041.4),bin=std({color:0xbcb08b,roughness:.76});
+  box3(scene,.286,.442,.278,binX,.221,binZ,bin);
+  box3(scene,.31,.013,.303,binX,.439,binZ,M.dark);
+  for(const offset of [-.147,.147]){
+    box3(scene,.025,.025,.311,binX+offset,.451,binZ,M.wall);
+    box3(scene,.311,.025,.025,binX,.451,binZ+offset,M.wall);
+  }
+  addCollider(binX-.153,binZ-.153,binX+.153,binZ+.153);
+
 }
 {const i=DOORI-1,[mx,mz]=segMid(i),[nx,nz]=segN(i);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.375),new THREE.MeshBasicMaterial({map:signTex('SALEM CENTER','for Policy · GSB 3.124')}));m.position.set(mx+nx*.17,1.75,mz+nz*.17);m.rotation.y=Math.atan2(nx,nz);scene.add(m);}
@@ -1343,7 +1580,6 @@ const staff=avatar({shirt:0x302e35,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111
  tealBenchO(1150,1141,1172,1147);tealBenchO(1176,1141,1198,1147);tealBenchO(1202,1141,1224,1147);tealBenchO(1228,1141,1250,1147);
  {const [c,x]=cvs(160,200);x.fillStyle='#1d1d1f';x.fillRect(0,0,160,200);for(let i=0;i<40;i++){x.fillStyle=['#ee6c24','#1e8fd0','#e9b26a'][i%3];x.fillRect(14+rnd()*120,20+rnd()*150,6+rnd()*16,6+rnd()*14)}
   OD(1190,1141,'s',.42,.52,1.6,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
- OD(1290,1062,'s',.4,.26,2.55,new THREE.MeshBasicMaterial({map:plaqueTex('STAIR 7','Floor 3')}),.02);
  for(const [ox,oy] of [[1150,1162],[1230,1162]])lightO(ox,oy);}
 
 // Global Sustainability Leadership Institute frontage and the meeting room visible through it.
@@ -1475,18 +1711,15 @@ const staff=avatar({shirt:0x302e35,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111
     OB(1304.62,oy,1305.06,Math.min(1182,oy+10.83),.08,.94,wains,{collide:false});
   }
   OB(1304.4,1063,1305.06,1182,.937,.973,M.frame,{collide:false});
-  const fountainBay=restroomDesign.restroomCladding((OY(1094)-OY(1063))*S,H);
-  OD(1276,1078.5,'e',(OY(1094)-OY(1063))*S,H,H/2,fountainBay,.012);
-  const [fx,fz]=W_(1276,1078),fountain=restroomDesign.hallwayFixtures.makeDrinkingFountain();
-  fountain.position.set(fx+.018,0,fz);fountain.rotation.y=Math.PI/2;scene.add(fountain);
-  addCollider(fx,fz-.30,fx+.46,fz+.30);
+
 }
 
 const ZONES=[
   [[1205,875,1236,897],'GSB 3.128 · Active Learning Classroom doors'],
   [[1380,800,1470,880],'North entrance · doors to outside'],
   [[1245,893,1330,935],'Corporate & Foundation Relations · 3.126'],
-  [[1303,1026,1355,1058],'Salem Center side passage'],
+  [[1303,1026,1384,1058],'Salem Center side passage'],
+  [[1260,1058,1281,1103],'Stair 7 · Floor 3'],
   [[1276,988,1305,1141],'East connector · GSB ↔ CBA'],
   [[1300,860,1470,990],'Salem Center lobby · stock ticker'],
   [[835,988,893,1141],'West connector · GSB ↔ CBA'],
@@ -1504,10 +1737,13 @@ function zoneAt([x,z]){const ox=IX(x/S+1000),oy=IY(z/S+1100);for(const [r,n] of 
 
 const RM=(name,full,dest,tag,say)=>({name,full,dest,beacon:dest,tag,say});
 const ROOM_DB={
-  '3128':RM('GSB 3.128','Active Learning Classroom',[1220,884],'3.128','The 3.128 doors are'),
+  '3128':RM('Active Learning Classroom','GSB 3.128',[1227,891],'3.128','The 3.128 door is'),
   '3124':{name:'Salem Center for Policy',full:'GSB 3.124',destW:SALEM_FRONT,tag:'3.124',say:'The Salem Center door is'},
-  '3126':RM('Corporate & Foundation Relations','GSB 3.126',[1300,906],'3.126','The 3.126 door is'),
-  '3120':RM('Financial Education & Research Center','Charles Schwab Foundation Financial Planning Lab · GSB 3.120',[1291,1095],'3.120','The 3.120 door is'),
+  '3126':RM('Corporate & Foundation Relations','GSB 3.126',[1298,903],'3.126','The 3.126 door is'),
+  '3120':RM('Financial Education & Research Center','Charles Schwab Foundation Financial Planning Lab · GSB 3.120',[1375,1040],'3.120','The 3.120 door is'),
+  '3120a':RM('FERC equipment room','GSB 3.120A',[1310,1047],'3.120A','The equipment door is'),
+  '3122':RM('Media control room','GSB 3.122',[1376,1033],'3.122','The control room door is'),
+  'stair7':RM('Stair 7','Level 3 · beside the women’s restroom',[1269,1081],'STAIR 7','Stair 7 is'),
   '3104':RM('Classroom 3.104','GSB',[893,924],'3.104','The 3.104 door is'),
   '3106':RM('Classroom 3.106','GSB',[1120,857],'3.106','The 3.106 door is'),
   '3102':RM('GSB 3.102','Room by the elevators',[866,1046],'3.102','The 3.102 door is'),
@@ -1519,7 +1755,7 @@ const ROOM_DB={
   'women':RM('Women’s restroom','GSB · at the end of the escalator wall',[1291,998],'WC','The women’s restroom is'),
   '3308':RM('Vending','CBA 3.308 · Pepsi machines',[962,1150],'3.308','The vending machines are'),
   'cbaelevator':RM('CBA elevator','CBA',[1055,1150],'ELEV','The CBA elevator is'),
-  'schwab':RM('Financial Education and Research Center','Charles Schwab Financial Planning Lab · GSB 3.120',[1291,1095],'3.120','The 3.120 door is'),
+  'schwab':RM('Financial Education and Research Center','Charles Schwab Financial Planning Lab · GSB 3.120',[1375,1040],'3.120','The 3.120 door is'),
   '3303':RM('Global Sustainability Leadership Institute','CBA 3.303',[1239.5,1168],'3.303','The institute door is'),
   '3304':RM('CBA Events Room','CBA 3.304',[1048,1172],'3.304','The Events Room doors are'),
   '3400':RM('CBA Atrium','CBA 3.400',[856,1215],'3.400','The atrium is'),
@@ -1543,11 +1779,12 @@ const ROOM_DB={
   'escalator':RM('GSB escalators','Down to the 2nd floor',[1178,962],'ESC','The escalators are'),
   'exit':RM('North exit','Doors to outside',[1424,846],'EXIT','The exit doors are'),
 };
-const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3120a':'3120','3302':'3303','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
+const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3302':'3303','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
   'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3303','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','sustainability':'3303','globalsustainability':'3303','sustainabilityinstitute':'3303','activelearning':'3128','activelearningclassroom':'3128','corporaterelations':'3126','foundationrelations':'3126','salemcenterforpolicy':'3124','policy':'3124','ticker':'3124','stockticker':'3124','bathroom':'restroom','toilet':'restroom','printing':'3136','printer':'3136','copies':'3136','mbalounge':'3142','mslounge':'3142','eventroom':'3304','cbaeventsroom':'3304','courtyard':'3400','snacks':'3308','sodamachine':'3308','drinks':'3308','escalators':'escalator','bloomberg':'schwab','bloombergs':'schwab','bloombergterminal':'schwab','bloombergterminals':'schwab','terminal':'schwab','terminals':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
-const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1296,1046],[1323,1047],[1348,1038],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
+const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1296,1046],[1323,1047],[1348,1038],[1364,1038],[1375,1038],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
 const ENTRANCES=[
+  {id:'ferc',name:'FERC · Financial Education and Research Center',pos:[1369,1034],look:[1375,1049]},
   {id:'north',name:'GSB north entrance · by Salem Center',outdoor:true,pos:[1405,858],look:[1290,960]},
   {id:'west',name:'GSB west entrance',outdoor:true,pos:[921.5,537],look:[921.5,620]},
   {id:'hall',name:'GSB escalator hallway · photo spot',pos:[1265,945],look:[900,945]},

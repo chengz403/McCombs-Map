@@ -24,6 +24,10 @@ assets = {
     "secondHallwayPrint": "level2-hallway-print.jpg",
     "tvSlides": "tv-slides.jpg",
     "salemDisplay": "salem-lobby-display.jpg",
+    "salemNorthScreen": "salem-north-screen.jpg",
+    "salemNorthDirectory": "salem-north-directory.jpg",
+    "salemNorthDedication": "salem-north-dedication.jpg",
+    "salemEscalatorScreen": "salem-escalator-screen.jpg",
     **{f"minimap{level}": f"minimap-directory-{level}.jpg" for level in range(2, 6)},
 }
 encoded = {

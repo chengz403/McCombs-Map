@@ -1290,14 +1290,11 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   f.entrances.push({id:'gsb-cba',name:'GSB · toward the CBA walkway',pos:gsb,look:junction});
   const landing=[1.34,24.65];
   enter('cbaesc','CBA escalators',{dest:landing,look:[3.64,28.27],details:'Level 3 · approach to FERC and the skybridges',teleport:true});
-  const ferc=[doorX,frontZ+.66];
-  const existing=f.rooms.get('3120');
-  const fercRoom={...existing,dest:ferc,beacon:ferc};
+  const labApproach=[doorX,frontZ+.66];
+  const classroomEntry=f.rooms.get('3120');
   for(const [key,room] of f.rooms){
-    if(room.tag==='3.120')f.rooms.set(key,{...fercRoom,key});
+    if(room.tag==='3.120')f.rooms.set(key,{...classroomEntry,key});
   }
-  f.rooms.set('ferc',fercRoom);
-  f.entrances.push({id:'ferc',name:'FERC · Financial Education and Research Center',pos:[13.40,24.8],look:[doorX,frontZ]});
   const classDest=[roomWest+2.32,roomNorth+3.73];
   const legacy=enter('3202','Legacy Events Room',{dest:classDest,look:[sideScreen,classDest[1]],
     details:'Floating classroom · CBA 3.202 · Level 3',teleport:true});
@@ -1306,7 +1303,7 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   f.rooms.set('skybridge',f.rooms.get('hallofhonorseastskybridge'));
   f.nodes.push(gsb,junction,approach,entry,[.98,22.65],[1.01,27.34],[wellWest-1.03,27.91],
     [3.55,24.78],[6.86,24.76],[10.38,24.77],[13.53,24.72],[14.55,24.86],
-    [14.98,23.55],ferc,[16.57,26.18],[15.74,27.76],
+    [14.98,23.55],labApproach,[16.57,26.18],[15.74,27.76],
     [roomWest+1.60,roomNorth+1.10],[roomWest+1.59,classDest[1]],[(roomWest+roomEast)/2,classDest[1]],
     [roomEast-1.20,roomNorth+1.03],[sideScreen+.58,classDest[1]],[sideScreen-.58,classDest[1]],
     [-45.5,16.25],[-47.5,20],[-49,31.75]);
