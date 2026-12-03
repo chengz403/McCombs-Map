@@ -77,7 +77,7 @@ const HELP_DESK_FRONT=[[1104,552],[1148,600],[1148,627]];
 const HELP_DESK_ROOM=[HELP_DESK_FRONT[0],[1100,440],[1262,604],[1175,604],[1175,627],
   HELP_DESK_FRONT[2],HELP_DESK_FRONT[1]];
 
-function level3Plan(point){
+function level3Plan(point,{westCorridorWall,loungeColumnFace,loungeColumnBack}){
   const [passageSouth,passageNorth]=SALEM_PASSAGE;
   return floorPlan(point,[
     [762,550,800,846],[873,440,950,593],[762,545,1108,585],[1108,579,1145,895],
@@ -85,7 +85,7 @@ function level3Plan(point){
     [[1312,893],[1405,812],[1462,870],[1456,902],[1418,919],[1389,923]],
     [835,975,893,1141],[[1305,988],[1305,1182],[1276,1182],...[...STAIR7_RESTROOM_EDGE].reverse()],
     [...passageSouth,...[...passageNorth].reverse()],
-    [520,1141,1305,1182],[520,1182,568,1548],[562,1495,712,1548],[714,1178,1000,1194],
+    [westCorridorWall,1141,1305,1182],[westCorridorWall,1182,loungeColumnFace,1548],[loungeColumnBack,1495,712,1545],[714,1178,1000,1194],
   ],[
     ['3.104',[[800,830],[880,912],[973,912],[973,770],[800,770]],'classroom'],
     ['3.106',[[973,770],[1108,770],[1108,870],[1065,912],[973,912]],'classroom'],
@@ -102,13 +102,13 @@ function level3Plan(point){
     ['3.116',[[1178,1034],...STAIR7_RESTROOM_EDGE.slice(1,4),[1178,1067]]],
     ['3.304',[997,1182,1130,1495],'classroom'],['3.303',[1130,1182,1259,1495]],
     ['3.400',[716,1182,997,1495],'atrium',[854,1342]],
-    ['3.328',[568,1190,714,1420],'study'],['3.318',[568,1420,714,1545],'study'],
-    ['3.332',[380,1285,520,1415]],['3.328A',[380,1415,520,1548]],
+    ['3.328',[loungeColumnFace,1190,714,1420],'study',[641,1305]],['3.318',[loungeColumnFace,1420,714,1545],'study',[641,1482.5]],
+    ['3.332',[380,1285,westCorridorWall,1415]],['3.328A',[380,1415,westCorridorWall,1548]],
     ['3.330',[518,1085,715,1141]],['3.324',[715,1085,780,1141],'restroom'],
     ['3.312',[884,1063,915,1141],'service'],['3.310',[915,1063,940,1141],'service'],
     ['3.308',[940,1063,985,1141],'service'],['3.306',[985,1063,1030,1141],'service'],
     ['', [1030,1063,1080,1141],'service'],
-  ],[[893,988,975,1063],[[1080,1067],...STAIR7_RESTROOM_EDGE.slice(3),[1080,1141]],[380,1141,520,1285]]);
+  ],[[893,988,975,1063],[[1080,1067],...STAIR7_RESTROOM_EDGE.slice(3),[1080,1141]],[380,1141,westCorridorWall,1285]]);
 }
 
 function level4Plan(point,{nrg,ford,fordCore,fordInterior,fordInterview,nrgStudy,eastReading,custody,bridgeOffices,stairBlocks}){
