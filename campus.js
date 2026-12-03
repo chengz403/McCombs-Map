@@ -382,7 +382,7 @@ const numberRooms=new Map();
 for(const r of rooms){
   if(/^\d\d{3}[a-z]{0,2}$/.test(r.key||'')&&!numberRooms.has(r.key))numberRooms.set(r.key,r);
 }
-const selectedNames=new Set(['2116','2120','2126','2130','2132','3120','3124','3126','3128','3118','3202','3303','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a','6402','6420','6422','6424']);
+const selectedNames=new Set(['2116','2120','2126','2130','2132','3120','3124','3126','3128','3130','3118','3202','3303','3304','3318','3328','4112a','4112b','4112ca','4114','4128','4352','5130','5175','5336a','6402','6420','6422','6424']);
 const roomOptions=Array.from(numberRooms.entries()).filter(([id,r])=>
   !/restroom|bathroom|\bmen\b|\bwomen\b/i.test(r.name) && r.tag!=='MEN' && r.tag!=='WOMEN'
 ).map(([id,r])=>{
