@@ -794,8 +794,6 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   const [west,north,east]=bounds;
   const room=[west+.96,baySouth,east-.34,baySouth+7.4];
   const [roomWest,roomNorth,roomEast,roomSouth]=room;
-  // The original upper-window backdrop sits immediately outside the new classroom glazing.
-  clipArchitecture(lower.model.honorsUpperBackdrop,[[roomWest-.10,roomSouth-.12,roomEast+.10,roomSouth+.75]]);
   const bridges=[
     {side:'west',left:wellWest-2.55,right:wellWest-.42,entry:'exit'},
     {side:'east',left:wellEast+.56,right:wellEast+2.72,entry:'legacy'},
@@ -893,6 +891,19 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
     }
     for(const y of [bottom,top])panel(a,b,y-.032,y+.032,.096,finish);
   }
+  function glazedDoor(hinge,latch,finish,{kick=.17,handle=chrome,normal=1}={}){
+    const width=meters(hinge,latch);
+    const dx=(latch[0]-hinge[0])/width,dz=(latch[1]-hinge[1])/width;
+    const point=(along,out=0)=>[hinge[0]+dx*along-dz*out*normal,hinge[1]+dz*along+dx*out*normal];
+    const glass=panel(point(.057),point(width-.057),kick,doorTop-.054,.018,glazing);
+    f.cam.push(glass);
+    for(const [a,b] of [[0,.055],[width-.055,width]])panel(point(a),point(b),.022,doorTop,.060,finish);
+    panel(hinge,latch,.022,kick,.055,finish);
+    panel(hinge,latch,doorTop-.057,doorTop,.060,finish);
+    for(const y of [.97,1.23])panel(point(width-.153,.027),point(width-.081,.027),y-.017,y+.017,.067,handle);
+    panel(point(width-.131,.063),point(width-.097,.063),.96,1.24,.032,handle);
+    return glass;
+  }
   function guard(a,b){
     const wind=panel(a,b,.095,.997,.024,glazing);
     wind.name='Legacy Events Room skybridge glass guard';
@@ -916,8 +927,9 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
     surface(rect,ceilingY+.015,ceiling,true);
     f.extensions.push(rect);
   }
+  const doorStart=mouth-2.23,doorEnd=mouth-.38;
   for(const [a,b] of [[[hallWest,crossing],[hallWest,north]],[[hallEast,crossing],[hallEast,north]],
-    [[hallEast,north],[east,north]],[[west,north],[west,mouth]],[[east,north],[east,25.87]],
+    [[hallEast,north],[east,north]],[[west,north],[west,doorStart]],[[west,doorEnd],[west,mouth]],[[east,north],[east,25.87]],
     [[east,28.43],[east,mouth]]])wall(a,b);
   const [westBridge,eastBridge]=bridges;
   for(const [a,b] of [[west,westBridge.left],[westBridge.right,eastBridge.left],[eastBridge.right,east]]){
@@ -1012,18 +1024,34 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   const stairBacking=box3(group,.10,ceilingY,2.57,east+1.73,ceilingY/2,27.15,material(0x555e60));
   stairBacking.name='Stair 4 glazed landing backdrop';
   slab([east+.025,25.89,east+1.74,28.44],-.097,.011,steel);
+  const stairReturn=material(0xb8b6ae);
+  for(const z of [25.87,28.43])panel([east,z],[east+1.76,z],0,ceilingY+.02,.133,stairReturn);
+  slab([east-.03,25.87,east+1.76,28.43],ceilingY-.02,ceilingY+.14,coffer);
   for(let i=0;i<9;i++)box3(group,1.04,.153,.293,east+.964,.11+i*.206,25.98+i*.279,steel);
   const stairRail=panel([east+.42,25.98],[east+.42,28.21],.92,.97,.027,chrome);
   stairRail.rotation.x=-.63;stairRail.position.y=1.78;
   overheadExit(15.03,25.62);
-  // A short run of built-in lockers faces the first landing. The walking aisle stays open.
-  for(let i=0;i<9;i++){
-    const z=21.47+i*.408;
-    box3(group,.285,1.20,.401,west+.16,.654,z,black);
-    box3(group,.041,1.12,.377,west+.316,.656,z,steel);
-    box3(group,.028,.11,.029,west+.352,.79,z+.121,chrome);
+
+  // The closed glazed door and sidelights face the west bridge landing.
+  const doorZ=[doorStart+.34,doorEnd-.33],frameX=west+.026,transomTop=2.73,doorRecess=west-.65;
+  panel([west,doorStart],[west,doorEnd],transomTop,H,.145,wallPaint);
+  for(const [a,b] of [[doorStart,doorZ[0]],[doorZ[1],doorEnd]]){
+    glazedRun([frameX,a],[frameX,b],.065,doorTop,black,1);
+    panel([frameX,a],[frameX,b],1.016,1.066,.078,black);
   }
-  solid(west+.17,23.105,.36,3.72);
+  glazedRun([frameX,doorStart],[frameX,doorEnd],doorTop,transomTop,black,3);
+  const landingDoor=glazedDoor([frameX,doorZ[0]],[frameX,doorZ[1]],black,{normal:-1});
+  landingDoor.name='West skybridge landing glazed door';
+  panel([frameX,doorZ[0]],[frameX,doorZ[1]],.993,1.076,.065,black);
+  const caution=new THREE.Mesh(new THREE.CircleGeometry(.049,24),material(0xc2a046,{roughness:.67}));
+  caution.position.set(frameX+.018,1.407,doorZ[1]-.18);
+  caution.rotation.y=Math.PI/2;group.add(caution);
+  boundary([west,doorStart],[west,doorEnd],.061);
+  slab([doorRecess,doorStart,frameX,doorEnd],-.057,.01,reference.floor.material);
+  slab([doorRecess,doorStart,frameX,doorEnd],transomTop,transomTop+.14,coffer);
+  panel([doorRecess,doorStart],[doorRecess,doorEnd],0,transomTop,.081,wallPaint);
+  for(const z of [doorStart,doorEnd])panel([doorRecess,z],[frameX,z],0,transomTop,.103,wallPaint);
+  box3(group,.32,.026,.87,west-.36,transomTop-.014,(doorStart+doorEnd)/2,lightPanelMat);
 
   // The two bridges share a dark deck finish and clear rails, with distinctly framed entrances.
   const deckStone=reference.floor.material.clone();
@@ -1061,17 +1089,17 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
       }else glazedRun([a,mouth-.102],[b,mouth-.102],.053,doorTop,black,1);
       boundary([a,mouth-.13],[b,mouth-.13]);
     }
-    for(let y=2.35;y<2.82;y+=.047)box3(group,width-.09,.016,.049,x,y,mouth-.132,portalMetal);
-    const name=entry==='legacy'?'LEGACY EVENTS ROOM':'EXIT ONLY';
-    const portalSign=textFace([name],width-.21,.187,x,2.601,mouth-.163,
-      {angle:Math.PI,background:entry==='legacy'?'#a58b5d':'#262723',ink:entry==='legacy'?'#28231b':'#f2e8d5',size:85});
-    portalSign.name=entry==='legacy'?'Legacy Events Room brass entrance':'Legacy Events Room exit-only entrance';
-    if(entry==='exit'){
+    if(entry==='legacy'){
+      for(let y=2.35;y<2.82;y+=.047)box3(group,width-.09,.016,.049,x,y,mouth-.132,brass);
+      textFace(['LEGACY EVENTS ROOM'],width-.21,.187,x,2.601,mouth-.163,
+        {angle:Math.PI,background:'#a58b5d',ink:'#28231b',size:85}).name='Legacy Events Room brass entrance';
+    }else{
       const sx=left+.31,sz=mouth-.48;
-      box3(group,.276,.027,.276,sx,.023,sz,black);
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.133,.151,.022,28),black);
+      foot.position.set(sx,.023,sz);group.add(foot);
       box3(group,.026,1.12,.026,sx,.573,sz,black);
       textFace(['EXIT ONLY','LEGACY EVENTS ROOM'],.49,.24,sx,1.125,sz-.021,
-        {angle:Math.PI,background:'#211e19',ink:'#f0e6d5',size:77});
+        {angle:Math.PI,background:'#211e19',ink:'#f0e6d5',size:77}).name='Legacy Events Room exit-only stand';
       solid(sx,sz,.26,.26);
     }
     overheadExit(x,roomNorth-.61);
@@ -1083,6 +1111,8 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   }
 
   // Preserve the tall, coffered volume seen from both bridges and the Level 2 Hall of Honors.
+  slab([Math.min(west,bayWest)-.08,mouth-.043,Math.max(east,bayEast)+.08,bayNorth+.043],
+    ceilingY+.016,ceilingY+.215,coffer).name='Skybridge apron continuous ceiling';
   slab([bayWest,bayNorth,bayEast,baySouth],ceilingY+.035,ceilingY+.215,coffer);
   const [innerWest,innerEast]=[bridges[0].right,bridges[1].left];
   for(let z=bayNorth+.58;z<baySouth;z+=1.78){
@@ -1094,6 +1124,9 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   for(const [x,sign] of [[bayWest,1],[bayEast,-1]]){
     panel([x,bayNorth],[x,baySouth],-.29,ceilingY+.032,.164,stone);
     panel([x+sign*.09,bayNorth],[x+sign*.09,baySouth],-.31,-.067,.031,bronze);
+  }
+  for(const [x,outer] of [[west,bayWest],[east,bayEast]]){
+    wall([x,mouth-.019],[outer,bayNorth+.019],H,wallPaint).name='Skybridge apron wall return';
   }
   for(const [a,b] of [[bayWest,roomWest],[roomEast,bayEast]])panel([a,baySouth],[b,baySouth],-.28,ceilingY,.16,stone);
   for(const p of lower.model.honorsBayColumns){
@@ -1157,11 +1190,9 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
     }
     glazedRun([left,roomNorth],[right,roomNorth],doorTop+.079,ceilingY-.015,bronze,2);
     for(let y=2.37;y<ceilingY-.045;y+=.052)box3(group,right-left-.061,.013,.036,x,y,roomNorth+.036,wood);
-    // The glass leaves are held back along the jambs, as at the photographed room entrance.
     for(const dx of [-.725,.725]){
       const jamb=x+dx;
-      glazedRun([jamb,roomNorth+.037],[jamb,roomNorth+.641],.071,doorTop,bronze,1);
-      box3(group,.041,.197,.040,jamb+.037,1.055,roomNorth+.577,chrome);
+      glazedDoor([jamb,roomNorth+.037],[jamb,roomNorth+.730],bronze,{normal:Math.sign(dx)});
     }
   }
   for(const [x,direction] of [[roomWest,1],[roomEast,-1]]){
@@ -1189,26 +1220,26 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
     const x=roomWest+(i+.5)*(roomEast-roomWest)/12,w=(roomEast-roomWest)/12-.062;
     box3(group,w,.57,.021,x,2.92,roomSouth-.068,glassShade);
   }
-  const exteriorTrees=[material(0x71844c),material(0x949444),material(0x657b54)];
-  for(let i=0;i<11;i++){
-    const x=roomWest-2+i*1.94,z=roomSouth+2.28+(i%3)*1.70;
-    const canopy=new THREE.Mesh(new THREE.IcosahedronGeometry(1.54+(i%3)*.14,1),exteriorTrees[i%3]);
-    canopy.position.set(x,.45+(i%4)*.61,z);canopy.scale.set(1.07,.83,1);group.add(canopy);
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.081,.125,4.4,10),wood);
-    trunk.position.set(x,-2.32,z);group.add(trunk);
-  }
-  box3(group,roomEast-roomWest+8,.14,12,(roomWest+roomEast)/2,-3.85,roomSouth+6.14,material(0xaba48e));
   const frontRail=[roomSouth-.227,roomSouth-.211];
   panel([roomWest+.09,frontRail[0]],[roomEast-.08,frontRail[0]],.93,.992,.081,oak);
   for(let y=.17;y<.91;y+=.090)panel([roomWest+.1,frontRail[1]],[roomEast-.09,frontRail[1]],y,y+.016,.023,steel);
   for(let x=roomWest+.13;x<roomEast;x+=1.32)box3(group,.040,.94,.045,x,.477,frontRail[1],steel);
 
-  const sideScreen=roomWest+2.05;
-  surface([roomWest+.03,roomNorth+.035,sideScreen,roomSouth-.074],.021,material(0x5e4434,{map:oak.map}));
-  for(const [a,b] of [[roomNorth+.07,roomNorth+2.79],[roomNorth+4.35,roomSouth-.079]]){
+  const sideScreen=roomEast-2.05,passageStart=roomNorth+2.79,passageEnd=roomNorth+4.35;
+  surface([sideScreen,roomNorth+.026,roomEast-.03,roomSouth-.026],.021,
+    material(0x5e4434,{map:oak.map})).name='Legacy Events Room east-side wood corridor floor';
+  for(const [a,b] of [[roomNorth+.030,passageStart],[passageEnd,roomSouth-.032]]){
     panel([sideScreen,a],[sideScreen,b],.019,.80,.062,oak);
     glazedRun([sideScreen,a],[sideScreen,b],.80,ceilingY-.095,oak,Math.ceil((b-a)/.74));
     boundary([sideScreen,a],[sideScreen,b],.048);
+  }
+  glazedRun([sideScreen,passageStart],[sideScreen,passageEnd],doorTop,ceilingY-.095,oak,2);
+  for(const [z,direction] of [[passageStart,1],[passageEnd,-1]]){
+    panel([sideScreen,z-.042],[sideScreen,z+.042],.019,doorTop,.095,oak);
+    const leaf=glazedDoor([sideScreen+.036,z],[sideScreen+.759,z-direction*.054],oak,
+      {kick:.67,handle:brass,normal:direction});
+    leaf.name='Legacy Events Room wood corridor glazed door';
+    boundary([sideScreen+.036,z],[sideScreen+.759,z-direction*.054],.041);
   }
 
   for(const z of [roomNorth+1.32,roomNorth+3.72,roomNorth+6.05]){
@@ -1266,7 +1297,7 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   f.rooms.set('ferc',fercRoom);
   f.entrances.push({id:'ferc',name:'FERC · Financial Education and Research Center',pos:[13.40,24.8],look:[doorX,frontZ]});
   const classDest=[roomWest+2.32,roomNorth+3.73];
-  const legacy=enter('3202','Legacy Events Room',{dest:classDest,look:[roomEast-2.05,classDest[1]],
+  const legacy=enter('3202','Legacy Events Room',{dest:classDest,look:[sideScreen,classDest[1]],
     details:'Floating classroom · CBA 3.202 · Level 3',teleport:true});
   f.rooms.set('legacyeventsroom',legacy);
   f.rooms.set('floatingclassroom',legacy);
@@ -1275,7 +1306,8 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
     [3.55,24.78],[6.86,24.76],[10.38,24.77],[13.53,24.72],[14.55,24.86],
     [14.98,23.55],ferc,[16.57,26.18],[15.74,27.76],
     [roomWest+1.60,roomNorth+1.10],[roomWest+1.59,classDest[1]],[(roomWest+roomEast)/2,classDest[1]],
-    [roomEast-1.20,roomNorth+1.03],[roomEast-1.48,classDest[1]],[-45.5,16.25],[-47.5,20],[-49,31.75]);
+    [roomEast-1.20,roomNorth+1.03],[sideScreen+.58,classDest[1]],[sideScreen-.58,classDest[1]],
+    [-45.5,16.25],[-47.5,20],[-49,31.75]);
   f.extensions.push(...strips,room);
   const zoneAt=f.zoneAt;
   f.zoneAt=p=>insideRect(p,room)?'Legacy Events Room · floating classroom':
