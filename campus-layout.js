@@ -1372,6 +1372,8 @@ function atriumArchitecture(court,atr,levels) {
   brickMap.wrapS=brickMap.wrapT=THREE.RepeatWrapping;
   brickMap.anisotropy=8;
   const brickMaterial=material(0xfff5ea,{map:brickMap});
+  // Finish only the Level 3 corner returns with this same shared brick material.
+  levels.get(3)?.model.finishAtriumGroundFloor?.(brickMaterial,tileBrick);
   function tileBrick(mesh,width,height,left,bottom){
     const uv=mesh.geometry.attributes.uv;
     for(let i=0;i<uv.count;i++)uv.setXY(i,(left+uv.getX(i)*width)/2.16,(bottom+uv.getY(i)*height)/1.2);

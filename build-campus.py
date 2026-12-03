@@ -15,6 +15,7 @@ def git_value(*args):
         return ""
     return result.stdout.strip() if result.returncode == 0 else ""
 assets = {
+    "atriumWallReference": "atrium-wall-reference.png",
     "directory": "level4-directory.jpg",
     "memorial": "treleven-memorial.jpg",
     "peggy": "peggy-lounge-textures.jpg",
@@ -31,7 +32,7 @@ assets = {
     **{f"minimap{level}": f"minimap-directory-{level}.jpg" for level in range(2, 6)},
 }
 encoded = {
-    key: "data:image/jpeg;base64," + base64.b64encode((root / "assets" / file).read_bytes()).decode("ascii")
+    key: ("data:image/png;base64," if file.endswith(".png") else "data:image/jpeg;base64,") + base64.b64encode((root / "assets" / file).read_bytes()).decode("ascii")
     for key, file in assets.items()
 }
 scripts = ["mobile-performance.js", "wayfinding.js", "campus-map.js", "directory-map.js", "models/level2.js", "models/level3.js", "models/level4.js", "models/level5.js",
