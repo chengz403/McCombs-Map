@@ -180,7 +180,9 @@ mmPolys.push([[[800,830],[880,830],[880,912]],MMC.cls],[[[1065,870],[1108,870],[
 OB(600,550,762,860,0,H,M.wall,{mm:MMC.off});          // MS Student Lounge 3.142 (+3.142A/B)
 OB(560,300,873,550,0,H,M.wall,{mm:MMC.off});          // 3.140 suite
 OB(873,300,893,536,0,H,M.wall,{mm:MMC.off});          // 3.140 door recess
-OB(950,440,1036,545,0,H,M.wall,{mm:MMC.off});         // UT Document Solutions 3.136 (storefront part)
+const copyCenterRoom=OB(950,440,1036,545,0,H,M.wall,{mm:MMC.off});
+// Keep the room's collision, with an open display face for the real storefront.
+copyCenterRoom.material=[M.wall,M.wall,M.wall,M.wall,new THREE.MeshBasicMaterial({visible:false}),M.wall];
 OB(1036,440,1075,500,0,H,M.wall,{mm:MMC.off});OB(1052,541,1075,545,0,H,M.wall,{mm:MMC.off});OB(1036,541,1052,545,2.3,H,M.wall,{collide:false});mmRects.push([1036,500,1075,541,'#d9cfc1']);
 OB(1075,440,1095,545,0,H,M.wall,{mm:MMC.off});        // 3.134
 OB(893,300,1100,400,0,H,M.wall,{mm:MMC.ext});
@@ -605,30 +607,14 @@ OB(893,400,950,525,0,H,M.dark,{mm:MMC.ext});
  OD(921.5,525,'s',(OX(950)-OX(893))*S-.1,2.5,1.25,new THREE.MeshBasicMaterial({map:tex(c)}),.01);}
 OD(921.5,525,'s',.7,.26,2.85,exitMat,.02);
 {const [x_,z_]=W_(921.5,532),m=new THREE.Mesh(new THREE.PlaneGeometry((OX(948)-OX(895))*S,1.3),std({color:0x3a3d40,roughness:.4,metalness:.5}));m.rotation.x=-Math.PI/2;m.position.set(x_,.008,z_);scene.add(m)}
-// UT Copy Centers / Document Solutions storefront (3.136)
-{const [c,x]=cvs(1024,300);x.fillStyle='#f2f0ea';x.fillRect(0,0,1024,300);
- x.fillStyle='#2b2d30';x.font='italic 600 46px Georgia,serif';x.fillText('UT COPY CENTERS',30,58);
- for(let k=0;k<4;k++){const px=30+k*200;x.fillStyle='#1e2023';x.fillRect(px,80,180,200);x.fillStyle='#d8e3e6';x.fillRect(px+8,88,164,184);x.fillStyle='#d26a1e';x.fillRect(px+8,200,164,72);x.fillStyle='#e8a35e';for(let i=0;i<6;i++)x.fillRect(px+16+i*26,210,18,50)}
- x.fillStyle='#9a7b52';x.fillRect(850,80,140,215);x.fillStyle='#bcd7e2';x.fillRect(930,100,30,110);
- }
-signO(963,566,'s','UT COPY CENTER','Document Solutions · 3.136',2.75,1.9);signO(963,566,'n','UT COPY CENTER','Document Solutions · 3.136',2.75,1.9);
-{const [c,x]=cvs(160,512);const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#3aa58e');g.addColorStop(1,'#e07a2e');x.fillStyle=g;x.fillRect(0,0,160,512);
- x.fillStyle='#fff';x.font='700 22px Rubik,sans-serif';x.fillText('DOCUMENT',14,46);x.fillText('SOLUTIONS',14,72);for(let i=0;i<3;i++){x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(46,150+i*110,28,0,7);x.stroke()}
- const [bx_,bz_]=W_(962,560),p=new THREE.Mesh(new THREE.PlaneGeometry(.8,2.0),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide}));p.position.set(bx_,1.05,bz_);p.rotation.y=.5;scene.add(p);addCollider(bx_-.3,bz_-.3,bx_+.3,bz_+.3);}
-// Technology Solutions help desk (3.132): counter facing the corridor, orange band above, staff behind
+// Technology Services Help Desk (3.132).
 const HD=[1104,552,1168,622];
-{const [ax,az]=W_(HD[0],HD[1]),[bx,bz]=W_(HD[2],HD[3]),len=Math.hypot(bx-ax,bz-az),ang=Math.atan2(bz-az,bx-ax);
- const put=(w,h,d,y,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set((ax+bx)/2,y,(az+bz)/2);m.rotation.y=-ang;scene.add(m);return m};
- segs.push({ax,az,bx,bz,h:.3});
- const [c,x]=cvs(1024,96);x.fillStyle='#bf5700';x.fillRect(0,0,1024,96);x.fillStyle='#fff';x.font=`700 54px ${SIGNF}`;x.fillStyle='#e9eaec';x.fillText('TECHNOLOGY SERVICES HELP DESK',30,66);
- segDecal(HD,.5,len,.32,2.5,new THREE.MeshBasicMaterial({map:tex(c)}),[1100,640],.16);
- for(const t of [.25,.7]){const [mx_,mz_]=[ax+(bx-ax)*t,az+(bz-az)*t];const mon=new THREE.Mesh(new THREE.BoxGeometry(.5,.32,.04),M.black);mon.position.set(mx_,1.32,mz_);mon.rotation.y=-ang;scene.add(mon)}}
+{const [ax,az]=W_(HD[0],HD[1]),[bx,bz]=W_(HD[2],HD[3]);segs.push({ax,az,bx,bz,h:.3})}
 OSeg(1100,440,1262,604,M.wall,MMC.ext);
 OB(1095,440,1104,553,0,H,M.wall,{mm:MMC.off});
 OB(1145,612,1245,660,0,H,M.wall,{mm:MMC.off});          // SWAT 3.132 back office
 OB(1100,300,1720,440,0,H,M.wall,{mm:MMC.ext});OB(1262,440,1720,600,0,H,M.wall,{mm:MMC.ext});
 mmPolys.push([[[1100,440],[1262,440],[1262,604]],MMC.ext],[[[1104,552],[1100,440],[1262,604],[1168,622]],MMC.off]);
-for(const [ox,oy,r] of [[1150,520,.8],[1195,560,.8]]){const [x_,z_]=W_(ox,oy),dk=new THREE.Mesh(new THREE.BoxGeometry(1.6,.75,.7),std({color:0xe6e1d8,roughness:.6}));dk.position.set(x_,.375,z_);dk.rotation.y=r;scene.add(dk)}
 // side corridor between the block and 3.128: wood doors + slot windows on 3.128, teal-cushion benches on the block
 doorO(1145,705,'w',{w:1.0,h:2.3,label:'3.128',sub:'Active Learning Classroom'});
 doorO(1145,742,'w',{w:1.0,h:2.3});
@@ -665,51 +651,277 @@ doorO(1108,857,'e',{w:1.0,h:2.3});
 // recessed slot windows on the 3.128 side of the side corridor
 {const [c,x]=cvs(64,256);const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,'#9a958c');g.addColorStop(.25,'#e9e5dc');g.addColorStop(.75,'#f1ede5');g.addColorStop(1,'#b9b4aa');x.fillStyle=g;x.fillRect(0,0,64,256);x.fillStyle='#d8d3c9';x.fillRect(0,236,64,20);
  const sm=std({map:tex(c),roughness:.6});for(const oy of [868,890])OD(1145,oy,'w',.3,1.55,1.55,sm,.012);}
-// teal-cushion benches along the block's north face, near the help desk
-for(const [a,b] of [[998,1021],[1024,1047]]){benchO(a,580,b,585);const [x_,z_]=W_((a+b)/2,582.5),cu=new THREE.Mesh(new THREE.BoxGeometry((OX(b)-OX(a))*S,.06,.5),std({color:0x5f9e98,roughness:.8}));cu.position.set(x_,.5,z_);scene.add(cu)}
 
-// Technology Services Help Desk: openings, signs, shelves, vinyl floor, fall garland
-{const toward=[1100,640],L=segLen(HD);
- const sg=(t,txt,w,y,bg,fg)=>{const [c,x]=cvs(256,96);x.fillStyle=bg;x.fillRect(0,0,256,96);x.fillStyle=fg;x.font=`700 30px ${SIGNF}`;x.textAlign='center';x.textBaseline='middle';
-   const ls=txt.split('|');ls.forEach((l,i)=>x.fillText(l,128,48+(i-(ls.length-1)/2)*30));segDecal(HD,t,w,w*.375,y,new THREE.MeshBasicMaterial({map:tex(c)}),toward,.165)};
- sg(.15,'RESERVATIONS',.8,1.3,'#1d2b4a','#fff');sg(.45,'Classroom|Support &|Checkout',.45,.75,'#111','#fff');sg(.82,'COMPUTER|SERVICES',.7,.75,'#1d2b4a','#fff');
- const [lc,lx]=cvs(512,48);lx.clearRect(0,0,512,48);for(let i=0;i<220;i++){lx.fillStyle=['#c0392b','#e67e22','#f39c12','#8e3b16'][i%4];lx.beginPath();lx.ellipse(rnd()*512,8+rnd()*30,6,3,rnd()*3,0,7);lx.fill()}
- segDecal(HD,.5,L,.28,2.12,new THREE.MeshBasicMaterial({map:tex(lc),transparent:true}),toward,.17);
- const top=std({color:0xd9d4ca,roughness:.4});
- for(const [t0,t1,open] of [[0,.06,0],[.06,.46,1],[.46,.54,0],[.54,.94,1],[.94,1,0]]){const tc=(t0+t1)/2,w=(t1-t0)*L;
-   if(!open)camBlockers.push(segBox(HD,tc,w,H,.3,H/2,M.wall,toward,0,false));
-   else{segBox(HD,tc,w,1.05,.3,.525,M.wall,toward,0,false);segBox(HD,tc,w,.05,.5,1.075,top,toward,.05,false);camBlockers.push(segBox(HD,tc,w,H-2.25,.3,(2.25+H)/2,M.wall,toward,0,false));
-     segBox(HD,tc,w,.11,.33,.055,M.base,toward,0,false)}}
- const [sc,sx]=cvs(512,256);sx.fillStyle='#efe7d6';sx.fillRect(0,0,512,256);for(let k=0;k<6;k++){sx.fillStyle='#a86f3c';sx.fillRect(10+k*84,20,78,200);sx.fillStyle='#6b4423';for(let r=0;r<5;r++)sx.fillRect(16+k*84,30+r*38,66,30);
-   for(let r=0;r<5;r++){sx.fillStyle=['#c0392b','#e67e22','#333','#2c3e50','#f1c40f'][(k+r)%5];sx.fillRect(20+k*84,40+r*38,30+rnd()*30,18)}}
- segDecal([1100,440,1262,604],.42,6.5,2.4,1.3,new THREE.MeshBasicMaterial({map:tex(sc)}),[1150,560],.16);
- const s=new THREE.Shape(),P=[[1104,552],[1100,440],[1262,604],[1168,622]].map(([a,b])=>W_(a,b));s.moveTo(P[0][0],-P[0][1]);for(const p of P.slice(1))s.lineTo(p[0],-p[1]);
- const fl=new THREE.Mesh(new THREE.ShapeGeometry(s),std({color:0xe9e4da,roughness:.7}));fl.rotation.x=-Math.PI/2;fl.position.y=.009;scene.add(fl);
- const [bx_,bz_]=W_(1112,592),bk=new THREE.Mesh(new THREE.CylinderGeometry(.17,.15,.38,16),std({color:0xe8611e,roughness:.6}));bk.position.set(bx_,.19,bz_);scene.add(bk);
- const pk=new THREE.Mesh(new THREE.SphereGeometry(.2,16,10),std({color:0xe8711e,roughness:.7}));pk.scale.y=.75;pk.position.set(bx_,.5,bz_);scene.add(pk);addCollider(bx_-.2,bz_-.2,bx_+.2,bz_+.2);
- exitBox(1090,598,Math.PI/4);}
+// Cream counter surround, burnt-orange enamel fascia and the separate support stations.
+{
+ const toward=[1100,640],L=segLen(HD),header=2.33;
+ const cream=std({color:0xeee8db,roughness:.78});
+ const charcoal=std({color:0x393839,roughness:.51});
+ const enamel=std({color:0xb75017,roughness:.29,metalness:.07});
+ enamel.color.convertSRGBToLinear();
+ const front=(t,w,h,d,y,mat,off=0)=>segBox(HD,t,w,h,d,y,mat,toward,off,false);
+ const wall=(a,b,low,high)=>camBlockers.push(front((a+b)/2,(b-a)*L,high-low,.30,(low+high)/2,cream));
+ wall(0,1,header,H);
+ for(const [a,b] of [[0,.061],[.335,.391],[.944,1]])wall(a,b,0,header);
+ for(const [a,b,trimHeight] of [[.061,.335,1.13],[.391,.944,1.055]]){
+   const t=(a+b)/2,w=(b-a)*L;
+   front(t,w,trimHeight,.30,trimHeight/2,cream);
+   front(t,w,.094,.325,.047,M.base);
+   front(t,w+.035,.052,.59,trimHeight+.025,charcoal,.038);
+   front(t,w,.034,.324,header-.015,charcoal,.005);
+ }
+ front(.096,L*.069,.18,.29,1.22,cream);
+ front(.5,L,.315,.054,2.56,enamel,.152);
+ const wallCorner=600;
+ const fasciaCorner=HD[0]+(HD[2]-HD[0])*(wallCorner-HD[1])/(HD[3]-HD[1]);
+ const returnFace=[1144.8,wallCorner,fasciaCorner+.2,wallCorner];
+ const sideReturn=[1145,wallCorner-.2,1145,639];
+ segBox(returnFace,.5,segLen(returnFace),.315,.055,2.56,enamel,[1128,594],.028,false);
+ segBox(sideReturn,.5,segLen(sideReturn),.315,.055,2.56,enamel,[1118,630],.028,false);
+ const [title,letter]=cvs(1600,128);
+ letter.textAlign='center';letter.textBaseline='middle';
+ letter.font='500 68px Arial,sans-serif';
+ letter.fillStyle='rgba(75,31,12,.65)';
+ letter.fillText('TECHNOLOGY SERVICES HELP DESK',802,67);
+ letter.fillStyle='#f3ebe2';
+ letter.fillText('TECHNOLOGY SERVICES HELP DESK',800,64);
+ segDecal(HD,.342,L*.557,.234,2.56,new THREE.MeshBasicMaterial({map:tex(title),transparent:true}),toward,.182);
+
+ // Small blue and cream notices clustered on the lower left counter.
+ const [cards,ink]=cvs(512,224);
+ ink.textBaseline='middle';ink.textAlign='center';
+ for(const [x,y,w,h,bg,fg,text] of [
+   [8,24,231,66,'#253348','#f0eee5','RESERVATIONS'],
+   [250,11,151,79,'#e7e6e2','#253348','CLASSROOM SUPPORT'],
+   [25,106,180,95,'#eeebe1','#232630','CHECKOUT'],
+   [222,105,220,92,'#213045','#f1eee5','COMPUTER SERVICES'],
+ ]){
+   ink.fillStyle='#59534b';ink.fillRect(x+2,y+2,w,h);
+   ink.fillStyle=bg;ink.fillRect(x,y,w,h);
+   ink.fillStyle=fg;fitText(ink,text,w-18,22,600,'Arial,sans-serif');
+   ink.fillText(text,x+w/2,y+h*.34);
+   ink.globalAlpha=.6;
+   for(let i=0;i<3;i++)ink.fillRect(x+w*.2,y+h*(.56+i*.105),w*(.6-i*.10),2);
+   ink.globalAlpha=1;
+ }
+ segDecal(HD,.202,1.43,.625,.67,new THREE.MeshBasicMaterial({map:tex(cards),transparent:true}),toward,.166);
+
+ // Computer backs, paperwork and display stands stay inside the counter line.
+ for(const t of [.49,.73]){
+   front(t,.45,.29,.042,1.34,M.dark,-.16);
+   front(t,.12,.12,.065,1.16,M.black,-.17);
+   front(t,.24,.025,.16,1.12,M.dark,-.17);
+   front(t+.036,.20,.024,.265,1.121,cream,-.082);
+ }
+ front(.177,.16,.20,.04,1.28,M.dark,-.066);
+ front(.236,.17,.23,.04,1.305,cream,-.12);
+ front(.811,.25,.08,.22,1.15,charcoal,-.07);
+ front(.811,.20,.025,.16,1.207,cream,-.07);
+
+ // The oak cubbies sit directly inside the opening rather than on a flat printed panel.
+ const rear=[1100,440,1262,604],rearView=[1150,560],rearLength=segLen(rear);
+ const oak=std({color:0xbc8e58,roughness:.69});
+ const shelfBack=std({color:0x503c2d,roughness:.85});
+ oak.color.convertSRGBToLinear();
+ shelfBack.color.convertSRGBToLinear();
+ const cubeWidth=2.68,cubeBase=.37,cubeHeight=1.90,cubeCenter=.647;
+ const shelf=(t,w,h,d,y,mat,off)=>segBox(rear,t,w,h,d,y,mat,rearView,off,false);
+ shelf(cubeCenter,cubeWidth,cubeHeight,.055,cubeBase+cubeHeight/2,shelfBack,.165);
+ const cols=7,rows=5;
+ for(let i=0;i<=cols;i++){
+   const t=cubeCenter+cubeWidth*(i/cols-.5)/rearLength;
+   shelf(t,.038,cubeHeight,.355,cubeBase+cubeHeight/2,oak,.318);
+ }
+ for(let row=0;row<=rows;row++)shelf(cubeCenter,cubeWidth,.034,.355,cubeBase+row*cubeHeight/rows,oak,.318);
+ const folders=[cream,cream,charcoal,std({color:0x805740,roughness:.75})];
+ for(const [col,row] of [[0,1],[1,4],[2,0],[2,2],[3,3],[4,1],[5,2],[6,0],[6,4]]){
+   const t=cubeCenter+cubeWidth*((col+.5)/cols-.5)/rearLength;
+   shelf(t,.24,.043+.024*((col+row)%3),.212,cubeBase+row*cubeHeight/rows+.052,folders[(col+row)%folders.length],.30);
+ }
+ shelf(cubeCenter,3.08,.068,.60,.817,oak,.67);
+ for(const offset of [-1.32,1.32])shelf(cubeCenter+offset/rearLength,.048,.78,.51,.405,charcoal,.67);
+
+ const [tiles,pattern]=cvs(256,256);
+ pattern.fillStyle='#e5e0d4';pattern.fillRect(0,0,256,256);
+ pattern.fillStyle='#e9e4d9';pattern.fillRect(1,1,127,127);pattern.fillRect(129,129,127,127);
+ pattern.strokeStyle='rgba(151,140,128,.24)';pattern.lineWidth=1.5;
+ for(const at of [0,128]){pattern.beginPath();pattern.moveTo(at,0);pattern.lineTo(at,256);pattern.moveTo(0,at);pattern.lineTo(256,at);pattern.stroke()}
+ const vinyl=tex(tiles,true);vinyl.repeat.set(1/.61,1/.61);
+ const [ax,az]=W_(HD[0],HD[1]),[bx,bz]=W_(HD[2],HD[3]);
+ const along=bx-ax,depth=bz-az;
+ const apron=(t,out)=>[ax+along*t-depth/L*out,az+depth*t+along/L*out];
+ const vinylMat=std({map:vinyl,roughness:.43});
+ for(const outline of [
+   [[1104,552],[1100,440],[1262,604],[1168,622]].map(p=>W_(...p)),
+   [apron(.01,.13),apron(.857,.13),apron(.857,1.54),apron(.01,1.54)],
+ ]){
+   const shape=new THREE.Shape();
+   outline.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));
+   const floor=new THREE.Mesh(new THREE.ShapeGeometry(shape),vinylMat);
+   floor.rotation.x=-Math.PI/2;floor.position.y=.009;scene.add(floor);
+ }
+
+ for(const t of [.35,.68]){
+   front(t,1.23,.027,.57,H-.022,M.light,-1.55);
+ }
+ const [lightX,lightZ]=W_(1168,566),light=new THREE.PointLight(0xfff5e7,.56,8,1.5);
+ light.position.set(lightX,H-.28,lightZ);scene.add(light);
+ const [binX,binZ]=apron(.041,.41),binPaint=std({color:0xc45e29,roughness:.61});
+ binPaint.color.convertSRGBToLinear();
+ const bin=new THREE.Mesh(new THREE.CylinderGeometry(.174,.145,.40,20,1,true),binPaint);
+ bin.position.set(binX,.20,binZ);scene.add(bin);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.173,.014,8,20),binPaint);
+ rim.rotation.x=Math.PI/2;rim.position.set(binX,.401,binZ);scene.add(rim);
+ const bottom=new THREE.Mesh(new THREE.CircleGeometry(.157,20),charcoal);
+ bottom.rotation.x=-Math.PI/2;bottom.position.set(binX,.34,binZ);scene.add(bottom);
+ addCollider(binX-.2,binZ-.2,binX+.2,binZ+.2);
+ exitBox(1090,598,Math.PI/4);
+}
 // wood door between the copy center and the help desk (3.134)
 doorO(1085,545,'s',{w:1.0,h:2.3,label:'3.134'});
 
-// UT Copy Centers: lettering, six windows with orange film, side door, red cabinet, and an open doorway into the shop
-{const [c,x]=cvs(1024,300);x.fillStyle='#ebe7dc';x.fillRect(0,0,1024,300);
- x.fillStyle='#1f1f1f';x.font='italic 700 40px Georgia,serif';x.fillText('UT COPY CENTERS',330,52);
- const labs=['','POSTERS · COPIES','SIGNAGE · BANNERS','COURSE PACKETS','GIFTS · RESUMES','▶ ▶ ▶ ▶'];
- x.fillStyle='#222';x.fillRect(150,70,700,215);
- for(let k=0;k<6;k++){const px=158+k*115;x.fillStyle='#e9ecec';x.fillRect(px,78,105,200);x.fillStyle='#cfd6da';x.fillRect(px,78,105,90);
-   x.fillStyle='#e0601f';x.fillRect(px,178,105,100);x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<14;i++)x.fillRect(px+6+rnd()*90,196+rnd()*72,8,8);
-   x.fillStyle='#fff';x.font='700 13px Rubik,sans-serif';x.fillText(labs[k],px+6,192)}
- x.fillStyle='#2a1f18';x.fillRect(40,60,92,235);x.fillStyle='#c97a2c';x.fillRect(48,68,76,227);
- OD(980,545,'s',(OX(1036)-OX(950))*S-.05,2.8,1.4,std({map:tex(c),roughness:.45}),.012);}
-OD(1062,545,'s',.6,.75,1.45,std({color:0xa91e1e,roughness:.4}),.03);
-{const [x_,z_]=W_(1030,550),t=new THREE.Mesh(new THREE.BoxGeometry(.4,.75,.3),std({color:0x8c8f90,roughness:.5}));t.position.set(x_,.375,z_);scene.add(t);addCollider(x_-.22,z_-.2,x_+.22,z_+.2)}
-// the shop behind the open doorway
-{const fl=new THREE.Mesh(new THREE.PlaneGeometry((OX(1075)-OX(1036))*S,(OY(545)-OY(500))*S),std({color:0xe7e3dc,roughness:.6}));fl.rotation.x=-Math.PI/2;{const [x_,z_]=W_(1055.5,522.5);fl.position.set(x_,.009,z_)}scene.add(fl);
- const [c,x]=cvs(512,200);const g=x.createLinearGradient(0,0,512,0);g.addColorStop(0,'#e3611d');g.addColorStop(1,'#3aa58e');x.fillStyle=g;x.fillRect(0,0,512,200);
- x.fillStyle='#fff';x.font='700 44px Rubik,sans-serif';x.fillText('DOCUMENT SOLUTIONS',24,62);for(let i=0;i<3;i++){x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(70+i*110,135,32,0,7);x.stroke()}
- OD(1058,500,'s',2.6,1.0,1.85,new THREE.MeshBasicMaterial({map:tex(c)}),.01);
- for(const [ox,oy,w,h,col] of [[1044,510,1.1,1.1,0xd9d9d6],[1053,510,.9,1.25,0xececea],[1066,530,.5,.7,0x2a63b5],[1068,515,.7,.9,0xa8763e]]){const [x_,z_]=W_(ox,oy),m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.7),std({color:col,roughness:.6}));m.position.set(x_,h/2,z_);scene.add(m)}
- const l=new THREE.PointLight(0xffffff,.45,7,1.5);{const [x_,z_]=W_(1055,522);l.position.set(x_,2.9,z_)}scene.add(l);}
+// UT Copy Centers 3.136: framed glazing, printed film and a furnished shop behind it.
+{
+  const face=545,left=956,right=1031,sill=.62,head=2.45,filmTop=1.34;
+  const detail={collide:false,cam:false};
+  const metal=std({color:0x20201e,roughness:.48,metalness:.23});
+  metal.color.convertSRGBToLinear();
+  const glass=std({color:0xc5d6dc,transparent:true,opacity:.15,roughness:.12,depthWrite:false,side:THREE.DoubleSide});
+  const mullion=(a,b,lo,hi)=>OB(a,face-.7,b,face+.53,lo,hi,metal,detail);
+  for(const [a,b,lo,hi] of [
+    [950,1036,head,H],[950,left,0,head],[right,1036,0,head],[left,right,0,sill],
+  ])OB(a,face-1.3,b,face,lo,hi,M.wall,detail);
+  for(const y of [sill,head])mullion(left,right,y-.036,y+.036);
+  for(let i=0;i<=6;i++){
+    const x=THREE.MathUtils.lerp(left,right,i/6);
+    mullion(x-.36,x+.36,sill,head).name='Copy Center window mullion';
+  }
+
+  // Document, poster, gift, scissors, printer and ink illustrations for the window film.
+  const icons=[
+    'M6 3h15l6 6v19H6z M21 3v6h6 M10 14h13 M10 18h13 M10 22h9',
+    'M3 4h26v24H3z M6 22l6-8 5 5 4-5 5 8z M22 9a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
+    'M4 12h24v5H4z M6 17h20v12H6z M16 12v17 M16 12c-12 0-11-8-5-7 4 1 5 7 5 7 0 0 1-6 5-7 6-1 7 7-5 7',
+    'M10 18L26 4 M20 18L6 4 M6 17a4 4 0 1 0 7 4a4 4 0 1 0-7-4 M19 21a4 4 0 1 0 7-4a4 4 0 1 0-7 4',
+    'M7 12V3h18v9 M4 12h24v12h-6 M10 24H4z M10 19h12v10H10z M22 15h3',
+    'M16 3c-3 7-9 12-9 18a9 9 0 0 0 18 0c0-6-6-11-9-18z M11 21c0 4 2 6 5 6',
+  ].map(path=>new Path2D(path));
+  const services=['POSTERS · COPIES','SIGNAGE · BANNERS','COURSE PACKETS','GIFTS · RESUMES','PRINTING · BINDING','DOCUMENT SOLUTIONS'];
+  const bay=(right-left)/6,openingWidth=(OX(left+bay)-OX(left))*S-.077;
+  for(let i=0;i<6;i++){
+    const center=left+bay*(i+.5);
+    OD(center,face,'s',openingWidth,head-sill-.069,(sill+head)/2,glass,-.016).name='Copy Center clear window';
+    const [c,x]=cvs(256,160),orange=x.createLinearGradient(0,0,256,160);
+    orange.addColorStop(0,'#d86524');orange.addColorStop(1,'#c7511c');
+    x.fillStyle=orange;x.fillRect(0,0,256,160);
+    x.strokeStyle='#f8d7ac';x.lineWidth=1.2;x.lineCap='round';x.lineJoin='round';
+    for(let row=0;row<3;row++)for(let col=0;col<7;col++){
+      x.save();x.translate(7+col*35+(row%2)*7,29+row*43);x.scale(.84,.84);
+      x.stroke(icons[(i+row*2+col)%icons.length]);x.restore();
+    }
+    x.fillStyle='#fff0d9';x.font='600 16px '+SIGNF;x.textAlign='center';
+    x.fillText(services[i],128,18);
+    OD(center,face,'s',openingWidth,filmTop-sill-.038,(sill+filmTop)/2+.019,
+      new THREE.MeshBasicMaterial({map:tex(c)}),.011).name='Copy Center orange window film';
+  }
+  const [letters,title]=cvs(900,96);
+  title.fillStyle='#22201d';title.font='600 66px Georgia,serif';
+  title.textAlign='center';title.textBaseline='middle';title.fillText('UT COPY CENTERS',450,48);
+  OD((left+right)/2,face,'s',5.15,.55,2.79,
+    new THREE.MeshBasicMaterial({map:tex(letters),transparent:true,depthWrite:false}),.019);
+
+  const [blade,bladeInk]=cvs(400,132);
+  bladeInk.fillStyle='#222120';bladeInk.fillRect(0,0,400,132);
+  bladeInk.fillStyle='#eeece4';bladeInk.fillRect(7,7,386,118);
+  bladeInk.fillStyle='#252322';bladeInk.font='500 46px Georgia,serif';bladeInk.textAlign='center';
+  bladeInk.textBaseline='middle';bladeInk.fillText('UT Copy Center',200,68);
+  const bladeFace=new THREE.MeshBasicMaterial({map:tex(blade)});
+  const bladeMount=1026;
+  OB(bladeMount-.5,face,bladeMount+.5,face+.64,2.57,2.91,metal,detail);
+  OB(bladeMount-.2,face+.55,bladeMount+.2,face+8.45,2.61,2.87,
+    [bladeFace,bladeFace,metal,metal,metal,metal],detail).name='UT Copy Center blade sign';
+
+  const white=std({color:0xe8e7df,roughness:.8}),laminate=std({color:0xd0cbc0,roughness:.64});
+  OB(950,505,1075,545,0,.012,white,detail);
+  OB(951,503,1036,505,0,H,white,detail);
+  OB(950.5,505,952,545,0,H,white,detail);
+  const shopWidth=(OX(1036)-OX(950))*S,shopDepth=(OY(545)-OY(505))*S;
+  const ceilingMap=ceilTex.clone();ceilingMap.needsUpdate=true;
+  ceilingMap.repeat.set(shopWidth/1.22,shopDepth/1.22);
+  const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(shopWidth,shopDepth),
+    std({map:ceilingMap,roughness:1}));
+  const [ceilingX,ceilingZ]=W_(993,525);
+  ceiling.rotation.x=Math.PI/2;ceiling.position.set(ceilingX,3.14,ceilingZ);scene.add(ceiling);
+  for(const x of [969,992,1015]){
+    for(const y of [514,532])OB(x-5,y-2.8,x+5,y+2.8,3.112,3.129,M.light,detail);
+    const light=new THREE.PointLight(0xfff5df,.48,7,1.5);
+    const [px,pz]=W_(x,519);light.position.set(px,2.75,pz);scene.add(light);
+  }
+  OB(956,511,1029,519,0,.87,laminate,detail);
+  OB(955.6,510.5,1029.5,519.8,.87,.941,white,detail);
+  for(const x of [967,990,1017]){
+    OB(x-4,512,x+4,518,.94,1.27,white,detail).name='Copy Center printer';
+    OB(x-4,516.3,x+4,518.13,1.1,1.17,metal,detail);
+    OB(x+1.1,514.9,x+3.6,517.9,1.268,1.29,metal,detail);
+  }
+  for(const y of [.66,1.06,1.47,1.86])OB(956,505,1026,509,y,y+.045,laminate,detail);
+  for(const [y,colors] of [[1.108,[0xe7b562,0xd4e0db,0xb7bcbd]],[1.518,[0x477b93,0xd5b884,0xe2d8c8]],[1.908,[0x9d7668,0xcbd3cf,0xc28645]]]){
+    colors.forEach((color,i)=>OB(958+i*20,506,969+i*20,509.6,y,y+.23,std({color,roughness:.7}),detail));
+  }
+
+  const benchWood=restroomDesign.hallwayFixtures.oak;
+  const cushion=std({color:0x416e6a,roughness:.82});
+  cushion.color.convertSRGBToLinear();
+  for(const [a,b] of [[955.5,978.5],[987,1019.5]]){
+    OB(a,546.8,b,552.3,0,.399,benchWood,{cam:false}).name='Copy Center bench';
+    OB(a+.22,547,b-.22,552.2,.399,.492,cushion,detail);
+  }
+  const blue=std({color:0x224f84,roughness:.56}),liner=std({color:0x172f4a,roughness:.8});
+  blue.color.convertSRGBToLinear();liner.color.convertSRGBToLinear();
+  for(const x of [982.75,1030]){
+    const a=x-2.08,b=x+2.08,back=546.52,front=550.64;
+    OB(a,back,b,front,0,.07,blue,{cam:false}).name='Copy Center blue recycling bin';
+    OB(a+.37,back+.35,b-.37,front-.35,.07,.085,liner,detail);
+    for(const edge of [a,b-.28])OB(edge,back,edge+.28,front,.065,.86,blue,detail);
+    for(const edge of [back,front-.28])OB(a+.28,edge,b-.28,edge+.28,.065,.86,blue,detail);
+    for(const edge of [a-.1,b-.27])OB(edge,back-.11,edge+.37,front+.11,.845,.906,blue,detail);
+    for(const edge of [back-.11,front-.27])OB(a,edge,b,edge+.38,.845,.906,blue,detail);
+  }
+
+  const [poster,ink]=cvs(240,495),fade=ink.createLinearGradient(0,0,70,495);
+  fade.addColorStop(0,'#bb7c31');fade.addColorStop(.45,'#9d8d4d');fade.addColorStop(1,'#426c62');
+  ink.fillStyle=fade;ink.fillRect(0,0,240,495);
+  ink.textAlign='center';ink.fillStyle='#fff8e8';
+  fitText(ink,'NEW DEALS',210,55,700,SIGNF);
+  ink.fillText('NEW LOOK',120,111);ink.fillText('NEW DEALS',120,178);
+  ink.fillRect(38,207,164,2);
+  ink.font='600 23px '+SIGNF;ink.fillText('UT COPY CENTERS',120,253);
+  ink.fillStyle='rgba(255,248,232,.67)';
+  for(const [width,y] of [[144,282],[153,298],[108,314],[135,367],[121,382]])ink.fillRect((240-width)/2,y,width,2);
+  const stand=new THREE.Group(),[standX,standZ]=W_(956.5,559.5);
+  stand.position.set(standX,0,standZ);stand.rotation.y=-.76;stand.name='NEW LOOK NEW DEALS poster';scene.add(stand);
+  const silver=std({color:0x969896,roughness:.46,metalness:.56});
+  box3(stand,.654,1.248,.026,0,.79,0,silver);
+  const posterFace=new THREE.Mesh(new THREE.PlaneGeometry(.618,1.212),
+    new THREE.MeshBasicMaterial({map:tex(poster),side:THREE.DoubleSide}));
+  posterFace.position.set(0,.79,.016);stand.add(posterFace);
+  for(const x of [-.311,.311]){
+    box3(stand,.025,.17,.026,x,.085,0,silver);
+    box3(stand,.025,.025,.28,x,.013,0,silver);
+  }
+  addCollider(standX-.3,standZ-.3,standX+.3,standZ+.3);
+
+  const [green,greenInk]=cvs(170,482);
+  greenInk.fillStyle='#399784';greenInk.fillRect(0,0,170,482);
+  greenInk.fillStyle='#f2eee0';greenInk.font='700 23px '+SIGNF;greenInk.textAlign='center';
+  greenInk.fillText('DOCUMENT',85,65);greenInk.fillText('SOLUTIONS',85,91);
+  greenInk.strokeStyle='#f2eee0';greenInk.lineWidth=2.2;
+  for(let i=0;i<3;i++){
+    greenInk.save();greenInk.translate(51,142+i*94);greenInk.scale(2.12,2.12);
+    greenInk.stroke(icons[i]);greenInk.restore();
+  }
+  OD(1058,face,'s',.48,1.43,1.56,new THREE.MeshBasicMaterial({map:tex(green)}),.023);
+}
 
 // West entrance: travertine on both sides, dark mat with an emblem, fire alarm, "EXIT >"
 {const [c,x]=cvs(256,256);x.fillStyle='#e6dcc7';x.fillRect(0,0,256,256);for(let i=0;i<400;i++){x.fillStyle=`rgba(150,125,90,${rnd()*.18})`;x.fillRect(0,rnd()*256,256,1)}
@@ -785,11 +997,21 @@ if(!sharedPlaza){const [c,x]=cvs(512,512);x.fillStyle='#e6dcc7';x.fillRect(0,0,5
  for(let r=0;r<2;r++)for(let k=0;k<9;k++){const g=hx.createLinearGradient(0,0,80,0);g.addColorStop(0,'#cfae66');g.addColorStop(1,'#a8873f');hx.fillStyle=g;hx.fillRect(140+k*84,250+r*80,70,64);hx.fillStyle='#5a4320';hx.fillRect(152+k*84,266+r*80,46,3);hx.fillRect(152+k*84,276+r*80,34,3)}
  OD(793.5,925,'s',(OX(835)-OX(752))*S-.4,3.3,-.6,new THREE.MeshBasicMaterial({map:tex(hc),transparent:true}),.02);}
 
-// the copy center door stands in its frame but you can't walk in: glass door + a stop
-{const [c,x]=cvs(256,512);x.clearRect(0,0,256,512);x.fillStyle='rgba(210,225,230,.18)';x.fillRect(0,0,256,512);x.fillStyle='#1e1b18';x.fillRect(0,0,256,14);x.fillRect(0,498,256,14);x.fillRect(0,0,14,512);x.fillRect(242,0,14,512);x.fillRect(0,300,256,10);
- x.fillStyle='#c9ccce';x.fillRect(200,190,12,120);x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.moveTo(30,30);x.lineTo(90,30);x.lineTo(30,160);x.fill();
- OD(1044,543,'s',(OX(1052)-OX(1036))*S-.06,2.25,1.125,new THREE.MeshStandardMaterial({map:tex(c),transparent:true,depthWrite:false,roughness:.1,metalness:.2}),.01);
- addCollider(X(OX(1036)),Z(OY(538)),X(OX(1052)),Z(OY(545)));}
+// The recessed oak door to the right of the display keeps its existing threshold.
+{
+  const trim={collide:false,cam:false},metal=std({color:0x201f1d,roughness:.49});
+  metal.color.convertSRGBToLinear();
+  const oak=restroomDesign.hallwayFixtures.oak;
+  OB(1036,542,1039,545,0,2.3,M.wall,trim);
+  OB(1049,542,1052,545,0,2.3,M.wall,trim);
+  for(const x of [1039,1048.38])OB(x,542.85,x+.62,544.94,0,2.3,metal,trim);
+  OB(1039,542.85,1049,544.94,2.242,2.3,metal,trim);
+  OB(1039.65,542.9,1048.35,544.44,.013,2.232,oak,trim).name='Copy Center oak door';
+  OB(1047.32,544.44,1047.71,544.6,1.019,1.128,metal,trim);
+  OB(1046.53,544.78,1047.72,545.04,1.048,1.075,metal,trim);
+  OB(1047.31,544.51,1047.74,544.87,1.044,1.081,metal,trim);
+  addCollider(...W_(1036,538),...W_(1052,545));
+}
 
 // ---------- men's restroom: wood-clad wall flush with the elevator wall, small opening next to the elevators ----------
 {const wt=woodTex.clone();wt.needsUpdate=true;wt.repeat.set(1.6,1.3);const wm=std({map:wt,roughness:.6});
@@ -1085,8 +1307,8 @@ sitter.sh.position.set(SX,.02,SZ);
  const bag=new THREE.Mesh(new THREE.BoxGeometry(.45,.5,.25),std({color:0x161616}));bag.position.set(SX,.72,SZ+.75);scene.add(bag);}
 
 // help desk staff behind the counter
-const staff=avatar({shirt:0x2f3a4a,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111,pants:0x3d3a36,shoes:0x222222,pack:0x8a6a3a});
-{const [x_,z_]=W_(1150,575);staff.g.position.set(x_,0,z_);staff.g.rotation.y=-Math.PI/4;staff.sh.position.set(x_,.015,z_);staff.armL.rotation.x=staff.armR.rotation.x=-.5}
+const staff=avatar({shirt:0x302e35,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111,pants:0x3d3a36,shoes:0x222222});
+{const [x_,z_]=W_(1149,584);staff.g.position.set(x_,0,z_);staff.g.rotation.y=-Math.PI/4;staff.sh.position.set(x_,.015,z_);staff.armL.rotation.x=staff.armR.rotation.x=-.5}
 // students sitting around the CBA lounge and atrium
 {const looks=[[0x2f4a7a,0xd2a07e,'#d2a07e',0x2a1a12,0x2f3542],[0xd8b38a,0x8d5a3b,'#8d5a3b',0x111111,0x3d3a36],[0x7a1f1f,0xe0b090,'#e0b090',0x5a3b24,0x23272e],[0x9aa6b0,0xa8714c,'#a8714c',0x1b120c,0x1f2430],[0xe8e2d6,0x6b4630,'#6b4630',0x111111,0x55504a],[0x3a6b4a,0xd9b49a,'#d9b49a',0x7a3b1c,0x2b2e33]];
  const pick=[3,11,20,27,40,52,63,77,90,101,118,131];
