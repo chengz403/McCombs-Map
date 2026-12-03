@@ -23,6 +23,7 @@ assets = {
     "secondWilliamsMemorial": "second-floor-williams-memorial.jpg",
     "secondHallwayPrint": "level2-hallway-print.jpg",
     "tvSlides": "tv-slides.jpg",
+    "salemDisplay": "salem-lobby-display.jpg",
     **{f"minimap{level}": f"minimap-directory-{level}.jpg" for level in range(2, 6)},
 }
 encoded = {

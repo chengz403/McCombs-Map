@@ -286,7 +286,6 @@ const DOORS=[
   [830,1141,'s',{label:'WOMEN',sub:'Restroom'}],[763,1141,'s',{w:.8,label:'3.324'}],[728,1141,'s',{label:'MEN',sub:'Restroom'}],
   [668,1141,'s',{label:'3.330'}],[580,1141,'s',{tex:STAIRT,label:'STAIR',sub:'CBA'}],
   // CBA main rooms (doors face the corridor from the south)
-  [1216,1182,'n',{w:1.8,double:true,label:'GLOBAL SUSTAINABILITY',sub:'Leadership Institute · 3.302'}],
   [1048,1182,'n',{w:1.8,double:true,label:'CBA EVENTS ROOM',sub:'3.304'}],
 ];
 for(const dd of DOORS)doorO(...dd);
@@ -296,7 +295,7 @@ for(const dd of DOORS)doorO(...dd);
 // wayfinding at the connectors and the ends that aren't built yet
 const signO=(ox,oy,dir,a,b,y=2.2,w=2.2)=>OD(ox,oy,dir,w,w*.25,y,new THREE.MeshBasicMaterial({map:signTex(a,b)}),.02);
 signO(884,1100,'w','CBA  ↓','Events Room · Atrium · Lounge');
-signO(1276,1100,'e','CBA  ↓','South corridor · 3.302 · 3.304');
+signO(1276,1100,'e','CBA  ↓','South corridor · 3.303 · 3.304');
 
 // ---------- details from the photos ----------
 // Shared accessible restroom bay at the end of the escalator wall.
@@ -418,6 +417,8 @@ segDecal(ENT,.22,.7,.26,3.0,exitMat,[1380,900],.19);
 // ---- Salem Center 3.124: curved glass (traced point by point), pixel film, LED stock ticker on top ----
 const SALEM=[[1302,1062],[1304,1030],[1310,1000],[1322,972],[1340,950],[1362,932],[1390,921],[1418,919],[1440,914],[1456,902],[1463,887],[1462,872]].map(([a,b])=>W_(a,b));
 const NP=SALEM.length-1,DOORI=8,SIN=W_(1420,1010);            // SIN = a point inside Salem
+const [passageSouth,passageNorth]=SALEM_PASSAGE.map(side=>side.map(p=>W_(...p)));
+const passageEdges=[passageSouth[0],passageNorth[0]];
 const segN=i=>{const [ax,az]=SALEM[i],[bx,bz]=SALEM[i+1];let nx=-(bz-az),nz=bx-ax;const L=Math.hypot(nx,nz);nx/=L;nz/=L;
   const mx=(ax+bx)/2,mz=(az+bz)/2;if((SIN[0]-mx)*nx+(SIN[1]-mz)*nz>0){nx=-nx;nz=-nz}return [nx,nz]};   // outward (lobby side)
 const vtxN=i=>{const a=i>0?segN(i-1):segN(i),b=i<NP?segN(i):segN(i-1);const x=a[0]+b[0],z=a[1]+b[1],L=Math.hypot(x,z);return [x/L,z/L]};
@@ -429,7 +430,7 @@ function polyBand(o0,o1,y0,y1,flipU){const pos=[],uv=[],idx=[];for(let i=0;i<=NP
     pos.push(x+nx*o0,y0,z+nz*o0,x+nx*o1,y1,z+nz*o1);uv.push(u,0,u,1)}
   for(let i=0;i<NP;i++){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
 const filmTex=(()=>{const [c,x]=cvs(256,384);x.fillStyle='rgba(28,33,38,.5)';x.fillRect(0,0,256,384);const cs=11;
-  for(let y=0;y<384;y+=cs)for(let xx=0;xx<256;xx+=cs){const p=Math.pow(Math.max(0,Math.min(1,(y/384-.32)/.6)),1.3)*.85;if(rnd()<p){x.fillStyle='rgba(238,238,236,.95)';if(rnd()<.15){x.beginPath();x.moveTo(xx,y);x.lineTo(xx+cs,y);x.lineTo(xx,y+cs);x.fill()}else x.fillRect(xx,y,cs,cs)}}
+  for(let y=0;y<384;y+=cs)for(let xx=0;xx<256;xx+=cs){const p=Math.pow(Math.max(0,Math.min(1,(y/384-.32)/.6)),1.3)*.85;if(rnd()<p){x.fillStyle='rgba(238,238,236,.65)';if(rnd()<.15){x.beginPath();x.moveTo(xx,y);x.lineTo(xx+cs,y);x.lineTo(xx,y+cs);x.fill()}else x.fillRect(xx,y,cs,cs)}}
   x.fillStyle='#1d1f22';x.fillRect(0,0,256,7);x.fillRect(0,377,256,7);x.fillRect(0,0,7,384);x.fillRect(249,0,7,384);return tex(c)})();
 const salemDoorTex=(()=>{const [c,x]=cvs(256,384);x.fillStyle='rgba(14,17,21,.88)';x.fillRect(0,0,256,384);x.fillStyle='#1d1f22';x.fillRect(0,0,256,10);x.fillRect(0,374,256,10);x.fillRect(0,0,10,384);x.fillRect(246,0,10,384);x.fillRect(124,0,8,384);
   x.fillStyle='#c9ccce';x.fillRect(100,150,8,90);x.fillRect(148,150,8,90);x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.moveTo(20,20);x.lineTo(70,20);x.lineTo(20,110);x.fill();return tex(c)})();
@@ -439,16 +440,71 @@ for(let i=0;i<NP;i++){
   const pa=SALEM[i],pb=SALEM[i+1],len=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]),ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]);
   const mx=(pa[0]+pb[0])/2,mz=(pa[1]+pb[1])/2;
   const put=(geo,mat,y,cam)=>{const m=new THREE.Mesh(geo,mat);m.position.set(mx,y,mz);m.rotation.y=-ang;scene.add(m);if(cam)camBlockers.push(m);return m};
-  put(new THREE.PlaneGeometry(Math.max(.2,len-.3),2.33),i===DOORI?salemDoorMat:filmMat,1.17,true);
-  put(new THREE.BoxGeometry(len+.02,.08,.3),M.dark,.04);
   put(new THREE.BoxGeometry(len+.02,.26,.3),M.wall,2.46,true);
   put(new THREE.BoxGeometry(len+.02,.42,.3),M.black,2.8,true);
   put(new THREE.BoxGeometry(len+.02,H-3.01,.3),M.wall,(3.01+H)/2,true);
-  segs.push({ax:pa[0],az:pa[1],bx:pb[0],bz:pb[1],h:.15});
+  if(i===0){
+    wallSeg(...pa,...passageEdges[0],M.wall);
+    wallSeg(...passageEdges[1],...pb,M.wall);
+  }else{
+    if(i===1){
+      put(new THREE.BoxGeometry(len+.024,2.38,.29),M.wall,1.19,true);
+    }else{
+      put(new THREE.PlaneGeometry(Math.max(.2,len-.3),2.33),i===DOORI?salemDoorMat:filmMat,1.17,true);
+      put(new THREE.BoxGeometry(len+.02,.08,.3),M.dark,.04);
+    }
+    segs.push({ax:pa[0],az:pa[1],bx:pb[0],bz:pb[1],h:.15});
+  }
 }
 for(let i=0;i<=NP;i++){const [nx,nz]=vtxN(i),p=SALEM[i],m=new THREE.Mesh(new THREE.BoxGeometry(.32,2.35,.36),M.wall);m.position.set(p[0],1.175,p[1]);m.rotation.y=Math.atan2(nx,nz);scene.add(m);camBlockers.push(m)}
 const segMid=i=>[(SALEM[i][0]+SALEM[i+1][0])/2,(SALEM[i][1]+SALEM[i+1][1])/2];
 const SALEM_FRONT=(()=>{const [mx,mz]=segMid(DOORI),[nx,nz]=segN(DOORI);return [mx+nx*1.05,mz+nz*1.05]})();
+{
+  const [mx,mz]=segMid(1),[nx,nz]=segN(1),display=new THREE.Group();
+  display.name='Salem Center portrait display';
+  display.position.set(mx+nx*.18,1.61,mz+nz*.18);
+  display.rotation.y=Math.atan2(nx,nz);scene.add(display);
+  box3(display,.612,1.077,.057,0,0,0,M.black);
+  const map=new THREE.TextureLoader().load(CAMPUS_ASSETS.salemDisplay);map.encoding=THREE.sRGBEncoding;
+  const image=new THREE.Mesh(new THREE.PlaneGeometry(.574,1.023),new THREE.MeshBasicMaterial({map,toneMapped:false}));
+  image.position.z=.031;display.add(image);
+
+  const south=passageSouth,north=passageNorth;
+  const gray=std({color:0x5d6569,roughness:.81});
+  for(const [side,finish] of [[south,gray],[north,M.wall]]){
+    for(let i=1;i<side.length;i++)wallSeg(...side[i-1],...side[i],finish,{t:.17});
+  }
+  wallSeg(...south.at(-1),...north.at(-1),gray,{t:.17});
+  for(const p of passageEdges)box3(scene,.15,2.33,.075,p[0]-.091,1.165,p[1],M.frame);
+  const [c,ctx]=cvs(96,96);
+  ctx.fillStyle='#dedcd6';ctx.fillRect(0,0,96,96);
+  ctx.fillStyle='#b4b2ac';ctx.fillRect(0,0,96,2);ctx.fillRect(0,0,2,96);
+  ctx.fillStyle='#eeece6';ctx.fillRect(2,2,94,1);ctx.fillRect(2,2,1,94);
+  const tileTex=tex(c,true),tileShape=new THREE.Shape();
+  tileShape.moveTo(south[0][0]-.135,-south[0][1]);
+  for(const [x,z] of [...south.slice(1),...north.slice(1).reverse()])tileShape.lineTo(x,-z);
+  tileShape.lineTo(north[0][0]-.135,-north[0][1]);
+  tileShape.closePath();
+  const tileGeometry=new THREE.ShapeGeometry(tileShape);
+  const tileUV=tileGeometry.attributes.uv;
+  for(let i=0;i<tileUV.count;i++)tileUV.setXY(i,tileUV.getX(i)/.31,tileUV.getY(i)/.31);
+  tileGeometry.rotateX(-Math.PI/2);
+  const tiles=new THREE.Mesh(tileGeometry,std({map:tileTex,roughness:.58}));
+  tiles.name='Salem Center passage tile';tiles.position.y=.012;scene.add(tiles);
+  for(let i=1;i<south.length;i++){
+    const a=south[i-1],b=south[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    const handrail=new THREE.Mesh(new THREE.CylinderGeometry(.021,.021,length+.025,12),M.steel);
+    handrail.position.set((a[0]+b[0])/2,.91,(a[1]+b[1])/2-.128);
+    handrail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/length,0,dz/length));
+    scene.add(handrail);
+    for(const ratio of [.22,.78])box3(scene,.038,.038,.11,a[0]+ratio*dx,.909,a[1]+ratio*dz-.095,M.steel);
+  }
+  for(const [ox,oy] of [[1323,1046],[1344,1038]]){
+    const [x,z]=W_(ox,oy);
+    box3(scene,1.03,.035,.48,x,H-.028,z,M.dark);
+    box3(scene,.981,.017,.436,x,H-.046,z,M.light);
+  }
+}
 {const i=DOORI-1,[mx,mz]=segMid(i),[nx,nz]=segN(i);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.375),new THREE.MeshBasicMaterial({map:signTex('SALEM CENTER','for Policy · GSB 3.124')}));m.position.set(mx+nx*.17,1.75,mz+nz*.17);m.rotation.y=Math.atan2(nx,nz);scene.add(m);}
 // inside Salem (seen through the glass)
@@ -881,8 +937,8 @@ OB(710,1495,1000,1660,0,H,M.wall,{mm:MMC.cba});
  x.fillStyle='#1d1f22';x.fillRect(1440,96,80,160);x.fillStyle='#55626b';x.fillRect(1450,106,60,90);
  OD(856.5,1495,'n',(OX(997)-OX(716))*S,H,H/2,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
 // east side: CBA Events Room behind glass with white curtains
-OB(1000,1182,1259,1208,0,H,M.wall,{mm:MMC.cba});
-OB(1000,1208,1245,1500,0,H,M.wall,{mm:MMC.cba});   // flush wall closing the FERC hallway end
+OB(1000,1182,1136,1250,0,H,M.wall,{mm:MMC.cba});
+OB(1000,1250,1245,1500,0,H,M.wall,{mm:MMC.cba});
 {const [c,x]=cvs(2048,256);x.fillStyle='#f2f0ea';x.fillRect(0,0,2048,256);for(let i=0;i<2048;i+=10){x.fillStyle=i%20?'rgba(0,0,0,.05)':'rgba(255,255,255,.4)';x.fillRect(i,0,5,256)}
  OD(1000,1340,'w',(OY(1495)-OY(1190))*S,2.6,1.3,new THREE.MeshBasicMaterial({map:tex(c)}),.012);}
 glassRunY(997,1194,1495,[]);
@@ -1065,32 +1121,156 @@ const staff=avatar({shirt:0x2f3a4a,skin:0x6b4630,skinHex:'#6b4630',hair:0x111111
  tealBenchO(1150,1141,1172,1147);tealBenchO(1176,1141,1198,1147);tealBenchO(1202,1141,1224,1147);tealBenchO(1228,1141,1250,1147);
  {const [c,x]=cvs(160,200);x.fillStyle='#1d1d1f';x.fillRect(0,0,160,200);for(let i=0;i<40;i++){x.fillStyle=['#ee6c24','#1e8fd0','#e9b26a'][i%3];x.fillRect(14+rnd()*120,20+rnd()*150,6+rnd()*16,6+rnd()*14)}
   OD(1190,1141,'s',.42,.52,1.6,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
- // Global Sustainability Leadership Institute: glass storefront with its graphics
- {const [c,x]=cvs(1024,256);x.fillStyle='#bfe1de';x.fillRect(0,0,1024,256);x.fillStyle='#4a5a5c';x.fillRect(0,200,1024,56);
-  for(const [px,w] of [[120,140],[520,170]]){x.fillStyle='#f4f1ea';x.fillRect(px,20,w,200);x.fillStyle='#c0392b';x.font='600 9px Rubik,sans-serif';for(let r=0;r<18;r++)x.fillText('GLOBAL SUSTAINABILITY LEADERSHIP INSTITUTE ·'.slice(0,w/5),px+4,32+r*10)}
-  x.fillStyle='#222';x.font='700 18px Rubik,sans-serif';x.fillText('GLOBAL',360,90);x.fillText('SUSTAINABILITY',360,112);x.fillText('LEADERSHIP',360,134);x.fillText('INSTITUTE',360,156);
-  x.fillStyle='#f2c230';x.fillRect(820,150,40,60);x.fillStyle='#2b2d30';for(let k=0;k<=8;k++)x.fillRect(k*128-6,0,12,256);
-  OD(1200,1182,'n',(OX(1258)-OX(1140))*S,2.6,1.3,std({map:tex(c),roughness:.15,metalness:.1}),.02);}
- {const [c,x]=cvs(256,640);x.fillStyle='#1d3f7a';x.fillRect(0,0,256,640);x.fillStyle='#fff';x.font='600 22px Georgia,serif';x.fillText('The University of Texas',20,50);x.font='700 26px Georgia,serif';x.fillText('Global Sustainability',14,90);x.fillText('Leadership',14,122);
-  x.fillStyle='#e8571f';x.beginPath();x.arc(128,250,70,0,7);x.fill();x.fillStyle='#fff';x.font='700 30px Rubik,sans-serif';x.fillText('WHERE PROFITS',18,400);x.fillText('MEET PURPOSE',22,436);
-  const [x_,z_]=W_(1250,1176),p=new THREE.Mesh(new THREE.PlaneGeometry(.75,1.9),new THREE.MeshBasicMaterial({map:tex(c),side:THREE.DoubleSide}));p.position.set(x_,.98,z_);p.rotation.y=-Math.PI/2+.3;scene.add(p);addCollider(x_-.2,z_-.2,x_+.2,z_+.2)}
- // Black wainscot at the east hallway and Stair 7.
- const wains=std({color:0x121214,roughness:.15,metalness:.2});
- for(const [oy0,oy1] of [[1065,1141],[1141,1148]]){const L=(OY(oy1)-OY(oy0))*S;OD(1305,(oy0+oy1)/2,'w',L,.95,.6,wains,.015)}
  OD(1290,1062,'s',.4,.26,2.55,new THREE.MeshBasicMaterial({map:plaqueTex('STAIR 7','Floor 3')}),.02);
- fountainO(1276,1078,'e');
  for(const [ox,oy] of [[1150,1162],[1230,1162]])lightO(ox,oy);}
+
+// Global Sustainability Leadership Institute frontage and the meeting room visible through it.
+{
+  const west=1136,east=1259,face=1182,back=1250,head=2.52;
+  const edges=[west,1154,1173,1194,1213,1231,1248,east];
+  const fixed=(w,h,d,a,b,y,finish)=>{
+    const [x,z]=W_(a,b);
+    return box3(scene,w,h,d,x,y,z,finish);
+  };
+  const frame=std({color:0x191a18,metalness:.33,roughness:.42});
+  const oakFinish=restroomDesign.hallwayFixtures.oak;
+  const glass=std({color:0xbccfd1,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false,roughness:.19});
+  OB(west,face-.8,east,face+1.1,head,H,M.wall,{collide:false});
+  OB(east-1,face,east+.6,back,0,H,M.wall);
+  OB(west,back-1,east+.6,back+1,0,H,M.wall);
+  OB(west,face-1,east,face+.8,.027,.065,frame,{collide:false});
+  OB(west,face-1,east,face+1,head-.048,head+.018,frame,{collide:false});
+  addCollider(...W_(west,face-.26),...W_(east,face+.56));
+  const doorStart=1231,doorEnd=1248;
+  for(const [i,a] of edges.slice(0,-1).entries()){
+    const b=edges[i+1],center=(a+b)/2,width=W_(b,face)[0]-W_(a,face)[0];
+    const door=a===doorStart,narrow=door ? .118 : .032;
+    fixed(.062,head,.128,a,face,head/2,frame);
+    fixed(width-2*narrow,head-(door ? .35 : .108),.021,center,face,head/2,glass);
+    if(!door)continue;
+    for(const x of [a+1.12,b-1.12])fixed(.131,head-.10,.08,x,face,head/2,oakFinish);
+    for(const y of [.13,head-.13])fixed(width-.107,.165,.076,center,face,y,oakFinish);
+    fixed(.065,.26,.025,a+1.55,face-1.02,1.045,frame);
+    fixed(.137,.035,.057,a+2.16,face-1.35,1.07,frame);
+    fixed(.086,.147,.025,b+.77,face-1.04,1.39,frame);
+    fixed(.032,.031,.025,b+.77,face-1.29,1.422,std({color:0x83ad75,emissive:0x3a5f35}));
+  }
+  fixed(.062,head,.13,east,face,head/2,frame);
+  OD(doorEnd+2,face,'n',.188,.147,1.64,new THREE.MeshBasicMaterial({map:plaqueTex('3.303')}),.062);
+
+  const themes=['Climate Mitigation','Circular Economy','Ethical Leadership','Impact Investing','Social Enterprise','Clean Energy','Systems Thinking','Corporate Responsibility'];
+  for(const [a,b,title] of [[1173,1194,false],[1194,1213,true],[1213,1231,false]]){
+    const [c,x]=cvs(320,472);
+    x.fillStyle='#e8dfca';x.fillRect(0,0,320,472);
+    if(title){
+      x.textAlign='center';x.fillStyle='#a34b22';x.font='600 19px Georgia';x.fillText('TEXAS McCOMBS',160,154);
+      x.fillStyle='#1c363a';x.font='700 24px Arial';
+      ['GLOBAL','SUSTAINABILITY','LEADERSHIP','INSTITUTE'].forEach((line,i)=>x.fillText(line,160,206+i*29));
+    }else{
+      x.font='500 13px Arial';
+      for(let i=0;i<30;i++){
+        x.fillStyle=['#86725e','#687671','#9c593c'][i%3];
+        x.fillText(themes.slice(i%themes.length).concat(themes.slice(0,i%themes.length)).join('  ·  '),12,21+i*15);
+      }
+    }
+    for(let i=0;i<15;i++){
+      const cx=i%2?303-i%4*19:15+i%5*10,cy=i%2?338+i*6:19+i*6;
+      const radius=5+(i*13)%23;x.strokeStyle=i%2?'#64918c':'#ac714b';x.fillStyle='#548182';
+      x.beginPath();
+      for(let k=0;k<6;k++){
+        const angle=(k+.5)*Math.PI/3,px=cx+radius*Math.cos(angle),py=cy+radius*Math.sin(angle);
+        if(k===0)x.moveTo(px,py);else x.lineTo(px,py);
+      }
+      x.closePath();if(!title&&i%5===0)x.fill();else x.stroke();
+    }
+    const width=W_(b,face)[0]-W_(a,face)[0];
+    OD((a+b)/2,face,'n',width-.09,1.83,1.335,new THREE.MeshBasicMaterial({map:tex(c)}),.029);
+  }
+
+  const [c,x]=cvs(224,560);
+  x.fillStyle='#163147';x.fillRect(0,0,224,560);
+  x.fillStyle='#f7edde';x.font='15px Georgia';x.fillText('The University of Texas at Austin',12,25);
+  x.font='bold 19px Georgia';['Global Sustainability','Leadership Institute'].forEach((line,i)=>x.fillText(line,12,52+i*23));
+  x.fillStyle='#c65e26';x.beginPath();x.ellipse(112,188,73,60,0,0,7);x.fill();
+  for(const [a,b,w,h] of [[45,147,22,62],[76,136,29,75],[111,117,27,94],[148,159,29,51]]){
+    x.fillStyle='#e4a15c';x.fillRect(a,b,w,h);x.fillStyle='#f5ddbb';
+    for(let j=b+7;j<b+h-7;j+=9)x.fillRect(a+4,j,w-8,2);
+  }
+  x.fillStyle='#f9f0df';x.font='bold 24px Arial';
+  ['WHERE PROFITS','MEET PURPOSE'].forEach((line,i)=>x.fillText(line,12,289+i*32));
+  for(const [i,label] of ['RESEARCH','EDUCATION','IMPACT'].entries()){
+    x.fillStyle='#e09c64';x.fillRect(17+i*68,367,42,3);
+    x.fillStyle='#e8e0d0';x.font='10px Arial';x.fillText(label,12+i*68,390);
+  }
+  x.strokeStyle='#dfa675';x.strokeRect(12,12,200,536);
+  x.fillStyle='#e8e0d0';x.font='17px Georgia';x.fillText('Texas McCombs',51,504);
+  const banner=OD(1254,1178,'n',.77,1.88,.99,new THREE.MeshBasicMaterial({map:tex(c)}),.036);
+  banner.name='Global Sustainability freestanding banner';
+  fixed(.80,.051,.36,1254,1178,.039,M.steel);
+  fixed(.033,1.89,.036,1254,1178,1.015,M.dark);
+  addCollider(...W_(1249,1175.9),...W_(1259,1180.1));
+
+  const [carpet,cc]=cvs(192,192);cc.fillStyle='#666868';cc.fillRect(0,0,192,192);
+  for(let y=0;y<192;y++){
+    cc.fillStyle=['#767974','#696b66','#626664','#6e706d'][(y*37+y%11)%4];cc.fillRect(0,y,192,1);
+  }
+  const carpetMap=tex(carpet,true);carpetMap.repeat.set(6,4);
+  OB(west,face,east,back,.007,.018,std({map:carpetMap,roughness:.89}),{collide:false,cam:false});
+  const whiteTop=std({color:0xeae3d1,roughness:.57}),leg=std({color:0x5a5c5a,metalness:.31,roughness:.49});
+  const chairs=[0xc2a33a,0xc2a33a,0x447775].map(color=>std({color,roughness:.72}));
+  for(const [tableX,tableZ] of [[1180,1209],[1220,1209]]){
+    fixed(2.11,.064,.79,tableX,tableZ,.747,whiteTop);
+    for(const ox of [-9,9])for(const oz of [-3,3])fixed(.042,.70,.042,tableX+ox,tableZ+oz,.369,leg);
+    for(const side of [-1,1])for(const [index,offset] of [-8,0,8].entries()){
+      const a=tableX+offset,b=tableZ+side*7.7,finish=chairs[index];
+      fixed(.364,.055,.366,a,b,.443,finish);
+      fixed(.355,.315,.047,a,b+side*2.9,.614,finish);
+      for(const ox of [-2.65,2.65])for(const oz of [-2.65,2.65])fixed(.034,.388,.034,a+ox,b+oz,.222,leg);
+    }
+  }
+  doorO(1226,back-1,'n',{w:1.02,label:'3.303',sub:'Institute meeting room'});
+  fixed(1.89,.86,.064,1166,back-1.4,1.67,frame);
+  OD(1166,back-1.85,'n',1.8,.78,1.67,new THREE.MeshBasicMaterial({color:0x394854}),.019);
+  for(const a of [1160,1197,1234]){
+    fixed(1.43,.034,.43,a,1222,H-.023,M.dark);
+    fixed(1.37,.017,.39,a,1222,H-.041,M.light);
+  }
+}
+
+// FERC's long sign and black tile run face the Salem Center connector.
+{
+  const [c,x]=cvs(1280,152);
+  x.fillStyle='#ddd6c1';x.fillRect(0,0,1280,152);
+  x.strokeStyle='#2b2622';x.lineWidth=6;x.strokeRect(6,6,1268,140);
+  x.fillStyle='#26231d';x.textAlign='center';
+  x.font='600 31px Georgia';x.fillText('FINANCIAL EDUCATION AND RESEARCH CENTER',640,59);
+  x.font='600 43px Georgia';x.fillText('CHARLES SCHWAB FOUNDATION FINANCIAL PLANNING LAB',640,116,1220);
+  const plaque=OD(1305,1113,'w',5.68,.626,2.51,new THREE.MeshBasicMaterial({map:tex(c)}),.073);
+  plaque.name='FERC and Schwab connector wall plaque';
+  OB(1304.4,1082.7,1305.05,1143.3,2.176,2.846,M.frame,{collide:false});
+  const wains=std({color:0x171818,roughness:.27,metalness:.16});
+  for(let oy=1063;oy<1182;oy+=11){
+    OB(1304.62,oy,1305.06,Math.min(1182,oy+10.83),.08,.94,wains,{collide:false});
+  }
+  OB(1304.4,1063,1305.06,1182,.937,.973,M.frame,{collide:false});
+  const fountainBay=restroomDesign.restroomCladding((OY(1094)-OY(1063))*S,H);
+  OD(1276,1078.5,'e',(OY(1094)-OY(1063))*S,H,H/2,fountainBay,.012);
+  const [fx,fz]=W_(1276,1078),fountain=restroomDesign.hallwayFixtures.makeDrinkingFountain();
+  fountain.position.set(fx+.018,0,fz);fountain.rotation.y=Math.PI/2;scene.add(fountain);
+  addCollider(fx,fz-.30,fx+.46,fz+.30);
+}
 
 const ZONES=[
   [[1205,875,1236,897],'GSB 3.128 · Active Learning Classroom doors'],
   [[1380,800,1470,880],'North entrance · doors to outside'],
   [[1245,893,1330,935],'Corporate & Foundation Relations · 3.126'],
+  [[1303,1026,1355,1058],'Salem Center side passage'],
   [[1276,988,1305,1141],'East connector · GSB ↔ CBA'],
   [[1300,860,1470,990],'Salem Center lobby · stock ticker'],
   [[835,988,893,1141],'West connector · GSB ↔ CBA'],
   [[975,988,1043,1013],'Restrooms · 3.108'],
   [[718,1188,1000,1500],'CBA atrium · 3.400'],[[562,1478,712,1548],"O's Campus Café · 3.318"],[[568,1188,712,1478],'CBA lounge · 3.328'],[[520,1182,568,1548],'West corridor · Frito-Lay Center'],
-  [[1240,1141,1305,1182],'Schwab Financial Planning Lab'],[[940,1100,985,1141],'Vending · 3.308'],[[1030,1118,1080,1141],'CBA elevator'],
+  [[1136,1158,1259,1182],'Global Sustainability Leadership Institute'],[[940,1100,985,1141],'Vending · 3.308'],[[1030,1118,1080,1141],'CBA elevator'],
   [[470,1141,1305,1190],'CBA · south corridor'],
   [[1108,600,1145,912],'Side corridor · 3.130 & 3.128'],[[1050,545,1170,660],'Technology Services Help Desk · 3.132'],[[893,440,950,548],'West entrance'],[[853,545,1050,590],'North corridor · UT Copy Centers'],[[745,545,893,640],'MBA Legacy wall'],[[762,640,800,860],'West corridor · Collaboration Center'],
   [[760,850,880,988],'West end · open stair & windows'],
@@ -1118,7 +1298,7 @@ const ROOM_DB={
   '3308':RM('Vending','CBA 3.308 · Pepsi machines',[962,1150],'3.308','The vending machines are'),
   'cbaelevator':RM('CBA elevator','CBA',[1055,1150],'ELEV','The CBA elevator is'),
   'schwab':RM('Financial Education and Research Center','Charles Schwab Financial Planning Lab · GSB 3.120',[1291,1095],'3.120','The 3.120 door is'),
-  '3302':RM('Global Sustainability Leadership Institute','CBA 3.302',[1216,1172],'3.302','The 3.302 doors are'),
+  '3303':RM('Global Sustainability Leadership Institute','CBA 3.303',[1239.5,1168],'3.303','The institute door is'),
   '3304':RM('CBA Events Room','CBA 3.304',[1048,1172],'3.304','The Events Room doors are'),
   '3400':RM('CBA Atrium','CBA 3.400',[856,1215],'3.400','The atrium is'),
   '3318':RM("O's Campus Café",'CBA 3.318 · north lounge doors',[663,1169],"O'S","O's counter is"),
@@ -1141,10 +1321,10 @@ const ROOM_DB={
   'escalator':RM('GSB escalators','Down to the 2nd floor',[1178,962],'ESC','The escalators are'),
   'exit':RM('North exit','Doors to outside',[1424,846],'EXIT','The exit doors are'),
 };
-const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3120a':'3120','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
-  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3302','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','sustainability':'3302','globalsustainability':'3302','sustainabilityinstitute':'3302','activelearning':'3128','activelearningclassroom':'3128','corporaterelations':'3126','foundationrelations':'3126','salemcenterforpolicy':'3124','policy':'3124','ticker':'3124','stockticker':'3124','bathroom':'restroom','toilet':'restroom','printing':'3136','printer':'3136','copies':'3136','mbalounge':'3142','mslounge':'3142','eventroom':'3304','cbaeventsroom':'3304','courtyard':'3400','snacks':'3308','sodamachine':'3308','drinks':'3308','escalators':'escalator','bloomberg':'schwab','bloombergs':'schwab','bloombergterminal':'schwab','bloombergterminals':'schwab','terminal':'schwab','terminals':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
+const ALIAS={'3118':'3124','3124a':'3124','salem':'3124','salemcenter':'3124','3120a':'3120','3302':'3303','corporate':'3126','elevators':'elevator','restrooms':'restroom','bathroom':'restroom','bathrooms':'restroom','men':'restroom','women':'restroom',
+  'atrium':'3400','eventsroom':'3304','events':'3304','lounge':'3328','fritolay':'3328a','fritolaycenter':'3328a','studentleadershipcenter':'3328a','os':'3318','oscafe':'3318','cafe':'3318','campuscafe':'3318','ocampuscafe':'3318','coffee':'3318','food':'3318','3328ab':'3328','northexit':'exit','north':'exit','outside':'exit','northentrance':'exit','gsli':'3303','vending':'3308','pepsi':'3308','planninglab':'schwab','ferc':'schwab','sustainability':'3303','globalsustainability':'3303','sustainabilityinstitute':'3303','activelearning':'3128','activelearningclassroom':'3128','corporaterelations':'3126','foundationrelations':'3126','salemcenterforpolicy':'3124','policy':'3124','ticker':'3124','stockticker':'3124','bathroom':'restroom','toilet':'restroom','printing':'3136','printer':'3136','copies':'3136','mbalounge':'3142','mslounge':'3142','eventroom':'3304','cbaeventsroom':'3304','courtyard':'3400','snacks':'3308','sodamachine':'3308','drinks':'3308','escalators':'escalator','bloomberg':'schwab','bloombergs':'schwab','bloombergterminal':'schwab','bloombergterminals':'schwab','terminal':'schwab','terminals':'schwab','financialeducation':'schwab','financialeducationandresearchcenter':'schwab','financiallab':'schwab','copycenter':'3136','utcopycenter':'3136','documentsolutions':'3136','helpdesk':'3132','swat':'3132','avhelpdesk':'3132','technologysolutions':'3132','technologyservices':'3132','reservations':'3132','computerservices':'3132','3140':'3140','westexit':'westentrance','west':'westentrance','collaborationcenter':'3142','mslounge':'3142','studentlounge':'3142'};
 for(const [k,v] of Object.entries(ALIAS))ROOM_DB[k]=ROOM_DB[v];
-const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
+const NODES=[[862,946],[868,1000],[868,1060],[868,1110],[868,1162],[700,1162],[560,1162],[1000,1162],[1150,1162],[1290,1162],[1290,1110],[1290,1040],[1296,1046],[1323,1047],[1348,1038],[1290,975],[950,935],[984,975],[984,999],[1015,1000],[1100,938],[1200,938],[1220,915],[1300,945],[1380,893],[1408,855],[1126,880],[1126,760],[1127,700],[1127,625],[1080,575],[1000,567],[922,567],[922,538],[840,575],[781,600],[781,700],[781,800],[785,845],[810,858],[855,900],[541,1162],[541,1250],[541,1350],[541,1450],[541,1520],[590,1440],[640,1490],[695,1440],[695,1235],[663,1200],[630,1300],[730,1235],[730,1405],[856,1200],[856,1300],[800,1420],[920,1420],[995,1162],[1150,1160],[1283,1162],[1060,1150],[962,1150]].map(([a,b])=>W_(a,b));
 const ENTRANCES=[
   {id:'north',name:'GSB north entrance · by Salem Center',outdoor:true,pos:[1405,858],look:[1290,960]},
   {id:'west',name:'GSB west entrance',outdoor:true,pos:[921.5,537],look:[921.5,620]},

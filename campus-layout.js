@@ -931,6 +931,8 @@ function addThirdFloorCbaLanding(f,lower,reference,bay){
   for(const [a,b] of [[[hallWest,crossing],[hallWest,north]],[[hallEast,crossing],[hallEast,north]],
     [[hallEast,north],[east,north]],[[west,north],[west,doorStart]],[[west,doorEnd],[west,mouth]],[[east,north],[east,25.87]],
     [[east,28.43],[east,mouth]]])wall(a,b);
+  const sustainabilityCorner=f.plan([1259,1182]);
+  wall(sustainabilityCorner,[hallWest,crossing]).name='Global Sustainability corridor wall return';
   const [westBridge,eastBridge]=bridges;
   for(const [a,b] of [[west,westBridge.left],[westBridge.right,eastBridge.left],[eastBridge.right,east]]){
     const pier=wall([a,mouth],[b,mouth],H,wallPaint);
