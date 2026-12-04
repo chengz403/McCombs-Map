@@ -30,6 +30,12 @@ function campusXAxis(model,reference,eastAnchor){
     ...mouth,...(eastAnchor?[eastAnchor]:[])]);
 }
 
+function campusZAxis(model,reference){
+  const [,north,,south]=model.atrium,[,shaftNorth,,shaftSouth]=model.gsb;
+  const [,atriumNorth,,atriumSouth]=reference.atrium,[,gsbNorth,,gsbSouth]=reference.gsb;
+  return axisAlignment([[shaftNorth,gsbNorth],[shaftSouth,gsbSouth],[north,atriumNorth],[south,atriumSouth]]);
+}
+
 function sixthFloorAlignment(model,reference) {
   const [west,north,east,south]=model.atrium;
   const [pitWest,pitNorth,pitEast,pitSouth]=model.escalatorWell;
@@ -88,18 +94,17 @@ function cutOpening(mesh, shape, [west,north,east,south]) {
 function registerLevel(model, level, reference, alignment) {
   model.layoutSwingDoors?.();
   if(level===6&&!alignment)alignment=sixthFloorAlignment(model,reference);
-  const {atrium,gsb}=reference;
   const identity={world:x=>x,local:x=>x};
   let x=identity,z=identity;
   let gallery=null;
   if(alignment?.x){
     ({x,z}=alignment);
   }else if(!alignment&&level!==4) {
-    const a=model.atrium,s=model.gsb;
+    const s=model.gsb;
     const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
     x=campusXAxis(model,reference,eastAnchor);
-    z=axisAlignment([[s[1],gsb[1]],[s[3],gsb[3]],[a[1],atrium[1]],[a[3],atrium[3]]]);
+    z=campusZAxis(model,reference);
     if(eastAnchor){
       // The gallery runs diagonally across the east alignment anchors. Use a
       // single horizontal scale up to its lounge threshold, then blend back
@@ -310,11 +315,13 @@ function connectPlazaRoof(lower,upper){
   const northAt=x=>jointZ+(x-jointX)*windowSlope;
   const northEave=northAt(eaveX),northRidge=northAt(ridgeX);
   const point=(t,z)=>[THREE.MathUtils.lerp(eaveX,ridgeX,t),THREE.MathUtils.lerp(eaveY,ridgeY,t),z];
+  // At the lounge return, the glazing stops at the outside face of the wall.
+  const wallJoint=point((windowX-eaveX)/(ridgeX-eaveX),windowZ);
 
-  const corners=[point(0,northEave),point(0,southZ),point(1,southZ),point(1,northRidge)];
+  const corners=[point(0,windowZ),point(0,southZ),point(1,southZ),point(1,northRidge),wallJoint];
   const glazing=new THREE.BufferGeometry();
   glazing.setAttribute('position',new THREE.Float32BufferAttribute(corners.flat(),3));
-  glazing.setIndex([0,1,2,0,2,3]);
+  glazing.setIndex([0,1,2,0,2,3,0,3,4]);
   glazing.computeVertexNormals();
   const pane=new THREE.Mesh(glazing,roof.glass);
   pane.name='Sloped trapezoid glazing at the GSB plaza';
@@ -328,14 +335,15 @@ function connectPlazaRoof(lower,upper){
   }
   const rowCount=4;
   const spacing=Math.hypot(ridgeX-eaveX,ridgeY-eaveY)/rowCount;
-  mullion(corners[0],corners[3],.15,.17);
+  mullion(wallJoint,corners[3],.15,.17);
   mullion(corners[1],corners[2],.15,.17);
   for(let row=0;row<=rowCount;row++){
     const t=row/rowCount;
-    mullion(point(t,THREE.MathUtils.lerp(northEave,northRidge,t)),point(t,southZ),.10,.13);
+    const edge=Math.max(windowZ,THREE.MathUtils.lerp(northEave,northRidge,t));
+    mullion(point(t,edge),point(t,southZ),.10,.13);
   }
   // Grid members run straight up the slope. Only the ends are trimmed to the diagonal frame.
-  for(let z=southZ-spacing;z>northEave+.06;z-=spacing){
+  for(let z=southZ-spacing;z>windowZ+.06;z-=spacing){
     const end=THREE.MathUtils.clamp((z-northEave)/(northRidge-northEave),0,1);
     mullion(point(0,z),point(end,z),.075,.13);
   }

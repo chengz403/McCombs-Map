@@ -321,7 +321,6 @@ const ENT=[1405,812,1462,870];
 OB(1470,870,1720,1062,0,H,M.wall,{mm:MMC.ext});
 OB(1305,1062,1720,1182,0,H,M.wall,{mm:MMC.cls});
 // GSB south strip: elevators / 3.102 / stair 3.1S1, 3.108, restrooms / 3.114 / 3.116
-OB(880,1028,893,1063,0,H,M.wall,{mm:MMC.core});
 OB(975,1013,1043,1063,0,H,M.wall,{mm:MMC.core});
 OB(1043,988,1252,1063,0,H,M.wall,{mm:MMC.rest});
 // between the buildings + CBA south strip (rooms facing the CBA corridor)
@@ -337,6 +336,22 @@ const cbaDoorScale=x=>{
  const [local]=W_(x,1141);
  return (level3XAxis.local(level3XAxis.world(local)+.01)-local)/.01;
 };
+{
+ const x=880,z=1046,back=893,w=cbaSingleDoorWidth,h=cbaOakHeight;
+ const depthAxis=campusZAxis(level3Registration,restroomDesign);
+ const center=depthAxis.world(W_(x,z)[1]);
+ const planZ=offset=>IY(depthAxis.local(center+offset)/S+1100);
+ const halfOpening=(w+.12)/2,north=planZ(-halfOpening),south=planZ(halfOpening);
+ OB(x,1028,back,north,0,H,M.wall,{mm:MMC.core});
+ OB(x,south,back,1063,0,H,M.wall,{mm:MMC.core});
+ OB(x,north,back,south,h+.058,H,M.wall,{collide:false});
+ addCollider(...W_(x,north),...W_(x+.7,south));
+ const entry=mountFace([x,north],[x,south],[x-3,z],.5,-.038);
+ entry.name='GSB 3.102 standard oak door';
+ entry.scale.x=(W_(x,south)[1]-W_(x,north)[1])/(w+.12);
+ closedOakDoor(entry,{w,h,vision:{left:.18,right:.30,bottom:.97,top:1.92}});
+ OD(x,planZ(w/2+.18),'w',.16*entry.scale.x,.28,1.49,new THREE.MeshBasicMaterial({map:plaqueTex('3.102','')}),.02);
+}
 const cbaStairLeafWidth=.95,cbaStairHeight=2.25;
 const stair8X=579;
 const westCorridorWall=562, loungeColumnFace=599, loungeColumnBack=loungeColumnFace+8;
@@ -414,20 +429,10 @@ function railing(ax,az,bx,bz){
  segs.push({ax,az,bx,bz,h:.13});
  mmSegs.push([...start,...end,MMC.ext]);
 
- // Close the exterior edge of the recessed entry with a short glazed return.
+ // Close the exterior edge of the recessed entry with a full-height wall.
  const recess=loungeDoorReturn[0];
- const [[rx,rz],[sx,sz]]=[recess,start].map(point=>W_(...point));
- const span=Math.hypot(sx-rx,sz-rz),jamb=.095;
- const sidelight=mountFace(recess,start,[752,843]);
- sidelight.name='Glazed return beside the recessed Level 3 double doors';
- for(const x of [-span/2+jamb/2,span/2-jamb/2])box3(sidelight,jamb,H,.16,x,H/2,0,metal);
- box3(sidelight,span,bottom,.16,0,bottom/2,0,metal);
- box3(sidelight,span,H-top,.16,0,(H+top)/2,0,metal);
- box3(sidelight,span-jamb*2,.09,.13,0,.75,0,metal);
- const sidelightPane=new THREE.Mesh(new THREE.PlaneGeometry(span-jamb*2,top-bottom),glass);
- sidelightPane.position.y=(bottom+top)/2;sidelight.add(sidelightPane);
- camBlockers.push(...sidelight.children);
- segs.push({ax:rx,az:rz,bx:sx,bz:sz,h:.08});
+ const wall=OB(recess[0],recess[1]-2,start[0],start[1],0,H,M.wall);
+ wall.name='Solid return beside the recessed Level 3 double doors';
 }
 railing(X(VOID[2]),Z(VOID[1]),X(VOID[2]),Z(VOID[3])).name='Level 3 plaza overlook railing';
 
@@ -459,7 +464,6 @@ function doorO(ox,oy,dir,o={}){
 }
 const DOORS=[
   // GSB south strip
-  [880,1046,'w',{w:.9,label:'3.102'}],
   [975,1000,'e',{tex:STAIRT,label:'STAIR 1',sub:'Floor 3 · 3.1S1'}],
   [1025,1013,'n',{label:'3.108'}],
   [1043,1000,'w',{label:'MEN',sub:'Restroom'}],
@@ -2004,7 +2008,15 @@ function finishAtriumGroundFloor(brickMaterial){
 }
 // south side: "Research that impacts the world" wall
 // Leave a real entrance and kitchen bay beside the media wall.
-OB(736,1495,1000,1660,0,ATRIUM_BRICK_BAND_BOTTOM-.005,M.wall,{mm:MMC.cba});
+const mediaDoorX=753.475,mediaDoorWidth=1.34,mediaDoorTop=2.54;
+const mediaDoorHalf=mediaDoorWidth*.5176/S/2;
+const mediaDoorLeft=mediaDoorX-mediaDoorHalf,mediaDoorRight=mediaDoorX+mediaDoorHalf;
+const mediaDoorBack=1519,mediaWallTop=ATRIUM_BRICK_BAND_BOTTOM-.005;
+OB(736,1495,mediaDoorLeft,1660,0,mediaWallTop,M.wall,{mm:MMC.cba});
+OB(mediaDoorRight,1495,1000,1660,0,mediaWallTop,M.wall,{mm:MMC.cba});
+OB(mediaDoorLeft,mediaDoorBack,mediaDoorRight,1660,0,mediaWallTop,M.wall,{mm:MMC.cba});
+OB(mediaDoorLeft,1495,mediaDoorRight,mediaDoorBack,mediaDoorTop,mediaWallTop,M.wall,{collide:false});
+addCollider(...W_(mediaDoorLeft,1494.6),...W_(mediaDoorRight,1495.4));
 // Recess the backing above the trim so the shared brick face has its own depth.
 OB(736,1496.4,1000,1660,ATRIUM_BRICK_BAND_BOTTOM,H,M.wall);
 OB(710,1555,736,1660,0,H,M.wall,{mm:MMC.cba});
@@ -2014,8 +2026,12 @@ OB(710,1555,736,1660,0,H,M.wall,{mm:MMC.cba});
  const width=(OX(969)-OX(736))*S;
  const paint=color=>{const m=std({color,roughness:.73});m.color.convertSRGBToLinear();return m;};
  const sage=paint(0x899279),ivory=paint(0xd8ddd3),seam=paint(0x252c29),frame=paint(0x252723);
- box3(wall,width,2.88,.03,0,1.44,0,seam);
  const at=t=>(t-.5)*width;
+ const doorAt=(969-mediaDoorX)/(969-736),doorHalf=mediaDoorWidth/(2*width);
+ const doorFrom=doorAt-doorHalf,doorTo=doorAt+doorHalf;
+ for(const [a,b,y0,y1] of [[0,doorFrom,0,2.88],[doorTo,1,0,2.88],[doorFrom,doorTo,mediaDoorTop,2.88]]){
+  box3(wall,(b-a)*width,y1-y0,.03,at((a+b)/2),(y0+y1)/2,0,seam);
+ }
  // Subdivide the facade into disjoint panels. The pale regions used to sit
  // directly on sage faces at the same depth, causing z-fighting as you moved.
  const panelRegions=[
@@ -2025,10 +2041,11 @@ OB(710,1555,736,1660,0,H,M.wall,{mm:MMC.cba});
   [0,1,.935,1.065,ivory],[0,1,2.29,2.43,ivory],
   [.51,.73,.04,.82,ivory],
  ];
- const xs=[...new Set([0,.14,.34,.51,.72,.73,.88,1])].sort((a,b)=>a-b);
- const ys=[...new Set(panelRegions.flatMap(r=>[r[2],r[3]]))].sort((a,b)=>a-b);
+ const xs=[...new Set([0,.14,.34,.51,.72,.73,.88,1,doorFrom,doorTo])].sort((a,b)=>a-b);
+ const ys=[...new Set([...panelRegions.flatMap(r=>[r[2],r[3]]),mediaDoorTop])].sort((a,b)=>a-b);
  for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys.length-1;j++){
   const a=xs[i],b=xs[i+1],lo=ys[j],hi=ys[j+1],cx=(a+b)/2,cy=(lo+hi)/2;
+  if(cx>=doorFrom&&cx<doorTo&&cy<mediaDoorTop)continue;
   const region=panelRegions.slice().reverse().find(r=>cx>=r[0]&&cx<r[1]&&cy>=r[2]&&cy<r[3]);
   if(region)box3(wall,(b-a)*width-.003,hi-lo-.001,.066,at(cx),cy,.041,region[4]);
  }
@@ -2071,19 +2088,37 @@ OB(710,1555,736,1660,0,H,M.wall,{mm:MMC.cba});
  plaque(.76,1.40,3.0,.29,['WHERE LEADERSHIP IS EARNED™']);
  for(const t of [.035,.26,.965])box3(wall,.34,.36,.045,at(t),t===.26?.43:1.85,.101,M.darkWood);
  for(const t of [.09,.845])box3(wall,.085,.14,.035,at(t),2.04,.111,M.red);
- // Communications 3.420 is a separate dark glazed door at the end of the media wall.
- const door=new THREE.Group();door.name='Communications 3.420 glazed door beside café entry';door.position.x=at(.925);door.position.z=.116;wall.add(door);
- const metal=paint(0x252724),oak=restroomDesign.hallwayFixtures.oak;
- box3(door,1.34,2.57,.075,0,1.285,0,metal);
- box3(door,1.15,2.19,.014,0,1.205,.042,M.glass);
- // Wood leaves visible behind the glazing, as in the reference.
- box3(door,1.10,2.10,.016,0,1.20,.046,oak);
- for(const x of [-.59,.59])box3(door,.055,2.34,.075,x,1.20,.069,metal);
- for(const y of [.06,2.36])box3(door,1.24,.055,.075,0,y,.069,metal);
- box3(door,1.15,.16,.020,0,2.46,.047,M.glass);
- box3(door,.026,.43,.051,-.43,1.02,.122,M.steel);
- box3(door,1.14,.041,.032,0,.89,.105,M.steel);
- facedGraphic(door,.14,.28,-.27,1.57,.061,plaqueTex('3.420','Communications'));
+ // IMG_8917: the unlabeled black-framed glass door and transom reveal a locker alcove.
+ const door=new THREE.Group();door.name='Atrium glass door immediately left of O’s Café';
+ door.position.set(at(doorAt),0,.070);wall.add(door);
+ const metal=paint(0x272526),oak=restroomDesign.hallwayFixtures.oak;
+ const glass=std({color:0xccd6d4,transparent:true,opacity:.13,depthWrite:false,side:THREE.DoubleSide,roughness:.16});
+ for(const x of [-.624,.624])box3(door,.092,mediaDoorTop,.118,x,mediaDoorTop/2,0,metal);
+ for(const [bottom,top] of [[0,.22],[2.03,2.22],[2.48,mediaDoorTop]]){
+  box3(door,1.17,top-bottom,.095,0,(bottom+top)/2,0,metal);
+ }
+ for(const [bottom,top] of [[.22,2.03],[2.22,2.48]]){
+  box3(door,1.17,top-bottom,.018,0,(bottom+top)/2,.012,glass);
+ }
+ box3(door,1.16,.043,.034,0,.91,.07,M.steel);
+ const pull=new THREE.Mesh(new THREE.CylinderGeometry(.020,.020,.43,14),M.steel);
+ pull.position.set(-.447,.96,.124);door.add(pull);
+ for(const y of [.79,1.14])box3(door,.034,.033,.08,-.447,y,.08,M.steel);
+ const lockerWall=paint(0xc7baaa),lockerFloor=paint(0x303f4b,.91),lockerTrim=paint(0x403b36);
+ const detail={collide:false,cam:false};
+ OB(mediaDoorLeft,1495,mediaDoorRight,mediaDoorBack,0,.012,lockerFloor,detail);
+ OB(mediaDoorLeft,mediaDoorBack-.18,mediaDoorRight,mediaDoorBack,0,mediaDoorTop,lockerWall,detail);
+ OB(mediaDoorLeft+.02,1495,mediaDoorLeft+.23,mediaDoorBack,0,mediaDoorTop,lockerWall,detail);
+ OB(mediaDoorLeft,1495,mediaDoorRight,mediaDoorBack,mediaDoorTop-.10,mediaDoorTop-.075,lockerWall,detail);
+ for(let i=0;i<4;i++){
+  const start=1499+i*4.45,end=start+4.29,x=mediaDoorRight-.85;
+  OB(x,start,mediaDoorRight,end,.04,2.12,oak,detail);
+  OB(x-.09,start,x,end,.04,2.12,lockerTrim,detail);
+  OD(x,(start+end)/2,'w',.37,2.03,1.08,oak,.016);
+  for(let row=0;row<5;row++)OB(x-.14,(start+end)/2-1.22,x-.10,(start+end)/2+1.22,.19+row*.046,.205+row*.046,lockerTrim,detail);
+  OB(x-.16,start+.39,x-.11,start+.63,1.0,1.11,lockerTrim,detail);
+ }
+ OB(mediaDoorLeft+2,1501,mediaDoorRight-2,1503,mediaDoorTop-.118,mediaDoorTop-.103,M.light,detail);
  // First corner: exposed brick, dedication plaque, rail and small wall sconce.
  const corner=mountFace([969,1495],[997,1495],[983,1460],.5,.145);
  corner.name='Third-floor atrium brick corner with dedication plaque and rail';
@@ -2282,14 +2317,14 @@ for(const ox of [623,648,673])for(const oy of [1225,1265,1305,1345,1385])SEATS.p
 for(let ox=623;ox<=700;ox+=38)for(let oy=1215;oy<=1465;oy+=50)lightO(ox,oy);
 {const [lx,lz]=W_(636,1320),l=new THREE.PointLight(0xfff4e2,.35,20,1.3);l.position.set(lx,H-.4,lz);scene.add(l)}
 
-// --- O's Café: entrance beside 3.420, kitchen ahead, servery to the right ---
+// --- O's Café: entrance from the atrium, kitchen ahead, servery to the right ---
 const cafeIslandOffset=10;
 const cafeIslandX=x=>x+cafeIslandOffset;
 {
  const paint=(color,roughness=.65)=>{const m=std({color,roughness});m.color.convertSRGBToLinear();return m;};
  const bronze=paint(0x252725,.42),yellow=paint(0xf3ad12),orange=paint(0xec7929),blue=paint(0x7196bc),steel=paint(0xa6aca9,.30),top=paint(0x555650,.38),cream=paint(0xe8e1ce),detail={collide:false,cam:false};
  const B=(a,b,c,d,y0,y1,m)=>OB(a,b,c,d,y0,y1,m,detail);
- // The south-facing doorway is adjacent to Communications, not around the corner.
+ // The south-facing doorway opens from the atrium.
  // This clear vestibule is continuous with the kitchen and the café aisle on its west.
  OB(loungeColumnFace,1545,710,1660,0,H,M.wall,{mm:MMC.cba});
  OB(710,1524,712,1555,0,H,orange);
@@ -2298,7 +2333,7 @@ const cafeIslandX=x=>x+cafeIslandOffset;
  OB(716,1494.8,736,1495.5,2.70,H,orange,{collide:false});
  for(const ox of [716,735.5])OB(ox-.25,1494.5,ox+.25,1495.5,0,2.70,bronze);
  B(716,1494.5,736,1495.5,2.62,2.70,bronze);
- const entry=mountFace([716,1495],[736,1495],[726,1470]);entry.name='Open O’s Café entrance beside Communications 3.420';
+ const entry=mountFace([716,1495],[736,1495],[726,1470]);entry.name='Open O’s Café entrance from the atrium';
  const ew=(OX(736)-OX(716))*S,leaf=new THREE.Group();leaf.position.x=ew/2-.06;leaf.rotation.y=Math.PI/2;entry.add(leaf);
  box3(leaf,.87,2.52,.024,-.435,1.28,0,M.glass);
  for(const x of [0,-.87])box3(leaf,.04,2.56,.065,x,1.28,0,bronze);
@@ -2445,7 +2480,6 @@ const cafeIslandX=x=>x+cafeIslandOffset;
 
 // --- west corridor (photos 23, 25, 26): green walls, acoustic panels, 3.332, Frito-Lay glass + doors ---
 OB(380,1141,westCorridorWall,1660,0,H,M.wall,{mm:MMC.cba});
-OB(westCorridorWall,1548,loungeColumnFace,1660,0,H,M.wall,{mm:MMC.cba});
 OD(westCorridorWall,1365,'e',(OY(1548)-OY(1182))*S,H,H/2,M.green,.008);
 const acoustic=(()=>{const [c,x]=cvs(256,256);x.fillStyle='#8f8790';x.fillRect(0,0,256,256);for(let i=0;i<1600;i++){x.fillStyle=['#a79fa8','#7e7680','#c4bcc4','#9b8f84'][i%4];x.fillRect((rnd()*32|0)*8,(rnd()*32|0)*8,8,8)}
   x.fillStyle='rgba(60,50,60,.6)';x.fillRect(0,0,256,3);x.fillRect(0,0,3,256);return tex(c,true)})();
@@ -2466,9 +2500,26 @@ for(const oy of [1382,1389,1396]){const [x_,z_]=W_(westCorridorWall+7,oy),b=new 
  x.fillStyle='#333';x.font='700 12px Rubik,sans-serif';x.fillText('FRITO LAY STUDENT LEADERSHIP CENTER',8,156);x.fillStyle='#a4743c';x.fillRect(0,0,256,10);x.fillRect(0,0,10,256);x.fillRect(246,0,10,256);
  OD(westCorridorWall,1482,'e',(OY(1490)-OY(1474))*S,2.4,1.2,new THREE.MeshBasicMaterial({map:tex(c)}),.02);}
 OD(westCorridorWall,1497,'e',.4,.3,2.05,new THREE.MeshBasicMaterial({map:(()=>{const [c,x]=cvs(160,120);x.fillStyle='#f4f2ee';x.fillRect(0,0,160,120);x.fillStyle='#222';x.font='500 26px Rubik,sans-serif';x.fillText('STAIR 9',24,52);x.fillText('Floor 3',24,90);return tex(c)})()}),.025);
-// South end of the west corridor: wood double doors, microwave cabinet and table.
-{const [c,x]=cvs(512,512);x.fillStyle='#c98f4a';x.fillRect(0,0,512,512);x.fillStyle='#a4743c';x.fillRect(252,0,8,512);x.fillStyle='#333';x.fillRect(90,140,70,60);x.fillRect(350,140,70,60);x.fillStyle='#2a2a2a';x.fillRect(0,0,512,14);
- OD(westCorridorCenter,1548,'n',(OX(loungeColumnFace)-OX(westCorridorWall+2))*S,2.4,1.2,std({map:tex(c),roughness:.55}),.015);}
+// IMG_8934: oak Stair 9 doors with square vision panels and push bars.
+{
+ const x=583.5,face=1548,back=1552;
+ const half=(.95*2+.03+.14)*.5176/S/2;
+ const left=x-half,right=x+half;
+ OB(westCorridorWall,face,left,back,0,H,M.green,{mm:MMC.cba});
+ OB(right,face,loungeColumnFace,back,0,H,M.green,{mm:MMC.cba});
+ OB(left,face,right,back,2.32,H,M.green,{collide:false});
+ OB(westCorridorWall,back,loungeColumnFace,1660,0,H,M.wall,{mm:MMC.cba});
+ const entry=mountFace([left,face],[right,face],[x,1535]);
+ const doors=restroomDesign.hallwayFixtures.stairDoubleDoor(9);
+ entry.add(doors);
+ box3(doors,.017,1.09,.026,.044,1.67,.054,M.frame);
+ addCollider(...W_(left,face-.55),...W_(right,face+.40));
+ for(const [a,b] of [[westCorridorWall,left],[right,loungeColumnFace]]){
+  OB(a,face-.22,b,face,0,.13,restroomDesign.hallwayFixtures.oak,{cam:false,collide:false});
+ }
+ OD(left-2.3,face,'n',.15,.29,1.48,new THREE.MeshBasicMaterial({map:plaqueTex('Stair 9','Floor 3')}),.023);
+ exitBox(x,face-.9,Math.PI/2,2.85);
+}
 {
  const cabinet=mountFace([loungeColumnFace+4,cafeReturnStart-8],[loungeColumnFace+4,cafeReturnStart],[westCorridorCenter,cafeReturnStart-4]);
  cabinet.name='Microwave and oak cabinet at the café wall end';
@@ -2490,7 +2541,55 @@ OD(westCorridorWall,1497,'e',.4,.3,2.05,new THREE.MeshBasicMaterial({map:(()=>{c
  dial.rotation.x=Math.PI/2;dial.position.set(.226,1.052,.254);cabinet.add(dial);
  addCollider(...W_(loungeColumnFace+.8,cafeReturnStart-8),...W_(loungeColumnBack-.8,cafeReturnStart));
 }
-SEATS.push(...tableO(westCorridorCenter,1528,0x9c5a3c,[Math.PI/2,-Math.PI/2],0xd9902f));
+// Two laminate tables and the mixed chairs along the café side of the nook.
+{
+ const [c,grain]=cvs(256,256);
+ grain.fillStyle='#a86750';grain.fillRect(0,0,256,256);
+ for(let i=0;i<2200;i++){
+  grain.fillStyle=i%2?'rgba(248,198,171,.17)':'rgba(89,44,33,.13)';
+  grain.fillRect(rnd()*256,rnd()*256,3+rnd()*48,1+rnd()*5);
+ }
+ const laminate=std({map:tex(c),roughness:.62}),tube=M.black;
+ const oak=restroomDesign.hallwayFixtures.oak;
+ const woven=std({map:acoustic, color:0x81796d,roughness:.97});
+ const paper=std({color:0xe8dcc3,roughness:.86});
+ for(const [ox,oz,w,d,roll] of [[589,1514,.66,1.06,true],[587.7,1527,1.12,.63,false]]){
+  const [x,z]=W_(ox,oz),table=new THREE.Group();
+  table.name='Stair 9 nook · reddish laminate table';
+  table.position.set(x,0,z);scene.add(table);
+  box3(table,w,.028,d,0,.744,0,laminate);
+  box3(table,w+.013,.024,d+.013,0,.722,0,tube);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.69,10),tube);
+  post.position.y=.35;table.add(post);
+  box3(table,w*.69,.038,.044,0,.035,0,tube);
+  box3(table,.044,.038,d*.70,0,.035,0,tube);
+  addCollider(x-w/2,z-d/2,x+w/2,z+d/2);
+  if(roll){
+   const towel=new THREE.Mesh(new THREE.CylinderGeometry(.091,.091,.23,22),paper);
+   towel.position.set(.08,.873,.11);table.add(towel);
+   const core=new THREE.Mesh(new THREE.CircleGeometry(.025,20),std({color:0x7b6554}));
+   core.rotation.x=-Math.PI/2;core.position.set(.08,.989,.11);table.add(core);
+   const loose=box3(table,.075,.185,.002,.145,.83,.11,paper);
+   loose.rotation.z=-.35;
+  }
+ }
+ for(const [ox,oz,angle,cloth] of [[589,1503,0,false],[578.7,1515,Math.PI/2,true],
+   [576.8,1528,Math.PI/2,true],[586.5,1535,Math.PI,true]]){
+  const [x,z]=W_(ox,oz),chair=new THREE.Group();
+  chair.name=cloth?'Stair 9 nook · fabric-back chair':'Stair 9 nook · oak-back chair';
+  chair.position.set(x,0,z);chair.rotation.y=angle;scene.add(chair);
+  box3(chair,.45,.04,.43,0,.45,0,oak);
+  const back=box3(chair,.43,.35,cloth?.06:.036,0,.69,-.22,cloth?woven:oak);
+  back.rotation.x=-.10;
+  for(const side of [-1,1]){
+   for(const z of [-.18,.17])box3(chair,.027,.43,.027,side*.20,.225,z,tube);
+   box3(chair,.029,.17,.029,side*.22,.55,.12,tube);
+   box3(chair,.032,.032,.35,side*.22,.633,-.035,tube);
+   box3(chair,.025,.30,.025,side*.20,.57,-.213,tube);
+  }
+  addCollider(x-.23,z-.23,x+.23,z+.23);
+ }
+}
 // cream tube pendants hanging across the west corridor
 {const tm=std({color:0xeae2cf,roughness:.5,emissive:0x6a5f48});const [x1]=W_(westCorridorWall+2,1200),[x2]=W_(loungeColumnFace,1200);
  for(let oy=1200;oy<=1535;oy+=34){const [,z]=W_(westCorridorCenter,oy),t=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,x2-x1-.3,12),tm);t.rotation.z=Math.PI/2;t.position.set((x1+x2)/2,2.75,z);scene.add(t);
@@ -2817,7 +2916,7 @@ const ROOM_DB={
   '3303':RM('Global Sustainability Leadership Institute','CBA 3.303',[1239.5,1168],'3.303','The institute door is'),
   '3304':RM('CBA Events Room','CBA 3.304',[1048,1172],'3.304','The Events Room doors are'),
   '3400':RM('CBA Atrium','CBA 3.400',[856,1215],'3.400','The atrium is'),
-  '3318':RM("O's Campus Café",'CBA 3.318 · beside Communications 3.420',[686,1510],"O'S","O's counter is"),
+  '3318':RM("O's Campus Café",'CBA 3.318 · off the atrium',[686,1510],"O'S","O's counter is"),
   '3328a':RM('Frito Lay Student Leadership Center','CBA 3.328A',[westCorridorWall+11,1461],'3.328A','The Frito-Lay doors are'),
   '3332':RM('CBA 3.332','Office suite',[westCorridorWall+11,1345],'3.332','The 3.332 door is'),
   '3328':RM('CBA Lounge','CBA 3.328',[663,1169],'3.328','The lounge is'),
@@ -2849,7 +2948,7 @@ const ENTRANCES=[
   {id:'cba',name:'CBA south corridor · from the CBA side',pos:[1000,1162],look:[868,1162]},
   {id:'south-corridor',name:'CBA south corridor · Stair 8 end',pos:[westCorridorCenter,1172],look:[stair8X,1143]},
   {id:'cafe-island',name:'O’s Café · lounge side of the island',pos:[cafeIslandX(595),1412],look:[cafeIslandX(636),1430]},
-  {id:'cafe',name:'O’s Café · entrance beside 3.420',pos:[727,1480],look:[727,1532]},
+  {id:'cafe',name:'O’s Café · atrium entrance',pos:[727,1480],look:[727,1532]},
   {id:'atrium',name:'CBA atrium · by the lounge',pos:[856,1440],look:[856,1200]},
 ];
 return {scene,H,colliders,segs,camBlockers,finishAtriumGroundFloor,point:p=>W_(...p),
