@@ -4,6 +4,8 @@ Walk through Levels 2–6 of McCombs in one 3D game. The GSB escalators serve Le
 
 ## Play
 
+**[Play McCombs Map online](https://chengz403.github.io/McCombs-Map/)**
+
 Download and open [the raw game HTML](https://raw.githubusercontent.com/chengz403/McCombs-Map/main/index.html) or serve this folder with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). The HTML includes the floor models and their textures. It loads Three.js from a CDN.
 
 | Action | Desktop | Touch |
