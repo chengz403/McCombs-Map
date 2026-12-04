@@ -1,6 +1,7 @@
 // All levels share the Level 4 plan's orientation, shafts and atrium footprint.
 const STORY = 4.6;
 const ATRIUM_WINDOW_COUNT = 9;
+const ATRIUM_BRICK_BAND_BOTTOM = 2.95;
 const elevation = level => (level - 4) * STORY;
 const insideRect = ([x,z], [left,north,right,south], margin=0) =>
   x >= left-margin && x <= right+margin && z >= north-margin && z <= south+margin;
@@ -19,6 +20,14 @@ function axisAlignment(anchors) {
     return a[other]+(value-a[axis])*(b[other]-a[other])/(b[axis]-a[axis]);
   }
   return {world:x=>project(x,0),local:x=>project(x,1)};
+}
+
+function campusXAxis(model,reference,eastAnchor){
+  const [west,,east]=model.atrium,[shaftWest,,shaftEast]=model.gsb;
+  const [atriumWest,,atriumEast]=reference.atrium,[gsbWest,,gsbEast]=reference.gsb;
+  const mouth=model.cbaMouth.map((local,i)=>[local,reference.cbaStudy.connector.mouth[i]]);
+  return axisAlignment([[west,atriumWest],[east,atriumEast],[shaftWest,gsbWest],[shaftEast,gsbEast],
+    ...mouth,...(eastAnchor?[eastAnchor]:[])]);
 }
 
 function sixthFloorAlignment(model,reference) {
@@ -89,15 +98,14 @@ function registerLevel(model, level, reference, alignment) {
     const a=model.atrium,s=model.gsb;
     const eastAnchor=level===5?[model.eastAnchor,reference.cba[2]+4.4]:null;
     model.floor.material=reference.floor.material;
-    const mouth=model.cbaMouth.map((local,i)=>[local,reference.cbaStudy.connector.mouth[i]]);
-    x=axisAlignment([[a[0],atrium[0]],[a[2],atrium[2]],[s[0],gsb[0]],[s[2],gsb[2]],...mouth,...(eastAnchor?[eastAnchor]:[])]);
+    x=campusXAxis(model,reference,eastAnchor);
     z=axisAlignment([[s[1],gsb[1]],[s[3],gsb[3]],[a[1],atrium[1]],[a[3],atrium[3]]]);
     if(eastAnchor){
       // The gallery runs diagonally across the east alignment anchors. Use a
       // single horizontal scale up to its lounge threshold, then blend back
       // before the escalators so their landings keep the shared alignment.
       gallery={
-        cuts:[s[2],...mouth.map(([local])=>local),eastAnchor[0]],
+        cuts:[s[2],...model.cbaMouth,eastAnchor[0]],
         fullDepth:model.point([0,624])[1],
         sharedDepth:model.point([0,700])[1]
       };
@@ -243,10 +251,11 @@ function secondFloorAlignment(model, upper, reference) {
   const [gsbX,gsbZ]=upper.toWorld(upper.model.banks.gsb);
   const [cbaX,cbaZ]=upper.toWorld(upper.model.banks.cba);
   const [gsbWest,,gsbEast]=reference.gsb,[cbaWest,,cbaEast,cbaSouth]=reference.cba;
-  const balconyEast=upper.toWorld([upper.model.plazaVoid[2],0])[0];
+  // The lower lobby and glass eave stay registered to the survey when the overlook moves.
+  const lobbyEdge=upper.toWorld([upper.model.plazaLobbySurveyX,0])[0]-1.2;
   const gsbDoors=model.gsbDoors.map((x,i)=>[x,upper.toWorld(upper.model.gsbDoors[i])[0]]);
   const anchors=[
-    [-60.16,balconyEast-1.2],[model.banks.gsb[0],gsbX],...gsbDoors,[-44.3,gsbWest],
+    [-60.16,lobbyEdge],[model.banks.gsb[0],gsbX],...gsbDoors,[-44.3,gsbWest],
     [model.banks.cba[0],cbaX],[-37.1,gsbEast],[model.hallStart,cbaWest-4.3],
     [model.hallLandings[0],cbaWest],[model.hallLandings[1],cbaEast],
   ];
@@ -292,34 +301,57 @@ function addBalconySoffit(lower,upper){
 
 function connectPlazaRoof(lower,upper){
   const roof=lower.model.plazaRoof;
-  const ridgeX=lower.toWorld(roof.innerEdge)[0];
-  const ceilingX=upper.toWorld([upper.model.plazaVoid[2],0])[0];
-  const eaveY=lower.y+roof.eave,ridgeY=lower.y+roof.ridge;
-  // Overlap the ceiling edge slightly so the joint stays closed at grazing angles.
-  const dx=ceilingX+.04-ridgeX,dy=upper.y+upper.model.H+.025-ridgeY;
+  const [west,north,east,south]=upper.model.plazaWindow;
+  const [windowX,windowZ]=upper.toWorld([west,north]);
+  const [jointX,jointZ]=upper.toWorld([east,south]);
+  const [eaveX,southZ]=lower.toWorld(roof.eaveSpan[1]);
+  const ridgeX=jointX,eaveY=roof.eave,ridgeY=upper.y+upper.model.H-lower.y;
+  const windowSlope=(jointZ-windowZ)/(jointX-windowX);
+  const northAt=x=>jointZ+(x-jointX)*windowSlope;
+  const northEave=northAt(eaveX),northRidge=northAt(ridgeX);
+  const point=(t,z)=>[THREE.MathUtils.lerp(eaveX,ridgeX,t),THREE.MathUtils.lerp(eaveY,ridgeY,t),z];
+
+  const corners=[point(0,northEave),point(0,southZ),point(1,southZ),point(1,northRidge)];
+  const glazing=new THREE.BufferGeometry();
+  glazing.setAttribute('position',new THREE.Float32BufferAttribute(corners.flat(),3));
+  glazing.setIndex([0,1,2,0,2,3]);
+  glazing.computeVertexNormals();
+  const pane=new THREE.Mesh(glazing,roof.glass);
+  pane.name='Sloped trapezoid glazing at the GSB plaza';
+  lower.root.add(pane);
+
+  function mullion(a,b,width,depth){
+    const axis=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    const center=a.map((value,i)=>(value+b[i])/2);
+    const member=box3(lower.root,width,axis.length(),depth,...center,roof.frame);
+    member.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  }
+  const rowCount=4;
+  const spacing=Math.hypot(ridgeX-eaveX,ridgeY-eaveY)/rowCount;
+  mullion(corners[0],corners[3],.15,.17);
+  mullion(corners[1],corners[2],.15,.17);
+  for(let row=0;row<=rowCount;row++){
+    const t=row/rowCount;
+    mullion(point(t,THREE.MathUtils.lerp(northEave,northRidge,t)),point(t,southZ),.10,.13);
+  }
+  // Grid members run straight up the slope. Only the ends are trimmed to the diagonal frame.
+  for(let z=southZ-spacing;z>northEave+.06;z-=spacing){
+    const end=THREE.MathUtils.clamp((z-northEave)/(northRidge-northEave),0,1);
+    mullion(point(0,z),point(end,z),.075,.13);
+  }
+
+  finishHallOfFameWall(lower,upper,corners[1],corners[2]);
+
+  // Keep the exterior brick above the interior ceiling.
+  const cutoff=lower.y+ridgeY;
   lower.root.updateWorldMatrix(true,true);
   const vertex=new THREE.Vector3();
-  for(const mesh of roof.parts){
-    const inverse=mesh.matrixWorld.clone().invert();
-    const geometry=mesh.geometry,positions=geometry.attributes.position;
-    for(let i=0;i<positions.count;i++){
-      vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
-      const t=Math.max(0,(vertex.y-eaveY)/(ridgeY-eaveY));
-      vertex.x+=dx*t;vertex.y+=dy*t;
-      vertex.applyMatrix4(inverse);positions.setXYZ(i,vertex.x,vertex.y,vertex.z);
-    }
-    positions.needsUpdate=true;geometry.computeVertexNormals();
-    geometry.computeBoundingBox();geometry.computeBoundingSphere();
-  }
-  // Seat the exterior brick on the ridge behind the ceiling joint.
-  // Its lower edge stays above the interior ceiling.
-  const cutoff=upper.y+upper.model.H+.025;
   for(const mesh of roof.backdrops){
     const bounds=new THREE.Box3().setFromObject(mesh),inverse=mesh.matrixWorld.clone().invert();
     const geometry=mesh.geometry,{position,uv}=geometry.attributes;
     for(let i=0;i<position.count;i++){
       vertex.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
-      vertex.x=ceilingX-.025;
+      vertex.x=jointX-.025;
       if(vertex.y<cutoff){
         vertex.y=cutoff;uv.setY(i,(cutoff-bounds.min.y)/(bounds.max.y-bounds.min.y));
       }
@@ -328,6 +360,48 @@ function connectPlazaRoof(lower,upper){
     position.needsUpdate=uv.needsUpdate=true;geometry.computeVertexNormals();
     geometry.computeBoundingBox();geometry.computeBoundingSphere();
   }
+}
+
+function finishHallOfFameWall(lower,upper,[eaveX,eaveY],[ridgeX,ridgeY]){
+  const wall=lower.model.plazaRoof.hallOfFameWall;
+  const {face,fascia,fasciaHeight}=upper.model.plazaSouthWall;
+  const roofHeight=x=>THREE.MathUtils.lerp(eaveY,ridgeY,THREE.MathUtils.clamp(
+    (x-eaveX)/(ridgeX-eaveX),0,1));
+
+  // Recut the Level 2 wall to the registered roof line and keep its original texture coordinates.
+  wall.updateWorldMatrix(true,false);
+  const {position,uv}=wall.geometry.attributes;
+  const vertex=new THREE.Vector3();
+  for(let i=0;i<position.count;i++){
+    if(position.getY(i)<=0)continue;
+    vertex.fromBufferAttribute(position,i).applyMatrix4(wall.matrixWorld);
+    const y=roofHeight(vertex.x);
+    position.setY(i,y);
+    uv.setY(i,y);
+  }
+  position.needsUpdate=uv.needsUpdate=true;
+  wall.geometry.computeBoundingBox();
+  wall.geometry.computeBoundingSphere();
+
+  // Face the projecting upper wall and slab edge with the same stone, using
+  // the lower wall's texture origin so the courses line up on both levels.
+  const floorY=upper.y-lower.y;
+  function clad(name,edge,bottom,topAt){
+    const [[start,z],[end]]=edge.map(upper.toWorld);
+    const left=Math.max(eaveX,start),right=Math.min(ridgeX,end);
+    const points=[[left,bottom],[right,bottom],[right,topAt(right)],[left,topAt(left)]];
+    const front=z-.012;
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(points.flatMap(([x,y])=>[x,y,front]),3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(points.flatMap(([x,y])=>[-lower.toLocal([x,front])[0],y]),2));
+    geometry.setIndex([0,2,1,0,3,2]);
+    geometry.computeVertexNormals();
+    const mesh=new THREE.Mesh(geometry,wall.material);
+    mesh.name=name;
+    lower.root.add(mesh);
+  }
+  clad('Hall of Fame stone cladding below the sloped glass',face,floorY,roofHeight);
+  clad('Hall of Fame stone cladding on the slab edge',fascia,floorY-fasciaHeight,()=>floorY);
 }
 
 function worldRect(f,[west,north,east,south]) {
@@ -1445,7 +1519,7 @@ function atriumArchitecture(court,atr,levels) {
   for(const [i,side] of sides.entries()){
     for(const level of [3,4,5,6]){
       const y=elevation(level);
-      if(level<6)brickBand(side,y+2.95,1.62,.24,-.12);
+      if(level<6)brickBand(side,y+ATRIUM_BRICK_BAND_BOTTOM,1.62,.24,-.12);
       if(level===3)continue; // the original Level 3 lobby opens into the seating court
       if(level<6&&(i===0||i===2)){
         realWindowRow(side,level,i===0);

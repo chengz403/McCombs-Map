@@ -77,11 +77,13 @@ const HELP_DESK_FRONT=[[1104,552],[1148,600],[1148,627]];
 const HELP_DESK_ROOM=[HELP_DESK_FRONT[0],[1100,440],[1262,604],[1175,604],[1175,627],
   HELP_DESK_FRONT[2],HELP_DESK_FRONT[1]];
 
-function level3Plan(point,{westCorridorWall,loungeColumnFace,loungeColumnBack}){
+function level3Plan(point,{westCorridorWall,loungeColumnFace,loungeColumnBack,loungeRoom=[600,550,762,860],loungeEntry,overlookExtension}){
   const [passageSouth,passageNorth]=SALEM_PASSAGE;
   return floorPlan(point,[
     [762,550,800,846],[873,440,950,593],[762,545,1108,585],[1108,579,1145,895],
     [[762,827],[800,827],[880,912],[1065,912],[1108,870],[1145,875],[1245,875],[1245,893],[1312,893],[1389,923],[1304,1030],[1276,1030],[1276,988],[835,988],[835,925]],
+    ...(overlookExtension?[overlookExtension]:[]),
+    ...(loungeEntry?[loungeEntry]:[]),
     [[1312,893],[1405,812],[1462,870],[1456,902],[1418,919],[1389,923]],
     [835,975,893,1141],[[1305,988],[1305,1182],[1276,1182],...[...STAIR7_RESTROOM_EDGE].reverse()],
     [...passageSouth,...[...passageNorth].reverse()],
@@ -94,7 +96,7 @@ function level3Plan(point,{westCorridorWall,loungeColumnFace,loungeColumnBack}){
     ['3.128',[[1145,660],...CLASS128_CORNER,[1205,895],[1205,884],[1236,884],[1236,895],[1245,895],[1245,660]],'classroom',[1195,742],[1227,884]],
     ['3.126',[[1245,600],[1405,600],[1405,812],[1312,893],[1245,893]],'office',undefined,[1299,893]],
     ['3.124',[[1304,1030],[1310,1000],[1322,972],[1340,950],[1362,932],[1390,921],[1418,919],[1440,914],[1456,902],[1463,887],[1470,870],[1470,1062],[1302,1062],...passageSouth,...[...passageNorth].reverse()],'study',[1390,1006]],
-    ['3.120',[1305,1062,1470,1148],'study'],['3.142',[600,550,762,860],'study'],
+    ['3.120',[1305,1062,1470,1148],'study'],['3.142',loungeRoom,'study'],
     ['3.140',[560,300,873,550]],['3.136',[950,440,1075,545]],['3.134',[1075,440,1095,545]],
     ['3.132',HELP_DESK_ROOM,'office',[1182,566]],
     ['3.102',[835,1012,852,1061],'service'],['3.108',[975,1013,1043,1063],'restroom'],

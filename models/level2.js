@@ -79,6 +79,7 @@ const LB = {SZ:64.55, WX:-11.72, SX:.73, NZ:60.16, EAVE:4.4, EDGE:64.7};
 const deanFront = {start:56.22,end:63.21};
 const careerFront = {start:8.83,end:15.16,z:59.99,opening:[11.42,13.20]};
 const eastEntry={inner:41.88,outer:44.24,end:49.4,north:55.73,south:60.06,center:57.895};
+const lobbyCorridorJoint={x:1.88,z:57.928,floorY:.009};
 const careerSideHall={west:5.842,east:8.662,start:60.175,end:81.22,stair:80.02,bigBendX:7.98};
 const bbaFront={start:32.62,end:eastEntry.inner,z:eastEntry.north,opening:[36.50,38.17]};
 const canfieldFront={start:32.62,end:eastEntry.inner,z:eastEntry.south,opening:[36.73,38.48]};
@@ -358,7 +359,7 @@ cbaOutline.splice(17,23,...bayOutline(crossHall.elevator));
 cbaOutline.splice(3,14,[473.6,564.9],[430.2,564.9]);
 cbaHoles[0]=cbaHoles[0].filter((_,i)=>i>=10&&i!==104);
 area(cba,cbaOutline,LOW,cbaHoles);
-area(world, rectangle(1.2,56.15,2.4,59.8));
+area(world, rectangle(1.2,56.15,2.4,59.8),LOW,[],true,null);
 // The cross corridor along the restrooms opens onto the GSB–CBA corridor (the left turn walking toward the GSB).
 area(world, rectangle(crossX(crossHall.west),crossHall.north,crossX(crossHall.east),27.85));
 // Finish the public wall between the directory and Success Scholars. The office side keeps its own circulation.
@@ -1646,11 +1647,10 @@ function plaques(transform,x,y,count,alongX) {
 // and the north edge of the glazed atrium (z). The atrium roof is a glazed mono-pitch roof that falls toward the plaza.
 const lmatCache = new Map();
 const lmat = (color, roughness = .85) => { const key = color+'|'+roughness; if (!lmatCache.has(key)) lmatCache.set(key, mat(color, roughness)); return lmatCache.get(key); };
-const plazaRoofParts=[];
 const plazaBackdrops=[];
+let hallOfFameWall;
 LB.PITCH = Math.tan(Math.PI/6);                              // the glazed roof rises at 30 degrees toward the north
 LB.roofY = z => LB.EAVE + (LB.EDGE - z) * LB.PITCH;
-LB.RIDGE = LB.roofY(LB.NZ);
 const mDark = new THREE.MeshStandardMaterial({color:0x22211f, metalness:.35, roughness:.5});
 const mBronze = new THREE.MeshStandardMaterial({color:0x4b4034, metalness:.6, roughness:.38});
 const mBrass = new THREE.MeshStandardMaterial({color:0xb9964e, metalness:.7, roughness:.3});
@@ -1796,78 +1796,196 @@ function planter(x,z,s,leaves) {
   box(root,-10.85,SZ-.22,.07,.07,1.05,0,mChrome);
   const sticker=new THREE.MeshBasicMaterial({color:0xf2cf1c});          // yellow round stickers on the door glass
   for (const x of [-10.3,-9.0,-7.9,-6.0,-4.9]) { const d=new THREE.Mesh(new THREE.CircleGeometry(.055,16),sticker); d.position.set(x,1.5,zf-.04); d.rotation.y=Math.PI;root.add(d); }
-  // outside: sky, buildings, an autumn tree and the paved plaza, painted on a backdrop behind the doors
-  const view=finishTexture(2048,512,(ctx,random)=>{
-    const g=ctx.createLinearGradient(0,0,0,512); g.addColorStop(0,'#4f8fd6'); g.addColorStop(.5,'#9cc4ec'); g.addColorStop(1,'#e8dcc6');
-    ctx.fillStyle=g; ctx.fillRect(0,0,2048,512);
-    ctx.fillStyle='#bd9d86'; ctx.fillRect(0,40,560,330);                                     // tan brick building, left
-    ctx.fillStyle='#a58068'; for(let r=0;r<9;r++) for(let c=0;c<13;c++) ctx.fillRect(24+c*42,66+r*34,22,22);
-    ctx.fillStyle='#e9dfcd'; ctx.fillRect(560,190,300,180);                                  // pale stone building
-    ctx.fillStyle='#7e8b98'; ctx.fillRect(1760,70,288,300);                                  // glass tower, right
-    ctx.fillStyle='rgba(255,255,255,.16)'; for(let c=0;c<7;c++) ctx.fillRect(1772+c*40,80,16,280);
-    ctx.fillStyle='#5a4430'; ctx.fillRect(1250,230,30,150); ctx.fillRect(250,260,22,110);   // trunks
-    for(let i=0;i<300;i++){ const a=random()*Math.PI*2, r=Math.sqrt(random())*180;
-      ctx.fillStyle=['#c9560f','#e07d1a','#a63d0c','#eda33a','#8b3209'][i%5]; ctx.beginPath(); ctx.arc(1265+Math.cos(a)*r*1.4,190+Math.sin(a)*r*.75,9+random()*20,0,Math.PI*2); ctx.fill(); }
-    for(let i=0;i<120;i++){ const a=random()*Math.PI*2, r=Math.sqrt(random())*90;
-      ctx.fillStyle=['#4d7a3a','#3f6a30','#6f9a45'][i%3]; ctx.beginPath(); ctx.arc(261+Math.cos(a)*r*1.1,230+Math.sin(a)*r*.7,8+random()*14,0,Math.PI*2); ctx.fill(); }
-    ctx.fillStyle='#b4b0a6'; ctx.fillRect(0,370,2048,142);                                   // plaza paving
-    ctx.fillStyle='rgba(112,106,96,.5)'; for(let x=0;x<2048;x+=96) ctx.fillRect(x,370,2,142);
-    ctx.fillStyle='#5f8a40'; for(let i=0;i<10;i++){ ctx.beginPath(); ctx.arc(560+i*60,372,22+random()*14,Math.PI,0); ctx.fill(); }
-    ctx.fillStyle='#d9758c'; for(let i=0;i<22;i++){ ctx.beginPath(); ctx.arc(570+random()*560,350+random()*22,5,0,Math.PI*2); ctx.fill(); }   // pink blossoms
-    ctx.fillStyle='#8c8678'; ctx.beginPath(); ctx.ellipse(1060,396,80,26,0,0,Math.PI*2); ctx.fill();   // concrete planter bowl
-  });
-  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(29,15),new THREE.MeshBasicMaterial({map:view,toneMapped:false}));
-  backdrop.position.set(-13.1,6.2,SZ+7.5); backdrop.rotation.y=Math.PI; root.add(backdrop);
-  const paving=finishTexture(256,256,(ctx,random)=>{
-    ctx.fillStyle='#a7a39a';ctx.fillRect(0,0,256,256);
-    for(let i=0;i<520;i++){
-      ctx.fillStyle=i%2?'rgba(76,71,62,.14)':'rgba(246,237,216,.22)';
-      ctx.fillRect(random()*256,random()*256,1+random()*2,1);
-    }
-    ctx.fillStyle='#827e75';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);
-  });
-  paving.wrapS=paving.wrapT=THREE.RepeatWrapping;paving.repeat.set(.9,.9);
-  surface(rectangle(WX-2,SZ-.04,SX+2,SZ+7.55),-.025,new THREE.MeshStandardMaterial({map:paving,roughness:.82}),root);
-  // The shared scene background supplies the sky. An overhead sky sheet here
-  // would cover the CBA atrium roof when Level 2 is visible from Level 3.
-  // brick tower rising north of the roof, seen through the glass (photos 5, 6)
-  const brick=finishTexture(256,256,(ctx,random)=>{ ctx.fillStyle='#b08a6a'; ctx.fillRect(0,0,256,256);
-    for(let i=0;i<500;i++){ ctx.fillStyle=`rgba(${120+random()*60|0},${80+random()*40|0},${60+random()*30|0},.25)`; ctx.fillRect(random()*256,random()*256,10,3); }
-    ctx.fillStyle='#4e463f'; for(let r=0;r<4;r++) for(let c=0;c<3;c++) ctx.fillRect(18+c*84,24+r*62,34,40); });
-  brick.wrapS=brick.wrapT=THREE.RepeatWrapping; brick.repeat.set(5,3);
-  const tower=new THREE.Mesh(new THREE.PlaneGeometry(40,24),new THREE.MeshBasicMaterial({map:brick,toneMapped:false}));
-  tower.name='Plaza exterior tower backdrop';
-  tower.position.set(-6,18,NZ-.5); root.add(tower);plazaBackdrops.push(tower);
 }
+// ---- GSB plaza: open terrace, planted court and stairs ----
+{
+  const {SZ}=LB;
+  const stonePavers=finishTexture(384,384,(ctx,random)=>{
+    ctx.fillStyle='#ac9680'; ctx.fillRect(0,0,384,384);
+    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+      const tone=158+random()*26|0;
+      ctx.fillStyle=`rgb(${tone+13},${tone},${tone-15})`;
+      ctx.fillRect(col*128+1,row*128+1,126,126);
+    }
+    for(let i=0;i<2800;i++){
+      ctx.fillStyle=i%2?'rgba(89,72,61,.18)':'rgba(236,224,208,.33)';
+      ctx.fillRect(random()*384,random()*384,1+random()*3,1+random()*2);
+    }
+  });
+  stonePavers.wrapS=stonePavers.wrapT=THREE.RepeatWrapping;
+  stonePavers.repeat.set(1/3.9,1/3.9);
+  const paving=new THREE.MeshStandardMaterial({map:stonePavers,roughness:.86});
+  const cobbles=finishTexture(256,256,(ctx,random)=>{
+    ctx.fillStyle='#77736c'; ctx.fillRect(0,0,256,256);
+    for(let row=0;row<16;row++)for(let col=-1;col<16;col++){
+      const tone=120+random()*35|0;
+      ctx.fillStyle=`rgb(${tone},${tone+2},${tone+4})`;
+      ctx.fillRect(col*16+row%2*8+1,row*16+1,14,14);
+    }
+  });
+  cobbles.wrapS=cobbles.wrapT=THREE.RepeatWrapping;
+  cobbles.repeat.set(1/2.35,1/2.35);
+  const granite=new THREE.MeshStandardMaterial({map:cobbles,roughness:.93});
+  const limestone=lmat(0xb6a68f,.9),lightStone=lmat(0xd6c6ad,.87);
+  const steel=lmat(0x414445,.6),lampWhite=lmat(0xf1e8d3,.54);
+  const dirt=lmat(0x483629,.99);
+  const bronze=lmat(0x506d5b,.66);
+  const apronEnd=80.8,stepCount=5,stepRun=.37,stepRise=.15;
+  const apron=surface([[-33,SZ-.04],[6,SZ-.04],[7,apronEnd],[-31,apronEnd]],-.025,paving,root);
+  apron.name='GSB plaza open upper terrace';
+  const fan=Array.from({length:31},(_,i)=>{
+    const angle=i*Math.PI/30;
+    return [-12.8+12.65*Math.cos(angle),67.2+10.15*Math.sin(angle)];
+  });
+  const court=surface([[-.15,66],...fan,[-25.45,66]],-.010,granite,root);
+  court.name='GSB plaza curved cobblestone court';
+  for(let i=0;i<stepCount;i++){
+    const top=-.025-i*stepRise,start=apronEnd+i*stepRun;
+    const stair=box(root,-12.1,start+stepRun/2,37.8,stepRun,stepRise,top-stepRise,limestone);
+    stair.name='GSB plaza broad exterior step';
+    surface(rectangle(-31,start,6.8,start+stepRun),top+.001,paving,root);
+  }
+  const streetY=-.025-stepCount*stepRise;
+  surface(rectangle(-46,apronEnd+stepCount*stepRun,19,107),streetY,paving,root);
+
+  function cylinder(x,z,y,top,bottom,height,material,sides=12){
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,height,sides),material);
+    mesh.position.set(x,y+height/2,z);
+    root.add(mesh);
+    return mesh;
+  }
+  function rod(a,b,start,end,material){
+    const direction=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(end,start,direction.length(),8),material);
+    mesh.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+    root.add(mesh);
+  }
+  const ballGeometry=new THREE.IcosahedronGeometry(1,1);
+  function ball(x,y,z,w,h,d,material){
+    const mesh=new THREE.Mesh(ballGeometry,material);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(w,h,d);
+    root.add(mesh);
+    return mesh;
+  }
+  function lamp(x,z,h){
+    cylinder(x,z,-.025,.13,.17,.12,steel);
+    cylinder(x,z,.065,.034,.064,h-.23,steel);
+    cylinder(x,z,h-.17,.34,.07,.15,steel,16);
+    cylinder(x,z,h-.02,.32,.34,.045,lampWhite,16);
+  }
+  for(const [x,z,h] of [[-2.6,67.1,3.8],[-5.5,74.7,3.6],[-16.1,75.9,3.5],[-25.8,70.7,3.8],[-1.7,79.1,3.8]]){
+    lamp(x,z,h);
+  }
+  const railing=fan.filter((_,i)=>i>=3&&i<=23&&i%2===1);
+  for(const [i,[x,z]] of railing.entries()){
+    cylinder(x,z,-.010,.09,.12,.10,limestone);
+    cylinder(x,z,.06,.025,.031,.84,steel);
+    if(i>0){
+      const [px,pz]=railing[i-1];
+      for(const y of [.88,.51])rod([px,y,pz],[x,y,z],.021,.021,steel);
+    }
+  }
+  for(const x of [-25.2,-12.15,1.1]){
+    const start=[x,.91,apronEnd-.45],end=[x,.91+streetY,apronEnd+stepCount*stepRun+.38];
+    rod(start,end,.028,.028,steel);
+    rod([start[0],0,start[2]],start,.027,.027,steel);
+    rod([end[0],streetY,end[2]],end,.027,.027,steel);
+  }
+  for(const x of [-24,-20.9,-17.8,-8.6,-5.5,-2.4]){
+    cylinder(x,79.65,-.025,.085,.12,.62,steel);
+    ball(x,.595,79.65,.086,.09,.086,steel);
+  }
+
+  const leaves=[lmat(0x597044,.9),lmat(0x677b42,.88),lmat(0x7a8648,.87)];
+  const blossoms=[lmat(0xa64143,.88),lmat(0xc45b56,.88)];
+  for(const [i,[x,z,r]] of [[-1.08,65.93,.55],[-8.65,66.08,.55],[-12.06,65.62,.49],[-.2,68.9,.39],
+    [-1.15,71.57,.42],[-3.05,74.40,.42],[-24.8,66.7,.43],[-27.1,70.1,.48]].entries()){
+    cylinder(x,z,0,r,r*.57,.48,lightStone,14);
+    cylinder(x,z,.465,r*.89,r*.89,.018,dirt,14);
+    for(let j=0;j<7;j++){
+      const a=j*2.4,radius=r*(j%3)/3;
+      const px=x+Math.cos(a)*radius,pz=z+Math.sin(a)*radius,py=.53+(j%3)*.10;
+      ball(px,py,pz,.23,.26,.20,leaves[j%3]);
+      if(i<4||j%2===0)ball(px+.06,py+.17,pz+.05,.10,.08,.10,blossoms[j%2]);
+    }
+  }
+
+  const bark=lmat(0x574337,.96);
+  const autumn=[0x8c3d25,0xad4e2c,0xc26639,0xcd7845,0xaa582f].map(color=>lmat(color,.92));
+  for(const [i,[x,z,s]] of [[-8.3,69.0,1.04],[-15.35,70.2,1.18],[-21.9,71.2,.88]].entries()){
+    cylinder(x,z,-.003,.78,.78,.04,limestone,16);
+    cylinder(x,z,.036,.63,.63,.021,dirt,14);
+    rod([x,.045,z],[x-.20*s,5.9*s,z+.13*s],.23*s,.066*s,bark);
+    for(let j=0;j<10;j++){
+      const a=j*2.40+i*.8,r=(1.39+(j%4)*.34)*s;
+      const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,py=(3.16+j*.26)*s;
+      rod([x-.12*s,(1.4+j*.34)*s,z],[px,py,pz],.079*s,.023*s,bark);
+      ball(px,py+.38*s,pz,(1.10+(j%4)*.15)*s,1.06*s,1.21*s,autumn[(j+i)%5]);
+    }
+    ball(x,6.08*s,z,.98*s,1.21*s,1.17*s,autumn[i+1]);
+  }
+
+  const medallionX=-4.65,medallionZ=69.65;
+  cylinder(medallionX,medallionZ,-.014,1.69,1.69,.014,lightStone,48);
+  cylinder(medallionX,medallionZ,.001,1.61,1.61,.008,lmat(0x858c8d,.92),48);
+  const star=Array.from({length:10},(_,i)=>{
+    const a=-Math.PI/2+i*Math.PI/5,r=i%2?.54:1.50;
+    return [medallionX+r*Math.cos(a),medallionZ+r*Math.sin(a)];
+  });
+  surface(star,.011,lightStone,root);
+
+  // The reference plaza has a bronze figure group on a low pale pedestal.
+  const statueX=-11.25,statueZ=74.75;
+  const plinth=cylinder(statueX,statueZ,-.008,.82,.89,.40,lightStone,16);
+  plinth.name='GSB plaza bronze sculpture plinth';
+  for(const [dx,dz,s] of [[-.17,-.02,1],[.25,.05,.77]]){
+    const x=statueX+dx,z=statueZ+dz;
+    for(const side of [-1,1])rod([x+side*.10,.40,z+side*.06],[x+side*.08,.40+.87*s,z],.09*s,.12*s,bronze);
+    ball(x,.40+1.15*s,z,.23*s,.40*s,.18*s,bronze);
+    ball(x-.03*s,.40+1.67*s,z,.14*s,.17*s,.14*s,bronze);
+    for(const side of [-1,1]){
+      rod([x+side*.17*s,.40+1.36*s,z],[x+side*.28*s,.40+(side<0?1.05:1.24)*s,z+.12*s],.064*s,.052*s,bronze);
+    }
+  }
+
+  // Brick frontage along the side of the open courtyard.
+  const reflectiveFrame=lmat(0x393e41,.48);
+  const flankBrick=finishTexture(512,256,(ctx,random)=>{
+    ctx.fillStyle='#ad907e'; ctx.fillRect(0,0,512,256);
+    for(let r=0;r<16;r++)for(let c=-1;c<12;c++){
+      const tone=124+random()*28|0;
+      ctx.fillStyle=`rgb(${tone+44},${tone-12},${tone-38})`;
+      ctx.fillRect(c*44+(r%2)*22+1,r*16+1,42,14);
+    }
+  });
+  flankBrick.wrapS=flankBrick.wrapT=THREE.RepeatWrapping;
+  flankBrick.repeat.set(1/3,1/1.1);
+  const flankMaterial=new THREE.MeshStandardMaterial({map:flankBrick,roughness:.88});
+  box(root,4.85,70.0,.55,12.15,2.35,-.025,limestone);
+  const flank=profile(4.59,-1,[[63.93,2.3],[76.08,2.3],[76.08,10.75],[63.93,10.75]],flankMaterial);
+  flank.name='Brick frontage beside the GSB plaza';
+  for(let row=0;row<3;row++)for(let col=0;col<7;col++){
+    box(root,4.566,64.82+col*1.66,.041,.52,1.23,3.12+row*2.25,reflectiveFrame);
+  }
+}
+
 // ---- Glazed mono-pitch roof over the atrium (30 degrees, high side north), bulkhead, wall cladding, stone wall (photos 3, 5, 6)
 {
-  const {SZ,WX,SX,NZ,EAVE,EDGE,RIDGE}=LB;
-  const glass=new THREE.BufferGeometry();
-  glass.setAttribute('position',new THREE.Float32BufferAttribute([WX,EAVE,EDGE, SX,EAVE,EDGE, SX,RIDGE,NZ, WX,RIDGE,NZ],3));
-  glass.setIndex([0,1,2, 0,2,3]); glass.computeVertexNormals();
-  const pane=new THREE.Mesh(glass,mClear);root.add(pane);plazaRoofParts.push(pane);
-  const len=Math.hypot(EDGE-NZ,RIDGE-EAVE), tilt=Math.atan2(RIDGE-EAVE,EDGE-NZ), yc=(EAVE+RIDGE)/2, zc=(NZ+EDGE)/2;
-  const rafter=new THREE.Mesh(new THREE.BoxGeometry(.075,.13,len),mDark);
-  for (let x=WX+.35;x<=SX+.01;x+=1.0376) { const m=rafter.clone(); m.position.set(x,yc,zc); m.rotation.x=tilt; root.add(m);plazaRoofParts.push(m); }
-  for (const t of [0,.25,.5,.75,1]) { const m=new THREE.Mesh(new THREE.BoxGeometry(SX-WX,.13,.09),mDark);
-    m.position.set((WX+SX)/2,EAVE+(RIDGE-EAVE)*t,EDGE-(EDGE-NZ)*t); m.rotation.x=tilt; root.add(m);plazaRoofParts.push(m); }
-  for(const x of [WX,SX]){
-    const edge=new THREE.Mesh(new THREE.BoxGeometry(.15,.19,len+.04),mDark);
-    edge.position.set(x,yc,zc);edge.rotation.x=tilt;root.add(edge);plazaRoofParts.push(edge);
-  }
-  // Close the edge under the Level 3 balcony and leave the opening above its floor clear.
-  const slabTop=STORY,bulkheadDepth=.14;
-  box(root,(WX+SX)/2,NZ-bulkheadDepth/2,SX-WX,bulkheadDepth,slabTop-LOW+.04,LOW-.04,mBlueMetal);
+  const {WX,SX,NZ}=LB;
+  const slabTop=STORY,bulkheadDepth=.14,sillTop=slabTop-.20;
+  // Stop the lower trim at the slab underside so its cap is below the terrazzo.
+  box(root,(WX+SX)/2,NZ-bulkheadDepth/2,SX-WX,bulkheadDepth,sillTop-LOW+.04,LOW-.04,mBlueMetal);
   box(root,(WX+SX)/2,NZ+.014,SX-WX,.032,.072,LOW-.072,mDark);
-  for(let x=WX+1.23;x<SX-.1;x+=1.23)box(root,x,NZ+.002,.012,.012,slabTop-LOW,LOW,mDark);
-  // west wall above the storefront: the blue-grey metal panels again (two courses) and pale plaster above, under the roof line
-  const wp=(z0,z1,y0,y1,m)=>plazaRoofParts.push(profile(WX+.025,1,[[z0,y0],[z1,y0],[z1,Math.min(y1,LB.roofY(z1))],[z0,Math.min(y1,LB.roofY(z0))]],m));
-  wp(NZ,deanFront.end,LOW,4.45,mBlueMetal); wp(NZ,deanFront.end,4.45,5.8,lmat(0x6b7d96,.4)); wp(NZ,deanFront.end,5.8,9,mUpperWall);
-  wp(deanFront.end,LB.EDGE,LOW,9,mUpperWall);
+  for(let x=WX+1.23;x<SX-.1;x+=1.23)box(root,x,NZ+.002,.012,.012,sillTop-LOW,LOW,mDark);
+  // Finish the lower storefront without blocking the Level 3 upright windows.
+  profile(WX+.025,1,[[NZ,LOW],[deanFront.end,LOW],[deanFront.end,sillTop],[NZ,sillTop]],mBlueMetal);
+  profile(WX+.025,1,[[deanFront.end,LOW],[LB.EDGE,LOW],[LB.EDGE,sillTop],[deanFront.end,sillTop]],mUpperWall);
   // The stone courses stay level. Only the top is cut to meet the sloping skylight.
   const z0=60.035,z1=LB.EDGE+.035,face=SX-.035;
-  const fameWall=profile(face,-1,[[z0,0],[z1,0],[z1,LB.roofY(z1)+.075],[z0,LB.roofY(z0)+.06]],stone);
-  fameWall.name='Hall of Fame straight stone wall';
+  hallOfFameWall=profile(face,-1,[[z0,0],[z1,0],[z1,LB.roofY(z1)+.075],[z0,LB.roofY(z0)+.06]],stone);
+  hallOfFameWall.name='Hall of Fame straight stone wall';
   const pier=box(root,(face+1.51)/2,60.04,1.51-face,.151,LOW+.06,0,stone);
   pier.name='Hall of Fame stone return';cameraBlockers.push(pier);
   wallBetween([face,60.04],[1.51,60.04],null);
@@ -3083,8 +3201,11 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
   const surround=lmat(0x9b7657,.61),gasket=lmat(0x191714,.58);
   const iron=new THREE.MeshStandardMaterial({color:0x92978f,roughness:.31,metalness:.55});
   const brassPull=new THREE.MeshStandardMaterial({color:0x9b764b,roughness:.33,metalness:.68});
-  surface(rectangle(1.50,55.84,32.60,60.16),.009,flooring,root);
-  surface(rectangle(32.60,north-.012,inner+.012,south+.012),.009,flooring,root);
+  // The two floor finishes meet underneath the lobby threshold.
+  const {x:jointX,floorY}=lobbyCorridorJoint;
+  surface(rectangle(1.20,55.90,jointX,59.93),floorY,lobbyFlooring,root);
+  surface(rectangle(jointX,55.84,32.60,60.16),floorY,flooring,root);
+  surface(rectangle(32.60,north-.012,inner+.012,south+.012),floorY,flooring,root);
   const vestibuleFloor=flooring.clone();vestibuleFloor.color.setHex(0xc5c1ba);
   surface(rectangle(inner-.015,north,outer+.035,south),.013,vestibuleFloor,root);
   for(const z of [north,south]){
@@ -3235,11 +3356,15 @@ function entryPair(name,x,z,angle,width,opens,buildLeaf){
     hit.visible=false;solidMeshes.push(hit);
   };
   const mouthWest=crossX(crossHall.west)-.065;
+  const {x:jointX,z:jointZ,floorY}=lobbyCorridorJoint;
   box(root,(1.865+mouthWest)/2,55.902,mouthWest-1.865,.073,LOW,0,bronze);
-  box(root,1.88,55.965,.11,.16,LOW,0,fixtures.metal);
-  box(root,1.88,59.894,.11,.16,LOW,0,fixtures.metal);
-  box(root,1.88,57.928,.11,3.79,.055,LOW-.065,fixtures.metal);
-  box(root,1.88,57.928,.073,3.80,.012,.011,fixtures.metal);
+  box(root,jointX,55.965,.11,.16,LOW,0,fixtures.metal);
+  box(root,jointX,59.894,.11,.16,LOW,0,fixtures.metal);
+  box(root,jointX,jointZ,.11,3.79,.055,LOW-.065,fixtures.metal);
+  const thresholdMetal=fixtures.metal.clone();
+  thresholdMetal.roughness=.68;
+  const threshold=box(root,jointX,jointZ,.073,3.80,.012,floorY-.005,thresholdMetal);
+  threshold.name='GSB lobby to CBA corridor floor threshold';
   for(const [x,y] of [[2.15,0],[2.75,-.16]]){
     addFixture(fixtures.makeDrinkingFountain(),'CBA stainless drinking fountain',x,y,55.948);
     obstacle(x,56.13,.55,.44,1.09+y);
@@ -4616,7 +4741,8 @@ return {scene,H:LOW,point,colliders,
   ALIAS:{kendrascott:'2130',mccombstechnologysolutions:'2132',amphitheater:'2126'},
   NODES:[...waypoints,...Object.values(ROOM_DB).map(r=>r.dest)].map(point),
   banks:{gsb:point(gsb(463.5,481)),cba:point(cbaPlan(322.5,581))},gsbDoors,elevatorFace,
-  plazaRoof:{parts:plazaRoofParts,backdrops:plazaBackdrops,eave:LB.EAVE,ridge:LB.RIDGE,innerEdge:point([0,LB.NZ])},
+  plazaRoof:{glass:mClear,frame:mDark,backdrops:plazaBackdrops,hallOfFameWall,
+    eave:LB.EAVE,eaveSpan:[point([LB.WX,LB.EDGE]),point([LB.SX,LB.EDGE])]},
   hallStart:-hz(633.6),hallLandings:[-hz(542.5),-hz(220.4)],
   hallWall:point(hall(FW.x1,FW.y1))[1],
   doorPivots:swingDoors.pivots,layoutSwingDoors:swingDoors.layoutSwingDoors,canPushThroughDoor:swingDoors.canPushThroughDoor,

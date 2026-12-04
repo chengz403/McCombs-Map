@@ -52,6 +52,7 @@ for(const f of levels.values()){
 }
 for(const f of levels.values()){optimizeCampusTextures(f.root);scene.add(f.root);}
 const plazaVoid=worldRect(thirdFloor,third.plazaVoid);
+const plazaWindow=worldRect(thirdFloor,third.plazaWindow);
 // Level 2's plaza ceiling already ends at the bulkhead. The upper opening extends inward over that soffit.
 const lowerCeilingOpenings=[middle.gsb,middle.cba];
 clipArchitecture(second.ceiling,lowerCeilingOpenings);
@@ -705,7 +706,7 @@ function tick(now=0){
   for(const animate of mainElevators)animate(time);
   const f=levels.get(player.level),p=[player.x,player.z];
   const byAtrium=f.level>=3&&insideRect(p,middle.atrium,3.8);
-  const byPlaza=f.level<=3&&insideRect(p,plazaVoid,5);
+  const byPlaza=f.level<=3&&(insideRect(p,plazaVoid,5)||insideRect(p,plazaWindow,3));
   const byHonors=(f.level===2&&insideRect(p,honorsHall,1))||(f.level===3&&insideRect(p,honorsUpper,2));
   const byShaft=insideRect(p,middle.gsb,2.8)||insideRect(p,middle.cba,2.8);
   for(const level of levels.values()){
